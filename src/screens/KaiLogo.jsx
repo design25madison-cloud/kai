@@ -2,9 +2,9 @@ import markLarge from "../assets/kai-mark-large.svg";
 import mark from "../assets/kai-mark.svg";
 
 const MARKS = {
-  lg: { src: markLarge, width: 54.965, height: 52.239 },
-  md: { src: mark, width: 27.483, height: 26.12 },
-  sm: { src: mark, width: 18.56, height: 17.64 },
+  lg: { src: markLarge, width: 84.8, height: 52 },
+  md: { src: mark, width: 42.5, height: 26 },
+  sm: { src: mark, width: 29.3, height: 18 },
 };
 
 export default function KaiLogo({ size = "md", className = "" }) {
