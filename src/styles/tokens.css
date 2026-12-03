@@ -1,8 +1,8 @@
 :root {
   /* Palette: the interface uses only these five */
-  --color-coral: #D95D43;
+  --color-coral: #a91919;
   --color-ink: #1B1B1B;
-  --color-bg: #FFFFFF;
+  --color-bg: #fafaf8;
   --color-grey-1: #E0E0E0;
   --color-grey-2: #B0B0B0;
   --color-tint: #FFF0E8; /* Light orange, for status pills only */
@@ -27,6 +27,7 @@
   /* Type */
   --font-ui: 'Geist', system-ui, sans-serif;
   --font-heading: 'Geist', system-ui, sans-serif;
+  --font-display: 'Asta Sans', system-ui, sans-serif;
   --font-logo: 'KoHo', system-ui, sans-serif;
   --text-9: 9px;
   --text-10: 10px;
