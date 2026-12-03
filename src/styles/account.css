@@ -45,37 +45,347 @@
   font-weight: 500;
 }
 
-/* Log in */
-.auth {
+/* ── Login page ─────────────────────────────────────────────
+   Reference size: 1440 × 900px
+   Left panel:  730px wide, inner card 682 × 868px
+   Right panel: 719px wide, form centered, mark at ~149px from top
+   ─────────────────────────────────────────────────────────── */
+.auth-page {
+  display: grid;
+  grid-template-columns: 730fr 719fr;
   min-height: 100dvh;
-  justify-content: center;
+  overflow: hidden;
+  background: #fafaf8;
 }
-.auth__form {
-  width: min(400px, 100%);
-  margin: 0 auto;
+
+/* ── Left panel ── */
+.auth-left {
+  background: #fdfdfd;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  /* matches the card's inset: ~14px left, ~16px top/bottom, 24px right */
+  padding: 16px 24px 16px 14px;
+}
+
+/* Inner rounded card — holds gradient + content */
+.auth-left__card {
+  position: relative;
+  flex: 1;
+  align-self: stretch;
+  overflow: hidden;
+  border-radius: 12px;
+}
+
+/* Gradient background layer */
+.auth-left__bg {
+  position: absolute;
+  inset: 0;
+}
+
+/* Each ellipse absolutely positioned within the 682×868 reference card.
+   Positions derived from Figma: (left%, top%, width%, height%)
+   where percentages are relative to the card dimensions.
+   Images extend beyond their containers (Figma "negative inset" bleed)
+   so the card's overflow:hidden clips the result cleanly. */
+.auth-bg__el {
+  position: absolute;
+  display: block;
+}
+
+/* Ellipse 5 — 858×858 at (-88, -1); img bleeds 23.31% = ~200px per edge */
+.auth-bg__el--5 {
+  left: -42.2%;   /* (-88 - 200) / 682 */
+  top: -23.2%;    /* (-1  - 200) / 868 */
+  width: 184.5%;  /* (858 + 400) / 682 */
+  height: 144.9%; /* (858 + 400) / 868 */
+}
+
+/* Ellipse 8a — 490×488 at (-269, 632); img bleeds 51% = ~250px per edge */
+.auth-bg__el--8a {
+  left: -76.1%;   /* (-269 - 250) / 682 */
+  top: 44%;       /* (632  - 250) / 868 */
+  width: 145.2%;  /* (490  + 500) / 682 */
+  height: 113.8%; /* (488  + 500) / 868 */
+}
+
+/* Ellipse 8b — 490×488 at (461, -279); same bleed */
+.auth-bg__el--8b {
+  left: 30.9%;    /* (461 - 250) / 682 */
+  top: -61%;      /* (-279 - 250) / 868 */
+  width: 145.2%;
+  height: 113.8%;
+}
+
+/* Ellipse 6 — 586×586 at (41, 158); img bleeds 34.13% = ~200px per edge */
+.auth-bg__el--6 {
+  left: -23.3%;   /* (41  - 200) / 682 */
+  top: -4.8%;     /* (158 - 200) / 868 */
+  width: 144.6%;  /* (586 + 400) / 682 */
+  height: 113.6%; /* (586 + 400) / 868 */
+}
+
+/* Ellipse 7 — 490×488 at (89, 207); same bleed as 8 */
+.auth-bg__el--7 {
+  left: -23.6%;   /* (89  - 250) / 682 */
+  top: -5%;       /* (207 - 250) / 868 */
+  width: 145.2%;
+  height: 113.8%;
+}
+
+/* KAI mark + tagline centered over the gradient */
+.auth-left__content {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 100%;
+  text-align: center;
+  padding: 48px;
+}
+
+.auth-left__tagline {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 28px;
+  color: #f4f1e9;
+}
+
+.auth-left__credit {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 24px;
+  color: #f4f1e9;
+}
+
+/* ── Right panel ── */
+.auth-right {
+  background: #fdfdfd;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+/* KAI mark — absolutely positioned at 149px from viewport top (Figma: 182px - 33px panel offset) */
+.auth-right__mark {
+  position: absolute;
+  top: 149px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: block;
+}
+
+/* Vertically centered content */
+.auth-right__inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 42px;
+  padding: 0 32px;
+  width: 100%;
+  max-width: calc(448px + 64px);
+}
+
+.auth-form__header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  text-align: center;
+}
+
+.auth-form__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 36px;
+  font-weight: 700;
+  line-height: 44px;
+  letter-spacing: -0.72px;
+  color: #1b1b1b;
+  white-space: nowrap;
+}
+
+.auth-form__subtitle {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 24px;
+  color: #6b6464;
+  width: 448px;
+  max-width: 100%;
+  text-align: center;
+}
+
+/* Form body: [fields-wrap] [button], 48px gap between them */
+.auth-form__body {
+  display: flex;
+  flex-direction: column;
+  gap: 48px;
+  width: 100%;
+}
+
+/* fields-wrap: [fields] [forgot], 8px gap */
+.auth-form__fields-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* fields: [email] [password], 24px gap */
+.auth-form__fields {
   display: flex;
   flex-direction: column;
   gap: 24px;
 }
-.auth__title {
-  margin: 0;
-  font-size: var(--text-32);
-  font-weight: 400;
-  text-align: center;
+
+.auth-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
 }
-.auth__submit {
-  height: 46px;
+
+.auth-label {
+  display: flex;
+  gap: 2px;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  color: #4b4541;
 }
-.auth__error {
-  margin: 0;
+
+.auth-label__req {
   color: var(--color-coral);
-  font-size: var(--text-13);
 }
-.auth__note {
+
+.auth-input-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 1px solid #cec4b6;
+  border-radius: 8px;
+  background: var(--color-bg);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  transition: border-color 120ms;
+}
+
+.auth-input-wrap:focus-within {
+  border-color: #1b1b1b;
+}
+
+.auth-input__icon {
+  flex: none;
+  display: block;
+  opacity: 0.5;
+}
+
+.auth-input {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 20px;
+  color: #1b1b1b;
+}
+
+.auth-input::placeholder {
+  color: #827970;
+  opacity: 1;
+}
+
+.auth-input:focus {
+  outline: none;
+}
+
+.auth-input__toggle {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  opacity: 0.5;
+  cursor: pointer;
+}
+
+.auth-input__toggle:hover {
+  opacity: 0.9;
+}
+
+.auth-hint {
+  display: flex;
+  align-items: center;
+  gap: 4px;
   margin: 0;
-  font-size: var(--text-13);
-  text-align: center;
-  color: var(--color-ink-2);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 18px;
+  color: #645c55;
+}
+
+/* "Forgot password?" — right-aligned, below the fields */
+.auth-forgot {
+  align-self: flex-end;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 12px;
+  font-weight: 300;
+  line-height: normal;
+  color: #6b6464;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  text-decoration-style: solid;
+  cursor: pointer;
+  width: 448px;
+  max-width: 100%;
+  text-align: right;
+}
+
+.auth-forgot:hover {
+  color: #1b1b1b;
+}
+
+.auth-submit {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 45px;
+  padding: 0 24px;
+  border: 0;
+  border-radius: 120px;
+  background: var(--color-coral);
+  color: white;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: normal;
+  transition: background 160ms;
+}
+
+.auth-submit:hover:not(:disabled) {
+  background: #8a1414;
+}
+
+.auth-submit:disabled {
+  opacity: 0.5;
+}
+
+.auth-error {
+  margin: 0;
+  font-size: 13px;
+  color: var(--color-coral);
 }
 
 /* Project list */
