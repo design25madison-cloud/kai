@@ -71,6 +71,10 @@ export async function deckPdf(deck) {
   if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || "The PDF couldn't be made. Try again.");
   return res.blob();
 }
+// Generate: the AI picks each option's colors and type from the brief (server/directions.js).
+export const directions = (id, body, signal) => api(`/projects/${id}/directions`, { ...send("POST", body), signal });
+// Regenerate on an AI direction's palette or typography: one new one from the AI.
+export const regenerate = (id, body, signal) => api(`/projects/${id}/directions/regenerate`, { ...send("POST", body), signal });
 // Precise editing: one piece, one request, one proposed change (server/edit.js).
 // signal: Cancel in the AI edit panel stops the request, not only the waiting.
 export const editPiece = (id, edit, signal) => api(`/projects/${id}/edit`, { ...send("POST", edit), signal });

@@ -1,14 +1,14 @@
 import { Fragment, useEffect, useState } from "react";
-import { brokenImage, referenceImage } from "../app/referenceImages.js";
+import { brokenImage, referenceImage, splitLabel } from "../app/referenceImages.js";
 
 // One side of a proposed image swap. A label with no photo keeps the plain tile.
 function SwapImage({ state, label }) {
-  const image = referenceImage(label);
+  const image = referenceImage(label), text = splitLabel(label)[0];
   return (
     <div className="swap-image">
       <span className="t-11px c-muted">{state}</span>
-      <span className="swap-image__frame">{image && <img src={image.src} alt={label} onError={() => brokenImage(image.src)} title={`${image.author}, ${image.license}`} />}</span>
-      <span className="t-12px">{label}</span>
+      <span className="swap-image__frame">{image && <img src={image.src} alt={text} onError={() => brokenImage(image.src)} title={`${image.author}, ${image.license}`} />}</span>
+      <span className="t-12px">{text}</span>
     </div>
   );
 }

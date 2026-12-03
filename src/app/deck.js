@@ -9,7 +9,7 @@
 // CC BY 4.0. Its license requires the credit link on the closing slide, so don't remove it.
 import templateUrl from "../assets/deck-template.pptx?url";
 import { applyBrand } from "./deckTemplate.js";
-import { markImagesUsed, referenceImage } from "./referenceImages.js";
+import { markImagesUsed, referenceImage, splitLabel } from "./referenceImages.js";
 
 // The brand guide slides, which the preview draws. The sample layouts exist only in the template file.
 export const DECK_SLIDES = [
@@ -53,9 +53,9 @@ export function deckFileName(t, ext = "pptx") {
 // One moodboard photo, as the template needs it: the bytes as a JPEG, and its size for cropping.
 // A photo that can't be fetched leaves the template's grey box in place.
 async function loadPhoto(label) {
-  const img = referenceImage(label);
-  if (!img) return { label, credit: "" };
-  const photo = { label, credit: img.source === "Unsplash" ? `Photo by ${img.author} on Unsplash` : `${img.author}, ${img.license}`, page: img.page };
+  const img = referenceImage(label), text = splitLabel(label)[0];
+  if (!img) return { label: text, credit: "" };
+  const photo = { label: text, credit: img.source === "Unsplash" ? `Photo by ${img.author} on Unsplash` : `${img.author}, ${img.license}`, page: img.page };
   try {
     let blob = await (await fetch(img.src)).blob();
     const bitmap = await createImageBitmap(blob);

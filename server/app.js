@@ -1,10 +1,14 @@
 // The hosted server: saved projects in Postgres, the Unsplash proxy, and the built app's files.
 // Every project query filters by owner, so people only ever see their own projects.
 import express from "express";
+import { addDirectionsRoutes } from "./directions.js";
 import { addEditRoutes } from "./edit.js";
 import { MATERIALS_SCHEMA, addMaterialsRoutes, projectObjects, removeObjects } from "./materials.js";
 
+// The lock lets two processes apply it at once (two instances starting, or two test files):
+// "create … if not exists" alone can still collide.
 export const SCHEMA = `
+  select pg_advisory_xact_lock(4243);
   create table if not exists projects (
     id uuid primary key default gen_random_uuid(),
     owner text not null,
@@ -157,6 +161,7 @@ export function createApp({ pool, identify, unsplashKey, staticDir, cloud }) {
 
   addMaterialsRoutes(api, { pool, cloud });
   addEditRoutes(api, { pool, cloud });
+  addDirectionsRoutes(api, { pool, cloud });
 
   // /api/unsplash/... → api.unsplash.com/... with the key attached, so the key never reaches the browser.
   api.use("/unsplash", async (req, res) => {

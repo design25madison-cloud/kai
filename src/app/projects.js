@@ -6,7 +6,7 @@ import accounts from "./store.js";
 const TRANSIENT = new Set([
   "user", "projectId", "projects", "saveStatus", "saveError", "authError", "authBusy",
   "projectMenu", "renaming", "deleting", "deckBusy", "toast", "undo", "allMenu", "edit", "cmode", "draft", "genStep", "pk",
-  "files", "uploading", "fillBusy", "fillError",
+  "files", "uploading", "fillBusy", "fillError", "regenBusy",
 ]);
 // Where you were. It's saved so a project reopens in place, but moving around isn't editing: a save of
 // only these doesn't change the project's edited time (which is also its version, see saveNow).

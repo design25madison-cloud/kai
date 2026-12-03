@@ -13,11 +13,13 @@ export default function TypographySection({ vm }) {
               <path d={vm.sec.type.shackle} />
             </svg>
           </button>
-          <button className="p-8px-14px r-pill bg-bg t-13px flex gap-6px items-center" type="button" onClick={vm.sec.type.regen} aria-disabled={vm.sec.type.locked} style={{ border: `1px solid ${vm.sec.type.regenBd}`, color: vm.sec.type.regenFg }}><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke={vm.sec.type.regenFg} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7" /><path d="M20 4v7h-7" /></svg>Regenerate</button>
+          <button className="p-8px-14px r-pill bg-bg t-13px flex gap-6px items-center" type="button" onClick={vm.sec.type.regen} disabled={vm.sec.type.busy} aria-disabled={vm.sec.type.locked || vm.sec.type.busy} style={{ border: `1px solid ${vm.sec.type.regenBd}`, color: vm.sec.type.regenFg }}><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke={vm.sec.type.regenFg} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7" /><path d="M20 4v7h-7" /></svg>{vm.sec.type.regenLabel}</button>
           <button className="p-8px-14px r-pill bd-1px-solid-grey-1 t-13px" type="button" onClick={vm.sec.type.toggleEdit} aria-pressed={vm.sec.type.editing} style={{ background: vm.sec.type.editBg, color: vm.sec.type.editFg }}>{vm.sec.type.editLabel}</button>
         </div>
       </div>
       <MixStale vm={vm} part="type" />
+      {vm.sec.type.busy && <p className="m-0 t-13px c-ink-2" role="status">Asking the AI for a new font pairing. This can take a little while.</p>}
+      {vm.cur.pairing && <p className="m-0 t-13px c-ink-2">Pairing: {vm.cur.pairing}</p>}
       {vm.sec.type.editing && (
         <div className="p-16px flex gap-20px wrap bg-bg bd-1px-solid-grey-2 r-12px">
           <div className="flex col gap-6px">

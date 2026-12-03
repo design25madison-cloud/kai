@@ -11,6 +11,9 @@ const WEIGHTS = {
 };
 const DEFAULT_WEIGHTS = "400;500;600;700";
 
+// The serif faces among the archetypes' fonts; every other one is a sans (or mono).
+export const SERIFS = new Set(["Alfa Slab One", "Bodoni Moda", "Cormorant", "Cormorant Garamond", "DM Serif Display", "EB Garamond", "Fraunces", "Libre Caslon Display", "Newsreader", "Playfair Display", "Source Serif 4", "Young Serif"]);
+
 const loaded = new Set();
 
 export function ensureFonts(families) {

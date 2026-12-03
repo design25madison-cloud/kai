@@ -12,6 +12,8 @@ ENV NODE_ENV=production
 COPY package*.json ./
 RUN npm ci --omit=dev
 COPY server ./server
+# The AI directions' checks share the app's color math and font lists (server/directions.js).
+COPY src/app ./src/app
 COPY --from=build /app/dist ./dist
 USER node
 CMD ["node", "server/index.js"]

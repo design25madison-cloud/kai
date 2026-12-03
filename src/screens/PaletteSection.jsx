@@ -13,11 +13,12 @@ export default function PaletteSection({ vm }) {
               <path d={vm.sec.palette.shackle} />
             </svg>
           </button>
-          <button className="p-8px-14px r-pill bg-bg t-13px flex gap-6px items-center" type="button" onClick={vm.sec.palette.regen} aria-disabled={vm.sec.palette.locked} style={{ border: `1px solid ${vm.sec.palette.regenBd}`, color: vm.sec.palette.regenFg }}><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke={vm.sec.palette.regenFg} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7" /><path d="M20 4v7h-7" /></svg>Regenerate</button>
+          <button className="p-8px-14px r-pill bg-bg t-13px flex gap-6px items-center" type="button" onClick={vm.sec.palette.regen} disabled={vm.sec.palette.busy} aria-disabled={vm.sec.palette.locked || vm.sec.palette.busy} style={{ border: `1px solid ${vm.sec.palette.regenBd}`, color: vm.sec.palette.regenFg }}><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke={vm.sec.palette.regenFg} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7" /><path d="M20 4v7h-7" /></svg>{vm.sec.palette.regenLabel}</button>
           <button className="p-8px-14px r-pill bd-1px-solid-grey-1 t-13px" type="button" onClick={vm.sec.palette.toggleEdit} aria-pressed={vm.sec.palette.editing} style={{ background: vm.sec.palette.editBg, color: vm.sec.palette.editFg }}>{vm.sec.palette.editLabel}</button>
         </div>
       </div>
       <MixStale vm={vm} part="palette" />
+      {vm.sec.palette.busy && <p className="m-0 t-13px c-ink-2" role="status">Asking the AI for a new palette. This can take a little while.</p>}
       <div className="flex h-26px r-6px of-hidden">
         {vm.cur.colors.map((c, i_) => (
           <Fragment key={i_}>

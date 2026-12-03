@@ -4,8 +4,8 @@ import { ALL_SECTIONS, typeScaleOf } from "./exports.js";
 import accounts from "./store.js";
 import { ensureFonts } from "./fonts.js";
 import { flowVals, newMeeting } from "./flow.js";
-import { GEN_VERSION, colorName, contrast, generateDirections, hexToHsl, hslToHex } from "./generate.js";
-import { isSearching, markImagesUsed, pinImages, shownImages, subscribe as onImages } from "./referenceImages.js";
+import { GEN_VERSION, colorName, contrast, generateDirections, hexToHsl, hslToHex, modelBrief, modelRole, modelRows, withModel } from "./generate.js";
+import { isSearching, markImagesUsed, pinImages, shownImages, splitLabel, subscribe as onImages } from "./referenceImages.js";
 import { INDUSTRIES } from "./layers.js";
 import { briefCopy } from "./briefCopy.js";
 import { imageColorsVersion, readingColors, subscribe as onImageColors } from "./imageColors.js";
@@ -16,6 +16,8 @@ import { editContext, editProposal, honestAAA } from "./edits.js";
 import { blank } from "./fill.js";
 
 const SETTLE_MS = 30000;
+const AI_MS = 90000;
+const AI_DOWN = 'The AI was unavailable, so these are the standard directions.';
 
 export default class BrandApp extends Component {
   constructor(props) {
@@ -26,7 +28,7 @@ export default class BrandApp extends Component {
       avoidC: [], keepC: [], avoidT: [], banned: [], brandsA: [], deliv: [], domains: [], votes: [], taglines: [], buyerCares: [], comps: [], alts: [],
       refs: [], refTags: {}, legalOpen: false, endOn: false, sigOpen: false,
       pk: { open: false, mode: 'avoid', h: 280, s: 70, l: 30, text: null },
-      genStep: 0, option: 0, edit: null, allMenu: false, toast: '', undo: null, ov: [{}, {}, {}],
+      genStep: 0, aiAnswer: null, regenBusy: {}, option: 0, edit: null, allMenu: false, toast: '', undo: null, ov: [{}, {}, {}],
       view: 'dir', darkPrev: false, cmode: false, comments: [], draft: null, cid: 0,
       mixPick: { word: 0, palette: 0, type: 0, refs: 0, voice: 0 }, mixBase: null, keep: 40,
       meeting: newMeeting(), handoffFile: 'claude', exportSel: ALL_SECTIONS, exportFormat: 'pdf'
@@ -128,9 +130,12 @@ export default class BrandApp extends Component {
     if (saved) return saved;
     // Photo colors arrive after the first render, so their version is part of the key.
     const inputs = this.genInputs(), key = inputs + imageColorsVersion();
-    if (this._genKey !== key) {
-      this._genKey = key; this._genIn = inputs;
-      this._gen = generateDirections(s, (hex, t) => this.adjust(hex, t));
+    // The AI's colors and type for these answers (askModel), until they're stored with the rest.
+    const ai = s.aiAnswer && s.aiAnswer.in === inputs ? s.aiAnswer.options : null;
+    if (this._genKey !== key || this._genAi !== ai) {
+      this._genKey = key; this._genIn = inputs; this._genAi = ai;
+      const g = generateDirections(s, (hex, t) => this.adjust(hex, t));
+      this._gen = ai ? withModel(g, ai) : g;
     }
     return this._gen;
   }
@@ -145,7 +150,63 @@ export default class BrandApp extends Component {
     if ((isSearching() || readingColors()) && !this._late) return;
     reset();
     const g = this.generated(), images = shownImages(g.directions.flatMap(d => d.images.concat(d.imgPool).map(x => x[0])));
-    this.setState({ dirs: JSON.parse(JSON.stringify({ v: GEN_VERSION, in: this.genInputs(), directions: g.directions, recommended: g.recommended, images })) });
+    this.setState({ aiAnswer: null, dirs: JSON.parse(JSON.stringify({ v: GEN_VERSION, in: this.genInputs(), directions: g.directions, recommended: g.recommended, images })) });
+  }
+  // Generate on the hosted version: the server's AI picks each option's colors and type while the
+  // generating screen shows. Returns what Generate waits on; failed means the rule-built directions show as they are.
+  askModel() {
+    const s = this.state, pid = s.projectId, inputs = this.genInputs(), ask = { failed: false }, ctl = new AbortController();
+    const sent = this.postDirections(modelBrief(s), ctl.signal);
+    if (!sent) return ask; // Local mode has no AI, so nothing failed.
+    this._aiWait = ask;
+    const done = (options) => {
+      if (this._aiWait !== ask) return;
+      this._aiWait = null; clearTimeout(timer);
+      if (options && this.state.projectId === pid && this.state.screen === 'gen') this.setState({ aiAnswer: { in: inputs, options } }); else ask.failed = true;
+    };
+    const timer = setTimeout(() => { ctl.abort(); done(null); }, AI_MS);
+    sent.then(a => done(a.options), () => done(null));
+    return ask;
+  }
+  // The requests themselves, apart so tests can stand in for the server. Local mode has no AI.
+  postDirections(body, signal) { return accounts.canFill && this.state.projectId ? accounts.directions(this.state.projectId, body, signal) : null; }
+  postRegen(body, signal) { return accounts.canFill && this.state.projectId ? accounts.regenerate(this.state.projectId, body, signal) : null; }
+  // Regenerate on an AI direction's palette or typography asks the AI for one new one (server/directions.js),
+  // told what the other options show and what this one has shown. A refusal of the checks is said plainly;
+  // any other failure falls back to the rules' variants. The answer is kept in ov, so it's saved and Undo works.
+  regenWithModel(i, m) {
+    const s = this.state, base = this.opts()[i], d = this.optionData(i), ov = s.ov[i] || {}, pid = s.projectId, key = i + ':' + m;
+    const locked = m === 'palette' ? d.colors.filter(c => c.locked).map(c => ({ role: modelRole(c.role), hex: c.show })) : [];
+    if (locked.some(c => !c.role)) return false; // A locked color the AI has no role for: the rules' variants keep it in place.
+    const now = m === 'palette' ? d.colors.map(c => c.show) : [d.display, d.body], J = JSON.stringify;
+    const seenKey = m === 'palette' ? 'seenPal' : 'seenType', first = m === 'palette' ? base.palettes[0].map(c => c[1]) : base.types[0].slice(0, 2);
+    const seen = (ov[seenKey] || [first]).concat([now]).filter((x, k, a) => a.findIndex(y => J(y) === J(x)) === k).slice(-10);
+    const others = [0, 1, 2].filter(j => j !== i).map(j => { const x = this.optionData(j); return { name: x.name, colors: x.colors.map(c => ({ role: modelRole(c.role), hex: c.show })), heading: x.display, body: x.body }; });
+    const ctl = new AbortController();
+    const sent = this.postRegen(Object.assign(modelBrief(s), { part: m, option: i, name: base.name, moods: base.match, others, shown: seen, locked }), ctl.signal);
+    if (!sent) return false;
+    this.setState({ regenBusy: Object.assign({}, s.regenBusy, { [key]: true }) });
+    let settled = false;
+    const done = (r, err) => {
+      if (settled) return;
+      settled = true; clearTimeout(timer);
+      if (this.state.projectId !== pid) return;
+      const busy = Object.assign({}, this.state.regenBusy); delete busy[key];
+      this.setState({ regenBusy: busy });
+      if (!r) return err && err.status === 422 ? this.showToast(err.message) : this.ruleRegen(i, [m]);
+      const prev = this.state.ov[i] || {}, roles = locked.map(c => c.role);
+      let patch;
+      if (m === 'palette') {
+        const rows = modelRows(r), keep = rows.map(row => roles.includes(modelRole(row[2])));
+        patch = { aiPal: { rows, button: r.button }, swLock: keep, hex: rows.map((row, k) => keep[k] ? row[1] : null), names: rows.map((row, k) => keep[k] ? (d.colors.find(c => c.role === row[2]) || {}).name || row[0] : null) };
+        if (!prev.uiFixed) patch.uiMix = null;
+      } else patch = { aiType: [r.heading, r.body, r.words], display: null, body: null };
+      this.setOvAt(i, Object.assign(patch, { [seenKey]: seen }));
+      this.showToast('New ' + (m === 'palette' ? 'palette' : 'typography') + ' within ' + base.name + '.', { i, prev });
+    };
+    const timer = setTimeout(() => { ctl.abort(); done(null); }, AI_MS);
+    sent.then(r => done(r), err => done(null, err));
+    return true;
   }
   opts() {
     const list = this.generated().directions.slice();
@@ -175,10 +236,10 @@ export default class BrandApp extends Component {
     this.setOvAt(i, patch);
     this.showToast(what + ' changed. Locked because you edited it.', { i, prev, part });
   }
-  showToast(msg, undo) {
+  showToast(msg, undo, ms) {
     clearTimeout(this._t);
     this.setState({ toast: msg, undo: undo || null, allMenu: false });
-    this._t = setTimeout(() => this.setState({ toast: '', undo: null }), undo ? 6000 : 2600);
+    this._t = setTimeout(() => this.setState({ toast: '', undo: null }), ms || (undo ? 6000 : 2600));
   }
 
   // A patch for ov that regenerates one module; null when the module is locked, false when no
@@ -194,7 +255,7 @@ export default class BrandApp extends Component {
       return false;
     };
     if (mod === 'palette') {
-      const sw = ov.swLock || [], L = base.palettes.length, pv = (ov.palV || 0) % L, curPal = base.palettes[pv], idx = curPal.map((_, k) => k);
+      const sw = ov.swLock || [], L = base.palettes.length, pv = (ov.palV || 0) % L, curPal = ov.aiPal ? ov.aiPal.rows : base.palettes[pv], idx = curPal.map((_, k) => k);
       if (idx.every(k => sw[k])) return null;
       const hex = idx.map(k => sw[k] ? ((ov.hex && ov.hex[k] != null) ? ov.hex[k] : curPal[k][1]) : null);
       const names = idx.map(k => sw[k] ? ((ov.names && ov.names[k]) || curPal[k][0]) : null);
@@ -203,7 +264,7 @@ export default class BrandApp extends Component {
       const nv = step(base.palettes, pv, (v) => base.palettes[v].map((c, k) => (hex[k] != null ? hex[k] : c[1]).toUpperCase()),
         curPal.map((c, k) => ((ov.hex && ov.hex[k] != null) ? ov.hex[k] : c[1]).toUpperCase()), (v) => base.palettes[v].length >= need);
       if (nv === false) return false;
-      const p = { palV: nv, hex, names };
+      const p = { palV: nv, hex, names, aiPal: null };
       if (!ov.uiFixed) p.uiMix = null;
       return p;
     }
@@ -215,9 +276,9 @@ export default class BrandApp extends Component {
     }
     if (mod === 'type') {
       if (lock.type) return null;
-      const from = (ov.typeV || 0) % base.types.length, tv = base.types[from];
+      const from = (ov.typeV || 0) % base.types.length, tv = ov.aiType || base.types[from];
       const v = step(base.types, from, (k) => base.types[k].slice(0, 2), [ov.display || tv[0], ov.body || tv[1]]);
-      return v === false ? false : { typeV: v, display: null, body: null };
+      return v === false ? false : { typeV: v, display: null, body: null, aiType: null };
     }
     if (mod === 'voice') {
       if (lock.voice) return null;
@@ -243,7 +304,13 @@ export default class BrandApp extends Component {
     return null;
   }
   doRegen(mods) {
-    const s = this.state, i = s.option, prev = s.ov[i] || {};
+    const s = this.state, i = s.option, busy = s.regenBusy || {};
+    // An AI direction's palette and typography go to the AI; locked ones, and everything else, to the rules.
+    const rest = mods.filter(m => !busy[i + ':' + m] && !(i < 3 && this.opts()[i].searchTerms && (m === 'palette' || m === 'type') && this.regenPatch(i, m, s.ov[i] || {}) !== null && this.regenWithModel(i, m)));
+    if (rest.length) this.ruleRegen(i, rest);
+  }
+  ruleRegen(i, mods) {
+    const s = this.state, prev = s.ov[i] || {};
     let ov = Object.assign({}, prev); const done = [], kept = [], same = [];
     const NM = { word: 'wordmark', palette: 'palette', type: 'typography', refs: 'imagery', voice: 'voice' };
     mods.forEach(m => { const p = this.regenPatch(i, m, ov); if (p) { ov = Object.assign({}, ov, p); done.push(NM[m]); } else (p === false ? same : kept).push(NM[m]); });
@@ -260,7 +327,7 @@ export default class BrandApp extends Component {
     const s = this.state, O = this.opts(), base = O[i], ov = s.ov[i] || {}, lock = ov.lock || {}, dk = !!s.darkPrev && !light;
     const SHUT = 'M8 11V7a4 4 0 0 1 8 0v4', OPEN = 'M8 11V7a4 4 0 0 1 7.6-1.6';
     const lk = (on, what) => ({ locked: !!on, lockBg: on ? 'var(--color-action)' : '#FFFFFF', lockFg: on ? '#FFFFFF' : 'var(--color-ink)', shackle: on ? SHUT : OPEN, lockAria: (on ? 'Unlock ' : 'Lock ') + what });
-    const pal = base.palettes[(ov.palV || 0) % base.palettes.length], swLock = ov.swLock || [];
+    const pv = (ov.palV || 0) % base.palettes.length, pal = ov.aiPal ? ov.aiPal.rows : base.palettes[pv], swLock = ov.swLock || [];
     const hexes = pal.map((c, k) => (ov.hex && ov.hex[k] != null) ? ov.hex[k] : c[1]);
     const shown = pal.map((c, k) => this.hexOk(hexes[k]) ? hexes[k].toUpperCase() : c[1]);
     const names = pal.map((c, k) => (ov.names && ov.names[k]) || c[0]);
@@ -287,15 +354,17 @@ export default class BrandApp extends Component {
     }
     const accent = shown[uiIdx], accentName = names[uiIdx];
     const uiMix = ov.uiMix != null ? ov.uiMix : this.minMix(accent);
-    const ui = ov.uiFixed || this.mix(accent, uiMix / 100), uiR = contrast(ui, '#FFFFFF'), uiDR = contrast(ui, darkO);
+    // The AI's button color for this palette, while the palette shows as the AI gave it.
+    const aiUi = shown.every((h, k) => h === pal[k][1].toUpperCase()) && (ov.aiPal ? ov.aiPal.button : base.buttons && base.buttons[pv]);
+    const ui = ov.uiFixed || aiUi || this.mix(accent, uiMix / 100), uiR = contrast(ui, '#FFFFFF'), uiDR = contrast(ui, darkO);
     // Rounded down, so a ratio just under a threshold never shows as reaching it.
     const two = (r) => (Math.floor(r * 100) / 100).toFixed(2);
     const T = dk
       ? { light: darkO, surface: this.tint(darkO, 0.1), primary: surfaceO, ink: lightO, deep: this.mix(darkO, 0.35), card: this.tint(darkO, 0.14), onDeep: surfaceO, onPrimary: darkO }
       : { light: lightO, surface: surfaceO, primary: primaryO, ink: darkO, deep: darkO, card: '#FFFFFF', onDeep: surfaceO, onPrimary: '#FFFFFF' };
-    const wv = base.words[(ov.wordV || 0) % base.words.length], tv = base.types[(ov.typeV || 0) % base.types.length], vv = base.voices[(ov.voiceV || 0) % base.voices.length];
+    const wv = base.words[(ov.wordV || 0) % base.words.length], tv = ov.aiType || base.types[(ov.typeV || 0) % base.types.length], vv = base.voices[(ov.voiceV || 0) % base.voices.length];
     const wordFont = ov.wordFont || wv[0], track = ov.track != null ? ov.track : wv[1];
-    const display = ov.display || tv[0], body = ov.body || tv[1];
+    const display = ov.display || tv[0], body = ov.body || tv[1], pairing = ov.display || ov.body ? '' : tv[2] || '';
     ensureFonts([wordFont, display, body]);
     const toneArr = ov.tone || vv.tone, headline = ov.headline || vv.headline;
     const tone = toneArr.map((t, k) => ({
@@ -305,8 +374,8 @@ export default class BrandApp extends Component {
     }));
     const imgs = ov.images || base.images.map(x => [x[0], x[1], false]);
     const imageCards = imgs.map((im, k) => ({
-      label: im[0], source: im[1], locked: !!im[2], pinBd: im[2] ? 'var(--color-action)' : 'var(--color-grey-1)',
-      pinC: pin('refs', k, im[0]), pinAria: 'Add ' + im[0] + ' to the AI edit', picked: this.isPicked('refs', k),
+      label: im[0], name: splitLabel(im[0])[0], source: im[1], locked: !!im[2], pinBd: im[2] ? 'var(--color-action)' : 'var(--color-grey-1)',
+      pinC: pin('refs', k, splitLabel(im[0])[0]), pinAria: 'Add ' + splitLabel(im[0])[0] + ' to the AI edit', picked: this.isPicked('refs', k),
       swap: () => {
         const pool = base.imgPool.concat(base.images); let n = ov.imgN || 0, p = pool[n % pool.length], g = 0;
         while (imgs.some(x => x[0] === p[0]) && g < pool.length) { n++; p = pool[n % pool.length]; g++; }
@@ -337,7 +406,7 @@ export default class BrandApp extends Component {
     // The audience row is about contrast, which honestAAA restates for the new color.
     const honest = (rows) => (rows || []).map(r => Object.assign({}, r, { text: honestAAA(r.text, primaryR) }));
     return Object.assign({
-      i, label: i === 3 ? 'Your mix' : 'Option ' + (i + 1), name: base.name, title: i === 3 ? 'Your mix' : 'Option ' + (i + 1) + ': ' + base.name, recommended: !!base.recommended, fit: base.fit || '', mix: base.mix || [], layers: honest(base.layers), primaryReasons: honest(base.primaryReasons).filter(r => r.layer === 'Audience' || primaryO === pal[at('Primary')][1].toUpperCase()), dial: base.dial, look, gradient: base.gradient || 'none', gradientCss, wordFont, track, trackPx: track + 'px', display, body,
+      i, label: i === 3 ? 'Your mix' : 'Option ' + (i + 1), name: base.name, title: i === 3 ? 'Your mix' : 'Option ' + (i + 1) + ': ' + base.name, recommended: !!base.recommended, fit: base.fit || '', mix: base.mix || [], layers: honest(base.layers), primaryReasons: honest(base.primaryReasons).filter(r => r.layer === 'Audience' || primaryO === pal[at('Primary')][1].toUpperCase()), dial: base.dial, look, gradient: base.gradient || 'none', gradientCss, wordFont, track, trackPx: track + 'px', display, body, pairing,
       displayPkg: this.pkg(display), bodyPkg: this.pkg(body), colors, palNames: names.join(', '),
       darkName: names[darkIdx], darkO, accent, accentName,
       accentText: contrast(accent, T.deep) >= 4.5 ? accent : (dk ? lightO : '#FFFFFF'),
@@ -474,7 +543,7 @@ export default class BrandApp extends Component {
     const palNow = pd.colors.map((c) => [c.name, c.show, c.role, c.ratio]);
     const L = (k) => 'Option ' + (k + 1);
     const mixBase = {
-      name: 'Your mix', accentIdx: 4, mix: O[mp.palette].mix, look: O[mp.palette].look, gradient: O[mp.palette].gradient,
+      name: 'Your mix', accentIdx: O[mp.palette].accentIdx, buttons: O[mp.palette].buttons && [pd.ui], mix: O[mp.palette].mix, look: O[mp.palette].look, gradient: O[mp.palette].gradient,
       palettes: [palNow].concat(O[mp.palette].palettes.filter(pl => pl.length === palNow.length && pl.some((c, k) => !pd.colors[k].locked && c[1] !== palNow[k][1]))), words: uniq([[wd.wordFont, wd.track]].concat(O[mp.word].words)),
       types: uniq([[td.display, td.body]].concat(O[mp.type].types)), voices: uniq([{ tone: vd.toneArr, headline: vd.headline, micro: vd.micro }].concat(O[mp.voice].voices)),
       images: rd.imgs.map(x => [x[0], x[1]]), imgPool: O[mp.refs].imgPool,
@@ -594,10 +663,10 @@ export default class BrandApp extends Component {
     const avoided = s.avoidC.filter(h => cur && cur.colors.some(c => c.show.toUpperCase() === h.toUpperCase()));
     const oi = s.option, myC = s.comments.filter(c => c.opt === oi);
     if (cur) Object.keys(sec).forEach(id => {
-      const locked = !!cur.locks[id];
+      const locked = !!cur.locks[id], busy = !!(s.regenBusy || {})[s.option + ':' + id];
       Object.assign(sec[id], cur.lk(locked, secNames[id].toLowerCase()), {
-        regenFg: locked ? 'var(--color-grey-2)' : 'var(--color-ink)', regenBd: 'var(--color-grey-1)',
-        regen: () => locked ? this.showToast(secNames[id] + ' is locked. Unlock it to regenerate.') : this.doRegen([id]),
+        regenFg: locked || busy ? 'var(--color-grey-2)' : 'var(--color-ink)', regenBd: 'var(--color-grey-1)', busy, regenLabel: busy ? 'Regenerating…' : 'Regenerate',
+        regen: () => busy ? null : locked ? this.showToast(secNames[id] + ' is locked. Unlock it to regenerate.') : this.doRegen([id]),
         toggleLock: () => {
           const o = this.state.ov[oi] || {};
           if (id === 'palette') { const v = !locked; this.setOvAt(oi, { swLock: cur.colors.map(() => v), hex: cur.colors.map(c => c.show), names: cur.colors.map(c => c.name) }); }
@@ -637,7 +706,7 @@ export default class BrandApp extends Component {
     const pinMap = { word: ['word', 'mark', 'Wordmark'], wordDark: ['word', 'dark', 'Wordmark on dark'], palUsage: ['palette', 'usage', 'Palette in use'], ui: ['ui', 'ui', 'UI primary'],
       typeDisplay: ['type', 'display', 'Header typeface'], typeBody: ['type', 'body', 'Body typeface'], preview: ['preview', 'preview', 'Product UI'], landing: ['preview', 'landing', 'Landing page'],
       voiceHead: ['voice', 'headline', 'Sample headline'], voiceTone: ['voice', 'tone', 'Interface copy'] };
-    if (cur) [0, 1, 2, 3].forEach(k => { pinMap['img' + k] = ['refs', k, cur.imgs[k][0]]; });
+    if (cur) [0, 1, 2, 3].forEach(k => { pinMap['img' + k] = ['refs', k, cur.imageCards[k].name]; });
     const pins = {}, pinSel = {}; Object.keys(pinMap).forEach(k => { const v = pinMap[k]; pins[k] = () => this.startComment(v[0], v[1], v[2]); pinSel[k] = this.isPicked(v[0], v[1]); });
     const pieces = {};
     Object.keys(pinMap).forEach(k => {
@@ -709,8 +778,16 @@ export default class BrandApp extends Component {
       fillSample: () => { const smp = this.sampleState(); const nf = Object.assign({}, smp.f); Object.keys(s.f).forEach(k => { if (s.f[k]) nf[k] = s.f[k]; }); const patch = { f: nf }; Object.keys(smp).forEach(k => { if (k === 'f') return; const cur = s[k]; const empty = Array.isArray(cur) ? cur.length === 0 : (cur && typeof cur === 'object' ? Object.keys(cur).length === 0 : !cur); if (empty) patch[k] = smp[k]; }); set(patch); },
       generate: () => {
         if (missing > 0) return;
-        set({ screen: 'gen', genStep: 0, dirs: null }); clearInterval(this._g);
-        this._g = setInterval(() => { const n = this.state.genStep + 1; if (n > 4) { clearInterval(this._g); const rec = this.generated().recommended || 0; this.setState({ screen: 'out', option: rec, mixPick: { word: rec, palette: rec, type: rec, refs: rec, voice: rec }, ov: this.followOv(), mixBase: null, comments: [], view: 'dir', draft: null, darkPrev: false, cmode: false, meeting: Object.assign({}, this.state.meeting, { marks: {}, notice: null, agreedRound: null }) }); } else { this.setState({ genStep: n }); } }, 650);
+        set({ screen: 'gen', genStep: 0, dirs: null, aiAnswer: null }); clearInterval(this._g);
+        const ask = this.askModel();
+        this._g = setInterval(() => {
+          const n = this.state.genStep + 1;
+          if (n <= 4) return this.setState({ genStep: n });
+          if (this._aiWait === ask) return; // The AI is still answering; askModel's time limit ends the wait.
+          clearInterval(this._g); const rec = this.generated().recommended || 0;
+          this.setState({ screen: 'out', option: rec, mixPick: { word: rec, palette: rec, type: rec, refs: rec, voice: rec }, ov: this.followOv(), mixBase: null, comments: [], view: 'dir', draft: null, darkPrev: false, cmode: false, meeting: Object.assign({}, this.state.meeting, { marks: {}, notice: null, agreedRound: null }) });
+          if (ask.failed) this.showToast(AI_DOWN, null, 8000);
+        }, 650);
       },
       genSteps,
       backToBrief: () => set({ screen: 'brief', step: 5 }),
@@ -726,7 +803,7 @@ export default class BrandApp extends Component {
       // same space is added in front, since spacing trails every letter and would pull the word off centre.
       wordFit: (px, trackPx) => { const n = Math.max(...(f.name || 'Name').trim().split(/\s+/).map(w => w.length)), t = (parseFloat(trackPx) || 0) / px, em = t.toFixed(3) + 'em'; return { fontSize: `min(${px}px, calc(100cqi / ${(n * (0.8 + t) + t).toFixed(2)}))`, letterSpacing: em, paddingLeft: em, textAlign: 'center', overflowWrap: 'normal' }; },
       whyTitle: s.option === 3 ? 'About your custom mix' : (cur && cur.recommended ? 'Why we recommend Option ' + (s.option + 1) : 'How Option ' + (s.option + 1) + ' compares to the recommendation'),
-      matchLabel: s.option === 3 ? 'Built from' : 'Matches your brief on',
+      matchLabel: s.option === 3 ? 'Built from' : OPT[s.option] && OPT[s.option].searchTerms ? 'Mood' : 'Matches your brief on',
       // The fonts in use lead the list: a select whose value isn't among its options shows the first option instead.
       sec, fonts: [...new Set([...(cur ? [cur.wordFont, cur.display, cur.body] : []), 'Anta', 'Oxanium', 'Chakra Petch', 'Archivo Black', 'Archivo', 'Barlow', 'IBM Plex Sans', 'Work Sans'])],
       setWordFont: (e) => this.lockOv('word', 'Wordmark', { wordFont: e.target.value, track: cur.track }), setTrack: (e) => this.lockOv('word', 'Wordmark', { track: Number(e.target.value), wordFont: cur.wordFont }),

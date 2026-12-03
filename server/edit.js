@@ -56,9 +56,10 @@ export function readEdit(body) {
     if (edit.fonts.length < 2) throw fail(400, "There are no other fonts to choose from.");
   }
   if (sec === "refs") {
-    edit.images = names(c.images, 8);
+    // 64: an AI search term (up to 60) with a result number, "term · 3".
+    edit.images = names(c.images, 8, 64);
     edit.targets = indexes(c.targets, edit.images.length);
-    edit.pool = names(c.pool, 60).filter((label) => !edit.images.includes(label));
+    edit.pool = names(c.pool, 60, 64).filter((label) => !edit.images.includes(label));
     if (!edit.targets.length || !edit.pool.length) throw fail(400, "There are no other images to choose from.");
   }
   if (sec === "voice") {

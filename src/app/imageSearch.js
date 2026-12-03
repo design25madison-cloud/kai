@@ -49,17 +49,34 @@ function writeCache(cache) {
 
 let unsplashOff = false; // Set when there's no key (or it's rejected), so we stop asking.
 
-async function fromUnsplash(term) {
+// A label can ask for a later result of its search: "misty pine forest · 2" is the 2nd usable photo
+// for "misty pine forest". Returns [search term, result number].
+export function splitLabel(label) {
+  const m = /^(.*) · (\d+)$/.exec(label);
+  return m ? [m[1], Number(m[2])] : [label, 1];
+}
+
+// Labels of one term are looked up together, so they share one request ("term", "term · 2"…).
+const inflight = new Map();
+function once(url, get) {
+  if (!inflight.has(url)) inflight.set(url, get(url).finally(() => inflight.delete(url)));
+  return inflight.get(url);
+}
+
+async function fromUnsplash(label) {
   if (unsplashOff) return null;
-  const res = await fetch(`/api/unsplash/search/photos?query=${encodeURIComponent(term)}&per_page=5&content_filter=high`);
-  if (res.status === 401 || res.status === 403) {
-    unsplashOff = true;
-    return null;
-  }
-  if (!res.ok) return null;
-  const json = await res.json();
-  // Quality bar: big enough to use full-bleed, and not an Unsplash+ (paid) photo.
-  const p = (json.results || []).find((r) => !r.premium && !r.plus && Math.min(r.width, r.height) >= MIN_SHORT_EDGE_UNSPLASH);
+  const [term, n] = splitLabel(label);
+  // 10 for every label of a term, so they share one request and one server cache row.
+  const results = await once(`/api/unsplash/search/photos?query=${encodeURIComponent(term)}&per_page=10&content_filter=high`, async (url) => {
+    const res = await fetch(url);
+    if (res.status === 401 || res.status === 403) {
+      unsplashOff = true;
+      return null;
+    }
+    return res.ok ? (await res.json()).results || [] : null;
+  });
+  // Quality bar: big enough to use full-bleed, and not an Unsplash+ (paid) photo. Fewer than n is a miss, not a repeat.
+  const p = (results || []).filter((r) => !r.premium && !r.plus && Math.min(r.width, r.height) >= MIN_SHORT_EDGE_UNSPLASH)[n - 1];
   if (!p) return null;
   return {
     source: "Unsplash",
@@ -83,33 +100,36 @@ export const freeLicense = (license) => FREE.test(license) && !RESTRICTED.test(l
 // DOMParser documents are inert: no scripts, no image loads, no event handlers.
 const stripHtml = (html) => new DOMParser().parseFromString(html || "", "text/html").body.textContent.trim().replace(/\s+/g, " ");
 
-async function fromCommons(term) {
+async function fromCommons(label) {
+  const [term, n] = splitLabel(label);
   const params = new URLSearchParams({
     action: "query", format: "json", origin: "*",
     generator: "search", gsrsearch: `${term} filetype:bitmap`, gsrnamespace: "6", gsrlimit: "10",
     prop: "imageinfo", iiprop: "url|extmetadata|mime|size", iiurlwidth: "1200",
     iiextmetadatafilter: "LicenseShortName|LicenseUrl|Artist|NonFree",
   });
-  const res = await fetch(`https://commons.wikimedia.org/w/api.php?${params}`);
-  if (!res.ok) return null;
-  const pages = Object.values((await res.json()).query?.pages || {}).sort((a, b) => a.index - b.index);
-  for (const page of pages) {
+  const pages = await once(`https://commons.wikimedia.org/w/api.php?${params}`, async (url) => {
+    const res = await fetch(url);
+    return res.ok ? Object.values((await res.json()).query?.pages || {}).sort((a, b) => a.index - b.index) : [];
+  });
+  const usable = pages.filter((page) => {
     const info = page.imageinfo?.[0];
     const meta = info?.extmetadata || {};
-    const license = meta.LicenseShortName?.value || "";
-    if (!info || !/^image\/(jpeg|png)$/.test(info.mime)) continue;
-    if ((info.width || 0) < MIN_WIDTH_COMMONS) continue; // Too small to hold up in a moodboard
-    if (meta.NonFree?.value || !freeLicense(license)) continue;
-    return {
-      source: "Wikimedia Commons",
-      src: info.thumburl || info.url,
-      author: stripHtml(meta.Artist?.value) || "Unknown author",
-      license,
-      licenseUrl: https(meta.LicenseUrl?.value),
-      page: https(info.descriptionurl),
-    };
-  }
-  return null;
+    if (!info || !/^image\/(jpeg|png)$/.test(info.mime)) return false;
+    if ((info.width || 0) < MIN_WIDTH_COMMONS) return false; // Too small to hold up in a moodboard
+    return !meta.NonFree?.value && freeLicense(meta.LicenseShortName?.value || "");
+  });
+  const info = usable[n - 1]?.imageinfo[0];
+  if (!info) return null;
+  const meta = info.extmetadata || {};
+  return {
+    source: "Wikimedia Commons",
+    src: info.thumburl || info.url,
+    author: stripHtml(meta.Artist?.value) || "Unknown author",
+    license: meta.LicenseShortName.value,
+    licenseUrl: https(meta.LicenseUrl?.value),
+    page: https(info.descriptionurl),
+  };
 }
 
 // ---------- The store screens read from ----------

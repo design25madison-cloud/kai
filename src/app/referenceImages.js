@@ -2,7 +2,7 @@
 // photos (referenceImages.json, shipped with the app) and Commons search only as a fallback. Each
 // result holds the photo's author, license, source and links for credit.
 import credits from "./referenceImages.json";
-import { brokenImage, cachedImage, isSearching, markUsed, pinImages, pinnedImage, searchedImage, subscribe } from "./imageSearch.js";
+import { brokenImage, cachedImage, isSearching, markUsed, pinImages, pinnedImage, searchedImage, splitLabel, subscribe } from "./imageSearch.js";
 
 const files = import.meta.glob("../assets/references/*.jpg", { eager: true, query: "?url", import: "default" });
 
@@ -24,7 +24,7 @@ export function referenceImage(label) {
   return curated || searched;
 }
 
-export { brokenImage, isSearching, pinImages, subscribe };
+export { brokenImage, isSearching, pinImages, splitLabel, subscribe };
 
 // The searched photos these labels show now, for a project to keep. A label showing its hand-picked
 // photo (which ships with the app) is left out, and referenceImage() reads that as "keep the hand-picked one".

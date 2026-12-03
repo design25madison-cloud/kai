@@ -41,7 +41,9 @@ export function createCloud({ project, bucket, converterUrl, model = "gemini-3.7
 
     // One Gemini call that must answer in the given JSON shape. files: [{ uri, mimeType }], text is
     // the team's pasted notes, ask is the instruction that closes the request.
-    async generate({ system, files = [], text, schema, ask }) {
+    // fast: no thinking first. Measured on the directions call: 24 s with it, under 10 s without, and the
+    // answer passed the same checks, which are what catch a careless one.
+    async generate({ system, files = [], text, schema, ask, fast = false }) {
       const parts = files.map((f) => ({ fileData: { fileUri: f.uri, mimeType: f.mimeType } }));
       if (text) parts.push({ text: `Notes pasted by the team:\n\n${text}` });
       parts.push({ text: ask });
@@ -51,7 +53,7 @@ export function createCloud({ project, bucket, converterUrl, model = "gemini-3.7
         body: JSON.stringify({
           systemInstruction: { parts: [{ text: system }] },
           contents: [{ role: "user", parts }],
-          generationConfig: { responseMimeType: "application/json", responseSchema: schema, temperature: 0.2, maxOutputTokens: 16000 },
+          generationConfig: { responseMimeType: "application/json", responseSchema: schema, temperature: 0.2, maxOutputTokens: 16000, ...(fast ? { thinkingConfig: { thinkingBudget: 0 } } : {}) },
         }),
       });
       const candidate = ((await res.json()).candidates || [])[0] || {};

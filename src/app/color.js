@@ -34,3 +34,50 @@ export function oklchToHex([L, C, H]) {
   return "#" + rgb.map((x) => Math.round(clamp(fromLinear(clamp(x, 0, 1)), 0, 1) * 255).toString(16).padStart(2, "0")).join("").toUpperCase();
 }
 
+// The rest is shared with the server's checks on the AI's directions (server/directions.js), which
+// can't load generate.js.
+
+function lum(hex) {
+  const c = [1, 3, 5].map((i) => {
+    const v = parseInt(hex.slice(i, i + 2), 16) / 255;
+    return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+  });
+  return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+}
+export function contrast(a, b) {
+  const x = lum(a), y = lum(b);
+  return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+}
+
+// Signed shortest turn from hue a to hue b, in degrees (-180…180).
+export const hueTurn = (a, b) => ((b - a + 540) % 360) - 180;
+
+// Moves lightness away from `other`, keeping hue and chroma, until the two pass the target contrast:
+// darker against a light color (white text on a button), lighter against a dark one (a background under dark text).
+export function fitFor(c, other, target) {
+  const step = lum(other) > 0.18 ? -0.01 : 0.01;
+  let [L, C, H] = c;
+  while ((step < 0 ? L > 0.1 : L < 0.99) && contrast(oklchToHex([L, C, H]), other) < target) L += step;
+  return [L, C, H];
+}
+
+// Everything the brief rules out ([{ hex, name }]) as one check: the name of the entry a color
+// falls under, or null. Close shades are judged as people see color, in OKLCH:
+// - a saturated entry (chroma ≥ 0.1: red, purple, #6B3FA0) rules out its hue family, any color with
+//   visible hue (chroma ≥ 0.04) within 25° at any lightness, so purple takes lavender and aubergine
+//   too. 25° because OKLCH puts named neighbors that close (red 27° and orange 52°, purple 309° and
+//   indigo 276°): wider would take orange with red.
+// - a muted entry (beige, navy, grey, white) rules out its shade: within 0.12 of its lightness and
+//   at most 0.04 more chroma, and, when it has a tint, only tinted colors within 40° of its hue
+//   (low-chroma hues read loosely). So "no navy" leaves a bright azure, and "no beige" a plain off-white.
+export function avoidCheck(list) {
+  const entries = list.map((x) => ({ name: x.name, lch: hexToOklch(x.hex) }));
+  return (hex) => {
+    const [L, C, H] = hexToOklch(hex);
+    const hit = entries.find(({ lch: [aL, aC, aH] }) => (aC >= 0.1
+      ? C >= 0.04 && Math.abs(hueTurn(H, aH)) < 25
+      : Math.abs(L - aL) <= 0.12 && C <= aC + 0.04 && (aC < 0.02 || (C >= 0.015 && Math.abs(hueTurn(H, aH)) <= 40))));
+    return hit ? hit.name : null;
+  };
+}
+

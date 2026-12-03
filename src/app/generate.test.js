@@ -18,7 +18,7 @@ registerHooks({
     return { ...out, source };
   },
 });
-const { generateDirections } = await import("./generate.js");
+const { generateDirections, withModel } = await import("./generate.js");
 const { INDUSTRIES } = await import("./layers.js");
 const { ARCHETYPE_BY_ID } = await import("./archetypes.js");
 
@@ -212,4 +212,77 @@ test("color names fit their swatch", () => {
   assert.equal(name("#C7986F"), "Tan");
   assert.equal(name("#111111"), "Ink");
   assert.doesNotMatch(name("#E5DDCE"), /rust|orange/i);
+});
+
+// What the brief rules out, in any of its four places, stays out of every color of every variant.
+const colorsOf = (state) => generateDirections(state, () => null).directions.flatMap((d) => d.palettes.flatMap((p) => p.map((r) => r[1])));
+const purplish = (hex) => { const [, C, H] = hexToOklch(hex); return C >= 0.04 && H >= 285 && H <= 325; };
+const beigeish = (hex) => { const [L, C, H] = hexToOklch(hex); return L >= 0.8 && L <= 0.97 && C >= 0.02 && C <= 0.07 && H >= 50 && H <= 110; };
+const spread = [...briefs, ["magician", brief({ name: "Vela" }, ["Bold", "Playful"], { energy: 90 })], ["keeps blue", { ...brief(), keepC: ["#1E50A0"] }]];
+const noneOf = (test, extra, f = {}) => {
+  for (const [label, s] of spread) {
+    const bad = colorsOf({ ...s, ...extra, f: { ...s.f, ...f } }).filter(test);
+    assert.deepEqual(bad, [], `${label}: ${bad.join(" ")}`);
+  }
+};
+
+test("an avoided purple swatch leaves no purple anywhere", () => {
+  assert.ok(spread.some(([, s]) => colorsOf(s).some(purplish)), "no brief gives purple to begin with");
+  noneOf(purplish, { avoidC: ["#6B3FA0"] });
+});
+
+test("purple typed in Visuals to avoid leaves no purple anywhere", () => {
+  noneOf(purplish, {}, { avoidOther: "hospitals, purple, stock photos" });
+});
+
+test("\"no purple\" in the color direction rules purple out, \"deep purple\" still asks for it", () => {
+  noneOf(purplish, {}, { colorDir: "no purple" });
+  noneOf(purplish, {}, { colorDir: "warm earthy tones, nothing pink or purple" });
+  generateDirections(brief({ colorDir: "deep purple" }), () => null).directions.forEach((d) => assert.ok(purplish(d.palettes[0][0][1]), d.palettes[0][0][1]));
+});
+
+test("a color both kept and avoided is left out, and the explanation says so", () => {
+  for (const d of generateDirections({ ...brief(), keepC: ["#6B3FA0"], avoidC: ["#6B3FA0"] }, () => null).directions) {
+    const hexes = d.palettes.flatMap((p) => p.map((r) => r[1]));
+    assert.deepEqual(hexes.filter(purplish), [], hexes.join(" "));
+    assert.match(d.layers.find((l) => l.layer === "Avoid").text, /Left out your kept color #6B3FA0 because it is on your avoid list\./);
+  }
+  const named = generateDirections({ ...brief({ colorDir: "deep purple", avoidOther: "purple" }) }, () => null).directions[0];
+  assert.match(named.layers.find((l) => l.layer === "Avoid").text, /Left out "deep purple" from your color direction because purple is on your avoid list\./);
+});
+
+test("no neon, as a chip or a word, holds every color, the primary too, under the neon chroma", () => {
+  const neon = (hex) => hexToOklch(hex)[1] > 0.12;
+  assert.ok(spread.some(([, s]) => colorsOf(s).some(neon)), "no brief is vivid to begin with");
+  noneOf(neon, { avoidT: ["Neon"] });
+  noneOf(neon, {}, { avoidOther: "neon" });
+  noneOf(neon, { keepC: ["#FF00FF"] }, { colorDir: "nothing fluorescent" });
+});
+
+test("an entry that isn't a color changes nothing", () => {
+  const out = (avoidOther) => JSON.stringify(generateDirections(brief({ name: "Vela", avoidOther }, ["Bold", "Playful"]), () => null).directions);
+  assert.equal(out("hospitals, stock photos, paper textures, forest photos"), out(""));
+  assert.equal(out("hospitals, purple"), out("purple"));
+  assert.notEqual(out("purple"), out(""));
+});
+
+test("avoiding beige removes beige-like surfaces and neutrals", () => {
+  assert.ok(spread.some(([, s]) => colorsOf(s).some(beigeish)), "no brief gives beige to begin with");
+  noneOf(beigeish, {}, { avoidOther: "beige" });
+});
+
+test("an AI option's photos come from its search terms, results 1 to 3 taking turns", () => {
+  const gen = generateDirections(brief({ name: "Vela" }), () => null);
+  const pairing = { heading: "Fraunces", body: "Inter Tight", wordmark: "Syne", words: "" };
+  const palette = { colors: [{ role: "Primary", name: "Harbor", hex: "#1F4E79", share: 100 }], button: "#1F4E79" };
+  const option = (searchTerms) => ({ name: "AI", moods: [], searchTerms, fit: "", leftOut: "", palette, pairing });
+  const out = withModel(gen, [option(["harbor fog", "linen", "slate"]), option(["a", "b", "a", "c", "d"]), option([])]).directions;
+  const labels = (d) => [d.images, d.imgPool].map((xs) => xs.map((x) => x[0]));
+  assert.deepEqual(labels(out[0]), [["harbor fog", "linen", "slate", "harbor fog · 2", "linen · 2", "slate · 2"], ["harbor fog · 3", "linen · 3", "slate · 3"]]);
+  assert.ok(out[0].images.concat(out[0].imgPool).every((x) => x[1] === "Search"));
+  // A repeated term doesn't repeat a photo: 4 distinct terms, 12 labels.
+  const all = labels(out[1]).flat();
+  assert.deepEqual([all.length, new Set(all).size, all.slice(0, 6)], [12, 12, ["a", "b", "c", "d", "a · 2", "b · 2"]]);
+  // No terms: the rules' photos stay.
+  assert.deepEqual([out[2].images, out[2].imgPool], [gen.directions[2].images, gen.directions[2].imgPool]);
 });

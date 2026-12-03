@@ -1,13 +1,13 @@
-import { brokenImage, referenceImage } from "../app/referenceImages.js";
+import { brokenImage, referenceImage, splitLabel } from "../app/referenceImages.js";
 
 // Fills its positioned parent with the photo for this label. Labels with no photo, such as
 // someone's own uploads, keep the plain tile.
 export default function RefImage({ label }) {
-  const image = referenceImage(label);
+  const image = referenceImage(label), text = splitLabel(label)[0];
   return (
     <>
-      {image && <img key={image.src} className="ref-image" src={image.src} alt={label} loading="lazy" onError={() => brokenImage(image.src)} title={image.source === "Unsplash" ? `Photo by ${image.author} on Unsplash` : `${image.author}, ${image.license}`} />}
-      <span className={image ? "ref-caption" : undefined}>{label}</span>
+      {image && <img key={image.src} className="ref-image" src={image.src} alt={text} loading="lazy" onError={() => brokenImage(image.src)} title={image.source === "Unsplash" ? `Photo by ${image.author} on Unsplash` : `${image.author}, ${image.license}`} />}
+      <span className={image ? "ref-caption" : undefined}>{text}</span>
     </>
   );
 }

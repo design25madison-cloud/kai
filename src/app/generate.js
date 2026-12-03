@@ -11,11 +11,12 @@
 //
 // Everything is deterministic: the same brief always gives the same directions.
 import { ARCHETYPES, ARCHETYPE_BY_ID, TONE_CHIPS } from "./archetypes.js";
-import { hexToOklch, oklchToHex } from "./color.js";
+import { avoidCheck, contrast, fitFor, hexToOklch, hueTurn, oklchToHex } from "./color.js";
+import { SERIFS } from "./fonts.js";
 import { imageColors } from "./imageColors.js";
 import { curatedImage } from "./referenceImages.js";
 
-export { hexToOklch, oklchToHex };
+export { contrast, hexToOklch, oklchToHex };
 import { restrictedHits } from "./language.js";
 import { AUDIENCES, audienceOf, competitorColorsOf, industryOf, isLiteral, nameCuesOf, stanceOf } from "./layers.js";
 
@@ -41,18 +42,6 @@ export function hexToHsl(hex) {
   return [Math.round(h * 60), Math.round(s * 100), Math.round(l * 100)];
 }
 
-function lum(hex) {
-  const c = [1, 3, 5].map((i) => {
-    const v = parseInt(hex.slice(i, i + 2), 16) / 255;
-    return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
-  });
-  return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
-}
-export function contrast(a, b) {
-  const x = lum(a), y = lum(b);
-  return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
-}
-
 // Darkens a color until it carries white text at AA (4.5:1).
 function darkenForWhite(hsl, target = 4.5) {
   let [h, s, l] = hsl;
@@ -60,21 +49,12 @@ function darkenForWhite(hsl, target = 4.5) {
   return [h, s, l];
 }
 
-// Signed shortest turn from hue a to hue b, in degrees (-180…180).
-const hueTurn = (a, b) => ((b - a + 540) % 360) - 180;
 const turnTo = (h, deg) => [((h[0] + deg) % 360 + 360) % 360, h[1], h[2]];
 
 export function rgbDistance(a, b) {
   const p = [1, 3, 5].map((i) => parseInt(a.slice(i, i + 2), 16));
   const q = [1, 3, 5].map((i) => parseInt(b.slice(i, i + 2), 16));
   return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
-}
-
-// Lowers lightness, keeping hue and chroma, until white text passes the target contrast.
-function fitForWhite(c, target) {
-  let [L, C, H] = c;
-  while (L > 0.1 && contrast(oklchToHex([L, C, H]), "#FFFFFF") < target) L -= 0.01;
-  return [L, C, H];
 }
 
 // Readable names, so palettes say "Deep forest" rather than a hex.
@@ -121,29 +101,66 @@ const COLOR_WORDS = {
   charcoal: "#2E3134", graphite: "#3A3D40", slate: "#4E5966", grey: "#8A8D90", gray: "#8A8D90", silver: "#BFC3C6", stone: "#9C968C",
 };
 const colorWord = (w) => COLOR_WORDS[w] || COLOR_WORDS[w.slice(0, -1)] || COLOR_WORDS[w.slice(0, -2)]; // "blues", "peaches"
-const NOT = /\b(no|not|avoid|never|less|too)\b/;
+const colorWordsIn = (text) => text.split(/[^a-z]+/).filter((w) => w && colorWord(w)).map((w) => ({ hex: colorWord(w), name: w }));
+// Visuals to avoid are mostly imagery, so an entry is a color only when it ends in one ("bright
+// purple", "purple tones"): "paper textures" and "forest photos" are not.
+const avoidedColorsIn = (text) => text.split(/[,;&/]|\b(?:and|or)\b/).flatMap((e) => colorWordsIn(e.replace(/\b(tones?|hues?|colou?rs?|shades?)\b/g, " ").trim().split(/\s+/).pop()));
+const lab = ([L, C, H]) => [L, C * Math.cos((H * Math.PI) / 180), C * Math.sin((H * Math.PI) / 180)]; // OKLCH to OKLab
+const NEGATE = /\b(no|not|avoid|never|nothing|without|don'?t)\b/; // Rules a color out; "less" and "too" only soften it.
+const NOT = /\b(no|not|avoid|never|nothing|without|don'?t|less|too)\b/;
+const NEON = /\b(neon|fluorescent)\b/;
+const NEON_C = 0.12; // Chroma above this reads as neon; the same cap the accents always had.
 
 // Reads the color direction. Each phrase between commas, "and" or "with" that names colors is one
 // color: its color words are blended ("red-orange", "ink blue") and its other words go to adjust as
 // modifiers ("deep teal"). Phrases without a color word ("warmer", "muted") are the rest, which
-// adjust applies to the whole palette. Phrases that rule something out are skipped.
+// adjust applies to the whole palette. Phrases that rule something out go to avoid (their color
+// words) and neon; "no purple or pink" rules out both.
 export function readColorDirection(text, adjust) {
-  const colors = [], rest = [];
-  (text || "").toLowerCase().split(/[,;&/]|\b(?:and|with|plus|or|but)\b/).forEach((phrase) => {
+  const colors = [], rest = [], avoid = [];
+  let neg = false, neon = false;
+  const parts = (text || "").toLowerCase().split(/([,;&/]|\b(?:and|with|plus|or|nor|but)\b)/);
+  parts.forEach((phrase, k) => {
+    if (k % 2) return; // The separators.
+    neg = NEGATE.test(phrase) || (neg && /^n?or$/.test(parts[k - 1]));
+    if (neg) { avoid.push(...colorWordsIn(phrase)); neon = neon || NEON.test(phrase); return; }
     if (NOT.test(phrase)) return;
     phrase = phrase.replace(/\b(a|an|one|some|the|touch|hint|bit|splash|dash|of|accents?)\b/g, " ").replace(/\s+/g, " ").trim(); // "a touch of moss" is "moss"
     if (!phrase) return;
     const words = phrase.split(/[^a-z]+/).filter(Boolean), hits = words.map(colorWord).filter(Boolean);
     if (!hits.length) { rest.push(phrase); return; }
     // Blend in OKLab, so "red-orange" sits between the two.
-    const ab = hits.map((x) => { const [L, C, H] = hexToOklch(x); return [L, C * Math.cos((H * Math.PI) / 180), C * Math.sin((H * Math.PI) / 180)]; });
+    const ab = hits.map((x) => lab(hexToOklch(x)));
     const [L, A, B] = [0, 1, 2].map((i) => ab.reduce((n, c) => n + c[i], 0) / ab.length);
     let hex = oklchToHex([L, Math.hypot(A, B), ((Math.atan2(B, A) * 180) / Math.PI + 360) % 360]);
     const mods = words.filter((w) => !colorWord(w)).join(" ");
     hex = (mods && adjust && adjust(hex, mods)) || hex;
     colors.push({ hex, lch: hexToOklch(hex), label: `"${phrase}"`, kind: "text" });
   });
-  return { colors, rest: rest.join(", ") };
+  return { colors, rest: rest.join(", "), avoid, neon };
+}
+
+// Everything the brief rules out, as [{ hex, name }] for avoidCheck (color.js): avoided colors and
+// the vivid colors of avoided references, colors that end an entry in Visuals to avoid, and colors
+// the color direction rules out. Avoided references default to the neon sign only.
+const refAvoid = (state, label) => (state.refTags && state.refTags[label] !== undefined ? state.refTags[label] : label === "Neon sign");
+const vividOf = (label) => (imageColors(label) || []).filter((c) => c.lch[1] > 0.06 && c.lch[0] > 0.25 && c.lch[0] < 0.9).slice(0, 1);
+function avoidList(state) {
+  const hexes = (state.avoidC || []).concat((state.refs || []).filter((l) => refAvoid(state, l)).flatMap((l) => vividOf(l).map((c) => c.hex)));
+  return hexes.map((hex) => ({ hex, name: hex.toUpperCase() })).concat(avoidedColorsIn((state.f.avoidOther || "").toLowerCase()), readColorDirection(state.f.colorDir).avoid);
+}
+
+// The color nearest to c (OKLab distance) that passes ok, from a grid of hue, lightness and chroma
+// (10° and 0.02 steps: finer costs a noticeable pause when white or black is avoided).
+function nearest(c, ok) {
+  if (ok(c)) return c;
+  const o = lab(c), grid = [];
+  for (let d = 0; d < 360; d += 10) for (let L = 0.1; L < 1; L += 0.02) for (const C of [c[1], c[1] / 2, c[1] / 4]) {
+    const x = [L, C, (c[2] + d) % 360], p = lab(x);
+    grid.push([Math.hypot(p[0] - o[0], p[1] - o[1], p[2] - o[2]), x]);
+  }
+  grid.sort((a, b) => a[0] - b[0]);
+  return (grid.find((g) => ok(g[1])) || [0, c])[1];
 }
 
 // Pale or dark neutrals ("cream", "ink") among the founder's colors become the surface or the dark
@@ -259,8 +276,6 @@ export function blends(ranked, noLead = []) {
 const ROLES = ["Primary", "Surface", "Neutral dark", "Neutral light"];
 // The brief's look pairs, in the order of archetypes' `looks` ("a" is the first of each pair).
 const LOOK_PAIRS = [["Warm", "Cool"], ["Serif", "Sans"], ["Ornate", "Minimal"], ["Soft", "Geometric"]];
-// The serif faces among the archetypes' fonts; every other one is a sans (or mono).
-const SERIFS = new Set(["Alfa Slab One", "Bodoni Moda", "Cormorant", "Cormorant Garamond", "DM Serif Display", "EB Garamond", "Fraunces", "Libre Caslon Display", "Newsreader", "Playfair Display", "Source Serif 4", "Young Serif"]);
 const RATIOS = [30, 40, 15, 5];
 // How a palette treats the colors around its primary. The three options open on different routes
 // and each option's variants try the other two, so a shared or kept primary still gives three looks.
@@ -269,6 +284,16 @@ const pick = (list, v) => list[v % list.length];
 
 function buildPalette(mix, v, ctx) {
   const lead = ARCHETYPE_BY_ID[mix[0].id], p = lead.palette;
+  // What the avoid list actually kept out of this palette, for the explanation.
+  const avoided = new Set(), hit = (hex) => { const n = ctx.avoidedBy(hex); if (n) avoided.add(n); return n; };
+  // The last word on every color, after all other moves: nothing avoided and, with no neon, nothing
+  // above the neon chroma. A color that fails moves to the nearest that passes (and still carries
+  // white text, for the primary). A hair under the cap, as rounding to hex can add chroma.
+  const fix = (c, target) => {
+    hit(oklchToHex(c));
+    const ok = (x) => { const hex = oklchToHex(x); return !ctx.avoidedBy(hex) && !(ctx.noNeon && hexToOklch(hex)[1] > NEON_C) && (!target || contrast(hex, "#FFFFFF") >= target); };
+    return nearest(ctx.noNeon ? [c[0], Math.min(c[1], NEON_C - 0.003), c[2]] : c, ok);
+  };
   const tweak = (hsl, strong) => {
     let out = hsl;
     // The founder's color direction ("warmer", "muted"…) shifts the brand colors.
@@ -278,7 +303,7 @@ function buildPalette(mix, v, ctx) {
     }
     // Steer clear of colors the founder said to avoid.
     let guard = 0;
-    while (ctx.avoidC.some((a) => rgbDistance(hslToHex(out), a) < 60) && guard < 6) {
+    while (hit(hslToHex(out)) && guard < 6) {
       out = [(out[0] + 30) % 360, out[1], out[2]];
       guard++;
     }
@@ -349,7 +374,7 @@ function buildPalette(mix, v, ctx) {
   // ---- From here the palette is built in OKLCH, around the primary, so every color relates. ----
 
   // Category and competitor moves can land on a color the founder ruled out: check again.
-  for (let g = 0; g < 6 && ctx.avoidC.some((x) => rgbDistance(hslToHex(primary), x) < 70); g++) primary = turnTo(primary, 30);
+  for (let g = 0; g < 6 && hit(hslToHex(primary)); g++) primary = turnTo(primary, 30);
 
   // Audience: field users get AAA contrast on the primary; everyone else AA.
   const target = L.profile ? L.profile.contrast : 4.5;
@@ -386,7 +411,7 @@ function buildPalette(mix, v, ctx) {
     reasons.length = 0; // The founder's color replaces the primary, so the moves above no longer show.
     P = leadSeed.lch.slice();
   }
-  P = fitForWhite(P, target);
+  P = fix(fitFor(P, "#FFFFFF", target), target); // Before the neutrals, which take its hue.
   if (leadSeed) {
     const hex = oklchToHex(P);
     reasons.push({ layer: "Seeds", text: seedText(leadSeed, hex === leadSeed.hex || leadSeed.kind === "text" ? "leads the palette." : `leads the palette, darkened to ${hex} so white text on it reaches ${contrast(hex, "#FFFFFF").toFixed(1)}:1.`) });
@@ -492,7 +517,7 @@ function buildPalette(mix, v, ctx) {
     const hex = oklchToHex(acc), hslHue = hexToHsl(hex)[0];
     // Breaking from the category: no accent in its signature hues either.
     if (L.industry && ctx.dial >= 0.65 && w.why !== "category" && w.why !== "seed" && L.industry.hues.some((h) => Math.abs(hueTurn(hslHue, h)) < 25)) { skippedForCategory = true; continue; }
-    if (ctx.avoidC.some((x) => rgbDistance(hex, x) < 60)) continue;
+    if (hit(hex)) continue;
     accents.push(acc);
     if (w.why === "seed") reasons.push({ layer: "Seeds", text: seedText(w.seed, "becomes an accent.") });
     if (w.why === "category") reasons.push({ layer: "Category", text: `${L.industry.label.split(" and ")[0]} brands usually use ${L.industry.look}. As the trusted alternative, the palette keeps that color as an accent.` });
@@ -502,7 +527,7 @@ function buildPalette(mix, v, ctx) {
   if (!accents.length) {
     const from = hasHue ? (Hp + 180) % 360 : hexToOklch(hslToHex(pick(p.accents, v)))[2];
     // The routes allow few hues, so the fallback may have to turn away from an avoided color.
-    const H = [0, 30, -30, 60, -60, 90, -90].map((o) => (from + o + 360) % 360).find((h) => !ctx.avoidC.some((x) => rgbDistance(oklchToHex([accentL(h, 0), tier(70), h]), x) < 60)) ?? from;
+    const H = [0, 30, -30, 60, -60, 90, -90].map((o) => (from + o + 360) % 360).find((h) => !hit(oklchToHex([accentL(h, 0), tier(70), h]))) ?? from;
     accents.push([accentL(H, 0), tier(70), H]);
   }
   if (skippedForCategory) reasons.push({ layer: "Positioning", text: `No accent in ${L.industry.look.split(" and ")[0]}, to break from the category.` });
@@ -517,11 +542,11 @@ function buildPalette(mix, v, ctx) {
     used.add(n);
     return n;
   };
-  const rows = [P, surface, dark, light].map((c, k) => { const hex = oklchToHex(c); return [named(hex), hex, ROLES[k], RATIOS[k]]; })
-    .concat(accents.map((c, k) => { const hex = oklchToHex(c); return [named(hex), hex, k === 0 ? "Accent" : `Accent ${k + 1}`, split[k]]; }));
+  const rows = [P, surface, dark, light].map((c, k) => { const hex = oklchToHex(fix(c, k === 0 && target)); return [named(hex), hex, ROLES[k], RATIOS[k]]; })
+    .concat(accents.map((c, k) => { const hex = oklchToHex(fix(c)); return [named(hex), hex, k === 0 ? "Accent" : `Accent ${k + 1}`, split[k]]; }));
   const shows = toneShown(T, rows);
   if (shows.length) reasons.push({ layer: "Tone", text: `Your tone reads ${listOf(shows.map((x) => x[0]))}, and the palette follows: ${listOf(shows.map((x) => x[1]))}.` });
-  return { rows, reasons };
+  return { rows, reasons, avoided: [...avoided] };
 }
 
 function buildVoice(mix, v, ctx) {
@@ -685,6 +710,12 @@ function explain(mix, rank, ctx, firstLead) {
     const out = left ? `${left} of your ${seeds.length} colors ${left === 1 ? "was" : "were"} left out to keep the palette focused.` : "";
     layers.push({ layer: "Seeds", text: parts.length ? `Built around ${listOf(parts)}.${out && " " + out}` : out });
   }
+  // What the avoid list left out, once: the founder's own colors by name, then anything else.
+  const because = (s, n) => (/^#/.test(n) ? (n === s.hex ? "it is on your avoid list" : `it's close to ${n} on your avoid list`) : `${n} is on your avoid list`);
+  const dropped = (ctx.leftOut || []).map(({ s, n }) => `Left out ${s.kind === "keep" ? `your kept color ${s.label}` : s.kind === "text" ? `${s.label} from your color direction` : s.label} because ${because(s, n)}.`);
+  const clear = (ctx.avoided || []).filter((n) => !(ctx.leftOut || []).some((x) => x.n === n));
+  if (clear.length) dropped.push(`Keeps clear of ${listOf(clear)}, close shades included, as your brief asks.`);
+  if (dropped.length) layers.push({ layer: "Avoid", text: dropped.join(" ") });
   if (L.industry) layers.push({ layer: "Category", text: `${L.industry.label.split(" and ")[0]} brands usually use ${L.industry.look}.` });
   else if (L.industryOther) layers.push({ layer: "Category", text: `No rules yet for ${L.industryOther}, so this leans on the other layers.` });
   const dialText = ctx.dial < 0.35 ? "Close to the category: a trusted alternative, done better." : ctx.dial < 0.65 ? "Stands apart from the category without breaking it." : "Breaks from the category: a clear challenger.";
@@ -811,7 +842,7 @@ function direction(mix, rank, offset, ctx, shown) {
   // The name's cue can be filtered out of the palette; buildPalette gives a "Name" reason only when it's in.
   const cueInPalette = built[0].reasons.some((r) => r.layer === "Name");
   const cueInImagery = !!ctx.layers.cue && images.some((x) => ctx.layers.cue.images.includes(x[0]));
-  const text = explain(mix, rank, { ...ctx, cueInPalette, cueInImagery, rows: built[0].rows, display: types[0][0], body: types[0][1] }, ctx.firstLead);
+  const text = explain(mix, rank, { ...ctx, cueInPalette, cueInImagery, rows: built[0].rows, avoided: built[0].avoided, display: types[0][0], body: types[0][1] }, ctx.firstLead);
   return {
     ...text,
     mix: mix.map((m) => ({ id: m.id, name: ARCHETYPE_BY_ID[m.id].name, w: m.w })),
@@ -841,8 +872,9 @@ function dialFor(mix, ctx) {
 
 // ---------- 4. Scoring ----------
 // Each finished option is checked against the brief: does it keep the founder's colors, stay
-// clear of what they want to avoid and of competitors, match the tone, sit where positioning
-// says, and keep the archetype fit? Points rank the options; only words are ever shown.
+// clear of competitors, match the tone, sit where positioning says, and keep the archetype fit?
+// (The avoid list isn't scored: buildPalette never lets an avoided color through.) Points rank the
+// options; only words are ever shown.
 
 const isWarm = (H) => H < 110 || H > 330; // OKLCH: reds, oranges, yellows
 
@@ -869,12 +901,6 @@ function scoreDirection(d, mixPts, ctx, closest) {
   const seeds = ctx.seeds || [], kept = seedsIn(ctx, pal).length, left = seeds.length - kept;
   if (kept) { pts += 2 * kept; strong.push({ w: 2, text: "keeps your colors" }); }
   if (left) { pts -= 2 * left; weak.push({ w: 2, text: `leaves out ${left} of your colors` }); }
-
-  // Avoid list: nothing close to a color the founder ruled out.
-  ctx.avoidC.forEach((hex) => {
-    const hit = pal.find((r) => rgbDistance(r[1], hex) < 60);
-    if (hit) { pts -= 3; weak.push({ w: 3, text: `has a ${hit[0].toLowerCase()} close to your avoided ${hex}` }); }
-  });
 
   // Competitors: primary and accents clear of their main colors.
   const rivals = ctx.layers.competitors;
@@ -956,11 +982,56 @@ function standingFor(d, k, rec, dirs) {
 // Changing colors or wording alone doesn't need it: saved projects then keep what they had.
 export const GEN_VERSION = 1;
 
+// What the server's AI is told about the brief (FIELDS in server/directions.js; keep the two in step),
+// and the avoid list its checks use. Placeholders like "[Why this matters]" are prompts, not answers.
+export function modelBrief(state) {
+  const f = state.f, t = (v) => (v || "").replace(/\[[^\]]*\]/g, " ").replace(/\s+/g, " ").trim(), industry = industryOf(f);
+  const sl = state.sl || {}, looks = state.looks || {};
+  return {
+    brief: {
+      name: t(f.name), description: t(f.desc), industry: industry ? industry.label : f.industry === "other" ? t(f.industryOther) : "", meaning: t(f.meaning),
+      tone: state.tone || [],
+      sliders: [["warmth", "Warm", "Professional"], ["energy", "Calm", "Energetic"], ["serious", "Playful", "Serious"]].map(([k, a, b]) => `${a} 0 to ${b} 100: ${sl[k] == null ? 50 : sl[k]}`),
+      looks: LOOK_PAIRS.flatMap((pair, k) => (looks[k] ? [pair[looks[k] === "a" ? 0 : 1]] : [])),
+      lookNote: t(f.lookNote), colorDirection: t(f.colorDir), keep: state.keepC || [], avoidColors: state.avoidC || [], avoidTreatments: state.avoidT || [], avoidVisuals: t(f.avoidOther),
+      competitors: (state.comps || []).map((c) => [t(c.name), c.color].filter(Boolean).join(" ")).filter(Boolean),
+      buyer: t(f.buyerRole), buyerMotive: t(f.mot), buyerSuccess: t(f.success), buyerCares: state.buyerCares || [],
+      user: [t(f.opRole), t(f.opTeam)].filter(Boolean).join(", "), userCares: t(f.opCares), end: t(f.endWho), endCares: t(f.endCares),
+      problem: t(f.problem), difference: t(f.diff), differenceWhy: t(f.diffWhy),
+    },
+    avoid: avoidList(state),
+  };
+}
+
+// The server AI's colors and type (checkAnswer in server/directions.js) put into the directions the
+// rules built, so every screen, edit, export and the stored copy read the same shape. The AI's palette
+// and pairing come first; the rules' variants stay behind them for when Regenerate can't reach the AI.
+const MODEL_ROLES = [["Primary", "Primary"], ["Background", "Surface"], ["Dark neutral", "Neutral dark"], ["Light neutral", "Neutral light"], ["Mid neutral", "Neutral mid"], ["Highlight", "Accent"]];
+// Rows follow the rules' role order, as the screens find the surface and neutrals by position.
+export const modelRows = (p) => MODEL_ROLES.flatMap(([from, role]) => p.colors.filter((c) => c.role === from).map((c) => [c.name, c.hex, role, c.share]));
+export const modelRole = (role) => (MODEL_ROLES.find((r) => r[1] === role) || [])[0];
+// The reasoning layers about the rules' own palette and wordmark give way to the AI's notes.
+const PALETTE_LAYERS = ["Tone", "Seeds", "Avoid", "Positioning", "Name"];
+export function withModel(gen, options) {
+  const directions = gen.directions.map((d, k) => {
+    const o = options[k], f = o.pairing;
+    const types = [[f.heading, f.body, f.words]].concat(d.types), words = [[f.wordmark, d.words[0][1]]].concat(d.words); // The rules' letter spacing.
+    const layers = d.layers.filter((l) => !PALETTE_LAYERS.includes(l.layer)).concat({ layer: "Positioning", text: o.fit }, o.leftOut ? [{ layer: "Avoid", text: o.leftOut }] : []);
+    // The AI's own search terms pick the photos: results 1 to 3 of each term ("term · 2", see splitLabel), taking turns.
+    const terms = o.searchTerms || [];
+    const labels = [...new Set([1, 2, 3].flatMap((n) => terms.map((t) => (n === 1 ? t : `${t} · ${n}`))))].map((l) => [l, "Search"]);
+    const photos = labels.length ? { images: labels.slice(0, 6), imgPool: labels.slice(6) } : {};
+    return {
+      ...d, ...photos, name: o.name, match: o.moods, searchTerms: o.searchTerms, palettes: [modelRows(o.palette)].concat(d.palettes), buttons: [o.palette.button], accentIdx: 0, primaryReasons: [], layers,
+      types, words, wordFont: f.wordmark, track: words[0][1], display: f.heading, body: f.body,
+    };
+  });
+  return { ...gen, directions };
+}
+
 export function generateDirections(state, adjust) {
   const ctx = {
-    avoidC: state.avoidC || [],
     noGradients: (state.avoidT || []).includes("Gradients"),
-    noNeon: (state.avoidT || []).includes("Neon"),
     sl: state.sl,
     banned: state.banned || [],
     tone: state.tone || [],
@@ -972,14 +1043,20 @@ export function generateDirections(state, adjust) {
   ctx.adjust = dir.rest ? (hex) => adjust(hex, dir.rest) : null;
   // Seeds: colors to keep, then colors named in the color direction, then the vivid colors of
   // admired references. Avoided references add their vivid colors to the avoid list.
-  const refAvoid = (label) => (state.refTags && state.refTags[label] !== undefined ? state.refTags[label] : label === "Neon sign");
-  const vividOf = (label) => (imageColors(label) || []).filter((c) => c.lch[1] > 0.06 && c.lch[0] > 0.25 && c.lch[0] < 0.9).slice(0, 1);
-  ctx.seeds = (state.keepC || []).map((hex) => ({ hex: hex.toUpperCase(), lch: hexToOklch(hex), label: hex.toUpperCase(), kind: "keep" }))
+  const seeds = (state.keepC || []).map((hex) => ({ hex: hex.toUpperCase(), lch: hexToOklch(hex), label: hex.toUpperCase(), kind: "keep" }))
     .concat(dir.colors)
-    .concat((state.refs || []).filter((l) => !refAvoid(l)).flatMap((l) => vividOf(l).map((c) => ({ hex: c.hex, lch: c.lch, label: `${c.hex} (from "${l}")`, kind: "ref" }))));
+    .concat((state.refs || []).filter((l) => !refAvoid(state, l)).flatMap((l) => vividOf(l).map((c) => ({ hex: c.hex, lch: c.lch, label: `${c.hex} (from "${l}")`, kind: "ref" }))));
+  // Everything the brief rules out, as one check. Avoiding comes first: it beats kept and named colors.
+  ctx.noNeon = (state.avoidT || []).includes("Neon") || dir.neon || NEON.test((state.f.avoidOther || "").toLowerCase());
+  ctx.avoidedBy = avoidCheck(avoidList(state));
+  ctx.leftOut = seeds.map((s) => ({ s, n: ctx.avoidedBy(s.hex) })).filter((x) => x.n);
+  ctx.seeds = seeds.filter((s) => !ctx.avoidedBy(s.hex)).map((s) => {
+    if (!ctx.noNeon || s.lch[1] <= NEON_C) return s;
+    const hex = oklchToHex([s.lch[0], NEON_C - 0.003, s.lch[2]]); // Toned down here, so the palette still counts it as kept.
+    return { ...s, hex, lch: hexToOklch(hex) };
+  });
   // The first kept color leads as typed; otherwise the first seed that isn't a pale or dark neutral.
   ctx.leadSeed = ctx.seeds[0] && ctx.seeds[0].kind === "keep" ? ctx.seeds[0] : ctx.seeds.find((x) => !paleNeutral(x) && !darkNeutral(x)) || null;
-  ctx.avoidC = ctx.avoidC.concat((state.refs || []).filter(refAvoid).flatMap((l) => vividOf(l).map((c) => c.hex)));
   const audience = audienceOf(state.f);
   ctx.layers = {
     industry: industryOf(state.f),

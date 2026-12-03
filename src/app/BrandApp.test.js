@@ -285,3 +285,189 @@ test("the UI primary warns when a pairing is below WCAG AA, and says which one",
   // A ratio just under a threshold isn't rounded up to it.
   assert.ok(Number(pale.uiRatio) <= a.gen.contrast("#8A8AFF", "#FFFFFF"));
 });
+
+// The AI's directions as the server sends them once checked (checkAnswer in server/directions.js).
+const aiPalette = (primary, button = primary) => ({
+  colors: [
+    { role: "Background", name: "Linen", hex: "#F6F3EE", share: 45 }, { role: "Primary", name: "Harbor", hex: primary, share: 20 },
+    { role: "Light neutral", name: "Sand", hex: "#E8E4DC", share: 10 }, { role: "Dark neutral", name: "Ink", hex: "#1E2124", share: 20 }, { role: "Highlight", name: "Brass", hex: "#B8892E", share: 5 },
+  ],
+  button,
+});
+const aiOptions = ["#1F4E79", "#5B3A8C", "#7A3B1C"].map((primary, k) => ({
+  name: `AI option ${k + 1}`, moods: ["calm", "steady", `mood${k}`], searchTerms: ["harbor fog", "linen", "slate"], fit: `Stands out ${k}.`, leftOut: k ? "" : "Left out purple, which the brief avoids.",
+  palette: aiPalette(primary), pairing: { heading: k ? "Space Grotesk" : "Fraunces", body: k ? "Work Sans" : "Inter Tight", wordmark: "Syne", words: `refined ${k}` },
+}));
+const deferred = () => { let resolve, reject; const promise = new Promise((y, n) => { resolve = y; reject = n; }); return { promise, resolve, reject }; };
+const flush = async () => { for (let k = 0; k < 5; k++) await Promise.resolve(); };
+// Presses Generate and runs the generating screen's steps, with the AI's answer from `post` (none in local mode).
+async function generateWith(a, post) {
+  const app = a.make(Object.assign({}, first, { screen: "brief", step: 5, dirs: null }));
+  const calls = [];
+  if (post) app.postDirections = (body, signal) => { calls.push(body); return post(signal); };
+  let tick;
+  const realInterval = globalThis.setInterval;
+  globalThis.setInterval = (fn) => { tick = fn; return 0; };
+  try { app.vm.generate(); } finally { globalThis.setInterval = realInterval; }
+  return { app, calls, tick: () => tick() };
+}
+
+test("Generate merges the AI's palette, fonts, name and notes into each option, stores them, and a reload shows the same", async () => {
+  const a = await boot();
+  mock.timers.enable({ apis: ["setTimeout"] }); // The toasts' timers.
+  try {
+    const answer = deferred();
+    const { app, calls, tick } = await generateWith(a, () => answer.promise);
+    for (let k = 0; k < 5; k++) tick();
+    mock.timers.tick(60000);
+    tick();
+    assert.equal(app.state.screen, "gen", "waits for the AI, past the old 45 seconds");
+    answer.resolve({ options: aiOptions });
+    await flush();
+    // The rules' own directions, read before the AI's are stored: those pin only the photos they show, which aren't the rules'.
+    const rules = a.gen.generateDirections(app.state, (h, t) => app.adjust(h, t));
+    tick();
+    assert.equal(app.state.screen, "out");
+    assert.equal(app.vm.toast, "");
+    assert.equal(calls.length, 1);
+    assert.ok(calls[0].brief.tone.includes("Sturdy") && calls[0].avoid.some((x) => x.hex === "#5A136A"), "the brief and its avoid list are sent");
+    aiOptions.forEach((o, k) => {
+      const d = app.optionData(k);
+      assert.deepEqual(d.colors.map((c) => [c.role, c.show, c.ratio]), [["Primary", o.palette.colors[1].hex, 20], ["Surface", "#F6F3EE", 45], ["Neutral dark", "#1E2124", 20], ["Neutral light", "#E8E4DC", 10], ["Accent", "#B8892E", 5]]);
+      assert.deepEqual([d.name, d.display, d.body, d.wordFont, d.pairing, d.ui], [o.name, o.pairing.heading, o.pairing.body, "Syne", `refined ${k}`, o.palette.button]);
+      assert.deepEqual(d.match, o.moods);
+      assert.equal(d.layers.find((l) => l.layer === "Positioning").text, o.fit);
+      assert.equal(d.layers.some((l) => l.layer === "Avoid"), !!o.leftOut);
+      assert.deepEqual(d.primaryReasons, []);
+      assert.deepEqual(app.opts()[k].searchTerms, o.searchTerms);
+      // The photos come from the AI's search terms; what the rules make apart from color, type and photos stays.
+      assert.deepEqual(d.imgs.map((x) => x[0]), ["harbor fog", "linen", "slate", "harbor fog · 2", "linen · 2", "slate · 2"]);
+      assert.deepEqual([d.headline, d.recommended], [rules.directions[k].voices[0].headline, rules.directions[k].recommended]);
+    });
+    assert.equal(app.vm.matchLabel, "Mood");
+    mock.timers.tick(30000); // Photo lookups are on hold with the timers, so this is the settle time limit.
+    await until(() => app.state.dirs, "the directions to be stored");
+    assert.equal(app.state.aiAnswer, null, "the answer now lives in the stored directions");
+    const b = await boot();
+    const again = b.make(Object.assign({}, sortKeys(JSON.parse(JSON.stringify(app.state))), { screen: "out" }));
+    again.postDirections = again.postRegen = () => assert.fail("a reload never asks the AI");
+    assert.deepEqual(shown(again), shown(app));
+    assert.deepEqual([0, 1, 2].map((k) => again.optionData(k).pairing), [0, 1, 2].map((k) => app.optionData(k).pairing));
+  } finally {
+    mock.timers.reset();
+  }
+});
+
+test("Regenerate on an AI palette or pairing asks the AI, keeps locks in place, says it's working, saves the result and keeps Undo", async () => {
+  const a = await boot();
+  mock.timers.enable({ apis: ["setTimeout"] });
+  try {
+    const { app, tick } = await generateWith(a, () => Promise.resolve({ options: aiOptions }));
+    await flush();
+    for (let k = 0; k < 6; k++) tick();
+    app.setState({ option: 1 });
+    const i = 1, before = app.current();
+    // Lock the primary, then regenerate the palette.
+    app.current().colors[0].toggleLock();
+    const asks = [];
+    let reply = deferred();
+    app.postRegen = (body) => { asks.push(body); return reply.promise; };
+    app.vm.sec.palette.regen();
+    assert.deepEqual([app.vm.sec.palette.busy, app.vm.sec.palette.regenLabel], [true, "Regenerating…"]);
+    app.vm.sec.palette.regen(); // A second press while it works sends nothing.
+    assert.equal(asks.length, 1);
+    const sent = asks[0];
+    assert.deepEqual([sent.part, sent.option, sent.name, sent.moods, sent.locked], ["palette", 1, "AI option 2", aiOptions[1].moods, [{ role: "Primary", hex: "#5B3A8C" }]]);
+    assert.deepEqual(sent.others.map((o) => [o.name, o.heading, o.colors[0]]), [["AI option 1", "Fraunces", { role: "Primary", hex: "#1F4E79" }], ["AI option 3", "Space Grotesk", { role: "Primary", hex: "#7A3B1C" }]]);
+    assert.deepEqual(sent.shown, [before.colors.map((c) => c.show)]);
+    assert.ok(sent.brief && sent.avoid, "with the brief");
+    // The server's answer: the locked primary as it was, a mid neutral added, so the rows move.
+    const fresh = aiPalette("#5B3A8C", "#4A2E73");
+    fresh.colors[0].hex = "#EEF1F4";
+    fresh.colors.push({ role: "Mid neutral", name: "Pewter", hex: "#8E949A", share: 5 });
+    reply.resolve(fresh);
+    await flush();
+    let d = app.current();
+    assert.deepEqual(d.colors.map((c) => [c.role, c.show, c.locked]), [["Primary", "#5B3A8C", true], ["Surface", "#EEF1F4", false], ["Neutral dark", "#1E2124", false], ["Neutral light", "#E8E4DC", false], ["Neutral mid", "#8E949A", false], ["Accent", "#B8892E", false]]);
+    assert.equal(d.ui, "#4A2E73", "the AI's button for the new palette");
+    assert.equal(app.vm.sec.palette.busy, false);
+    assert.equal(app.vm.toast, "New palette within AI option 2.");
+
+    // The next press tells the AI what this option has shown, so it doesn't repeat.
+    reply = deferred();
+    app.vm.sec.palette.regen();
+    assert.deepEqual(asks[1].shown, [before.colors.map((c) => c.show), d.colors.map((c) => c.show)]);
+    reply.reject(Object.assign(new Error("Nothing new could be made for the palette. Try again, or change it by hand."), { status: 422 }));
+    await flush();
+    assert.equal(app.vm.toast, "Nothing new could be made for the palette. Try again, or change it by hand.");
+    assert.deepEqual(app.current().colors.map((c) => c.show), d.colors.map((c) => c.show), "nothing changed");
+
+    // Typography, then Undo, then again; the result is saved with the project and a reload shows it.
+    reply = deferred();
+    app.vm.sec.type.regen();
+    assert.equal(asks[2].part, "type");
+    reply.resolve({ heading: "Syne", body: "Karla", words: "sharp, open" });
+    await flush();
+    assert.deepEqual([app.current().display, app.current().body, app.current().pairing], ["Syne", "Karla", "sharp, open"]);
+    app.vm.doUndo();
+    assert.deepEqual([app.current().display, app.current().body], ["Space Grotesk", "Work Sans"]);
+    reply = deferred();
+    app.vm.sec.type.regen();
+    reply.resolve({ heading: "Syne", body: "Karla", words: "sharp, open" });
+    await flush();
+    mock.timers.tick(30000);
+    await until(() => app.state.dirs, "the directions to be stored");
+    const again = (await boot()).make(Object.assign({}, sortKeys(JSON.parse(JSON.stringify(app.state))), { screen: "out" }));
+    again.postDirections = again.postRegen = () => assert.fail("a reload never asks the AI");
+    assert.deepEqual([again.optionData(i).colors.map((c) => c.show), again.optionData(i).display, again.optionData(i).ui], [d.colors.map((c) => c.show), "Syne", "#4A2E73"]);
+  } finally {
+    mock.timers.reset();
+  }
+});
+
+test("when Regenerate can't reach the AI, it steps through the rules' variants as before", async () => {
+  const a = await boot();
+  mock.timers.enable({ apis: ["setTimeout"] });
+  try {
+    const { app, tick } = await generateWith(a, () => Promise.resolve({ options: aiOptions }));
+    await flush();
+    for (let k = 0; k < 6; k++) tick();
+    const i = app.state.option, base = app.opts()[i];
+    for (const fail of [() => Promise.reject(Object.assign(new Error("The AI service didn't answer."), { status: 502 })), () => new Promise(() => {})]) {
+      app.setState({ toast: "", ov: Object.assign([], app.state.ov, { [i]: { lock: {} } }) });
+      app.postRegen = fail;
+      app.vm.sec.palette.regen();
+      await flush();
+      if (!app.vm.toast) mock.timers.tick(90000); // The time limit, for the request that never answers.
+      assert.deepEqual(app.current().colors.map((c) => c.show), base.palettes[1].map((c) => c[1]), "the rules' first palette for this option");
+      assert.equal(app.vm.toast, `New palette within ${base.name}.`);
+    }
+  } finally {
+    mock.timers.reset();
+  }
+});
+
+test("when the AI fails or takes too long, Generate shows the rule-built directions and says so once; local mode says nothing", async () => {
+  const a = await boot();
+  mock.timers.enable({ apis: ["setTimeout"] });
+  try {
+    for (const post of [() => Promise.reject(new Error("The AI service didn't answer.")), () => new Promise(() => {}), null]) {
+      const { app, tick } = await generateWith(a, post);
+      for (let k = 0; k < 5; k++) tick();
+      await flush();
+      mock.timers.tick(90000); // The time limit; a failed request has already ended the wait.
+      tick();
+      assert.equal(app.state.screen, "out");
+      assert.equal(app.vm.toast, post ? "The AI was unavailable, so these are the standard directions." : "");
+      const rules = a.gen.generateDirections(app.state, (h, t) => app.adjust(h, t));
+      assert.deepEqual(app.opts().map((d) => d.palettes), rules.directions.map((d) => d.palettes));
+      assert.equal(app.vm.matchLabel, "Matches your brief on");
+      assert.equal(app.current().pairing, "");
+    }
+    // A project saved before the AI (no model data in its stored directions) shows as it did.
+    const old = a.make(Object.assign({}, first, { screen: "out" }));
+    assert.deepEqual([old.current().pairing, old.vm.matchLabel, old.current().colors.map((c) => c.show)], ["", "Matches your brief on", first.dirs.directions[first.option].palettes[0].map((c) => c[1])]);
+  } finally {
+    mock.timers.reset();
+  }
+});
