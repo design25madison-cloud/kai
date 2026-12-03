@@ -60,17 +60,16 @@ export default function AuthScreen({ vm }) {
       {/* ── Right form panel ── */}
       <div className="auth-right">
 
-        {/* KAI mark — floats above the form */}
-        <img
-          className="auth-right__mark"
-          src={kaiMarkRight}
-          width={91.298}
-          height={56}
-          alt="KAI"
-        />
-
-        {/* Vertically centered form */}
+        {/* Vertically centered block: mark + header + form */}
         <div className="auth-right__inner">
+
+          <img
+            className="auth-right__mark"
+            src={kaiMarkRight}
+            width={91.298}
+            height={56}
+            alt="KAI"
+          />
 
           <div className="auth-form__header">
             <h1 className="auth-form__title">Let's create</h1>

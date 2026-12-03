@@ -173,12 +173,7 @@
   overflow: hidden;
 }
 
-/* KAI mark — absolutely positioned at 149px from viewport top (Figma: 182px - 33px panel offset) */
 .auth-right__mark {
-  position: absolute;
-  top: 149px;
-  left: 50%;
-  transform: translateX(-50%);
   display: block;
 }
 
