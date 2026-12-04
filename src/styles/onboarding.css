@@ -321,7 +321,7 @@ button.onboard-logo {
   box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
   font-size: var(--text-16);
   line-height: 24px;
-  field-sizing: content;
+  overflow-y: hidden;
   resize: none;
 }
 
@@ -866,10 +866,10 @@ select.r-pill {
   border-color: var(--color-border-primary);
 }
 
-/* Auto-grow textareas to fit content */
+/* Auto-grow textareas to fit content (height set by JS) */
 .onboard-content textarea {
-  field-sizing: content;
   min-height: 80px;
+  overflow-y: hidden;
   resize: none;
 }
 .onboard-content .opinion:has(textarea:not(:placeholder-shown)) {

@@ -1,4 +1,4 @@
-import { Fragment } from "react";
+import { Fragment, useEffect } from "react";
 import Breadcrumbs from "./Breadcrumbs.jsx";
 import { SaveStatus } from "./ProjectChrome.jsx";
 import OnboardSidebar from "./OnboardSidebar.jsx";
@@ -12,6 +12,16 @@ import chevronRight from "../assets/chevron-right.svg";
 
 export default function BriefScreen({ vm }) {
   const back = vm.stepNow > 1 ? vm.steps[vm.stepNow - 2].pick : undefined;
+
+  useEffect(() => {
+    const raf = requestAnimationFrame(() => {
+      document.querySelectorAll(".onboard-content textarea").forEach((el) => {
+        el.style.height = "auto";
+        el.style.height = el.scrollHeight + "px";
+      });
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [vm.stepNow]);
 
   return (
     <div className="onboard-layout">

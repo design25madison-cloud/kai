@@ -10,4 +10,15 @@ import "./styles/results.css";
 import "./styles/onboarding.css";
 import "./styles/account.css";
 
+function resizeTextarea(el) {
+  el.style.height = "auto";
+  el.style.height = el.scrollHeight + "px";
+}
+
+document.addEventListener("input", (e) => {
+  if (e.target.matches(".onboard-content textarea, .onboard-textarea")) {
+    resizeTextarea(e.target);
+  }
+});
+
 createRoot(document.getElementById("root")).render(<BrandApp />);
