@@ -12,7 +12,7 @@ const TRANSIENT = new Set([
 // only these doesn't change the project's edited time (which is also its version, see saveNow).
 const PLACE = new Set(["screen", "step", "option", "view", "path", "darkPrev", "legalOpen", "sigOpen", "mixPick", "handoffFile", "exportSel", "exportFormat"]);
 // A project reopens on one of these. Generation is a moment, so it reopens on the brief's last step.
-const RESUMABLE = new Set(["welcome", "start", "brief", "out", "meet", "handoff"]);
+const RESUMABLE = new Set(["start", "brief", "out", "meet", "handoff"]);
 const SAVE_DELAY = 700;
 const RETRY_DELAY = 5000;
 const ADDRESS = /^#\/p\/([\w-]+)$/;
@@ -32,7 +32,7 @@ function snapshot(app, state = app.state) {
   // genInputs only reads this.state, so it can be asked about a state that isn't the app's yet.
   const current = data.dirs && data.dirs.in === app.genInputs.call({ state });
   if (current && !SHOWS_DIRECTIONS.includes(data.screen)) data.screen = "out";
-  else if (!RESUMABLE.has(data.screen)) Object.assign(data, state.screen === "gen" ? { screen: "brief", step: 5 } : { screen: "welcome" });
+  else if (!RESUMABLE.has(data.screen)) Object.assign(data, state.screen === "gen" ? { screen: "brief", step: 5 } : { screen: "start" });
   return data;
 }
 
@@ -42,7 +42,7 @@ function summary(app, data) {
   const cur = SHOWS_DIRECTIONS.includes(s.screen) && app.current();
   const dir = s.dirs ? s.dirs.directions[s.option] : cur;
   const results = s.option === 3 ? "Your mix" : dir ? `Option ${s.option + 1}: ${dir.name}` : "Directions";
-  const where = { welcome: "Getting started", start: "Uploads", brief: `Brief step ${data.step}`, out: results, meet: "Alignment meeting", handoff: "Handed off" }[data.screen] || "";
+  const where = { start: "Getting started", brief: `Brief step ${data.step}`, out: results, meet: "Alignment meeting", handoff: "Handed off" }[data.screen] || "";
   const out = { name: (s.f.name || "").trim() || "Untitled brand", where };
   // Left out elsewhere, so the card keeps the last palette it showed.
   if (cur) out.swatches = cur.colors.map((c) => c.show);
@@ -176,7 +176,8 @@ export function projectVals(app) {
       .loadProject(user.id, id)
       .then((p) => {
         app._version = p.updatedAt;
-        const state = fresh(app, { ...p.data, projectId: p.id, saveStatus: "saved" });
+        // Projects saved on the old "welcome" choice screen open on the start screen that replaced it.
+        const state = fresh(app, { ...p.data, ...(p.data.screen === "welcome" && { screen: "start" }), projectId: p.id, saveStatus: "saved" });
         // It opens where it would reopen (see snapshot), and that is what's saved, so opening isn't a change.
         app._saved = snapshot(app, state);
         app.setState(Object.assign(state, { screen: app._saved.screen, step: app._saved.step }));
@@ -248,7 +249,7 @@ export function projectVals(app) {
     hasProjects: cards.length > 0,
     newProject: () => {
       if (app._creating) return; // A double click would make two projects.
-      const state = fresh(app, { screen: "welcome" });
+      const state = fresh(app, { screen: "start" });
       const data = snapshot(app, state);
       app._creating = accounts
         .createProject(user.id, data)

@@ -15,7 +15,7 @@ export function editContext({ c, d, base, ov, f, tone, banned }) {
   const ctx = { name: f.name, desc: f.desc, direction: base.name, tone, banned, rejected: c.rejected || [], piece: c.label };
   if (c.sec === "palette" || c.sec === "preview") {
     ctx.colors = d.colors.map((x) => ({ name: x.name, hex: x.show, role: x.role }));
-    ctx.targets = one ? [c.target] : unlocked(ov.swLock || [], d.colors.length);
+    ctx.targets = one && c.target < d.colors.length ? [c.target] : unlocked(ov.swLock || [], d.colors.length); // Its color may have been removed since.
   }
   if (c.sec === "ui") {
     ctx.ui = d.ui;

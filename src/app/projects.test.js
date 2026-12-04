@@ -31,7 +31,7 @@ test("saves go one at a time with the latest version, retry after a failure, and
   const toasts = [];
   const app = {
     state: { user: { id: "u" }, projectId: null, projects: [], screen: "projects", f: { name: "" }, saveStatus: "saved" },
-    _init: { screen: "welcome", f: { name: "" }, saveStatus: "saved" },
+    _init: { screen: "start", f: { name: "" }, saveStatus: "saved" },
     setState(patch) { Object.assign(this.state, patch); },
     showToast: (msg) => toasts.push(msg),
   };
@@ -97,7 +97,7 @@ test("a save refused as out of date stops saving and doesn't block leaving", asy
   const toasts = [];
   const app = {
     state: { user: { id: "u" }, projectId: null, projects: [{ id: "p", name: "Ferra", updatedAt: 1 }], screen: "projects", f: { name: "" }, saveStatus: "saved" },
-    _init: { screen: "welcome", f: { name: "" }, saveStatus: "saved" },
+    _init: { screen: "start", f: { name: "" }, saveStatus: "saved" },
     setState(patch) { Object.assign(this.state, patch); },
     showToast: (msg) => toasts.push(msg),
   };
@@ -125,7 +125,7 @@ test("a save refused as out of date stops saving and doesn't block leaving", asy
 function makeApp(projects = []) {
   const app = {
     state: { user: { id: "u" }, projectId: null, projects, screen: "projects", f: { name: "" }, saveStatus: "saved" },
-    _init: { screen: "welcome", step: 1, option: 0, f: { name: "" }, dirs: null, path: "brief", projectId: null, saveStatus: "saved" },
+    _init: { screen: "start", step: 1, option: 0, f: { name: "" }, dirs: null, path: "brief", projectId: null, saveStatus: "saved" },
     setState(patch, then) {
       const prev = this.state;
       this.state = { ...prev, ...patch };
@@ -198,7 +198,7 @@ test("a new brand left untouched isn't kept; one that was changed, or that exist
 
   projectVals(app).newProject();
   await settle();
-  app.setState({ screen: "start", path: "brief" }); // A choice.
+  app.setState({ screen: "brief" }); // A choice: skip setup.
   const leaving = projectVals(app).toProjects();
   saves.at(-1).resolve(9);
   await leaving;
@@ -241,7 +241,7 @@ test("local mode: a new brand left untouched for a week goes when the list loads
   globalThis.localStorage = { getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, String(v)), removeItem: (k) => kept.delete(k) };
   const local = await import("./accounts.js");
   const { id: u } = await local.logIn("ana@test");
-  const make = async (name) => (await local.createProject(u, { screen: "welcome" }, { name })).id;
+  const make = async (name) => (await local.createProject(u, { screen: "start" }, { name })).id;
   const ids = { left: await make("left"), answered: await make("answered"), moved: await make("moved"), renamed: await make("renamed"), copied: await make("copied"), recent: await make("recent") };
   await local.saveProject(u, ids.answered, { screen: "brief", f: { name: "Ferra" } }, {}, 0, false, true);
   await local.saveProject(u, ids.moved, { screen: "start" }, {}, 0, false, false); // Only where they were.

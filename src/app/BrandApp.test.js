@@ -43,7 +43,7 @@ async function boot() {
   const server = await createServer({ root: ROOT, configFile: ROOT + "vite.config.js", server: { middlewareMode: true, hmr: false, ws: false, watch: null }, appType: "custom", logLevel: "error" });
   servers.push(server);
   const load = (p) => server.ssrLoadModule(p);
-  const [{ default: BrandApp }, gen, refs, projects, accounts, exports] = await Promise.all(["/src/app/BrandApp.jsx", "/src/app/generate.js", "/src/app/referenceImages.js", "/src/app/projects.js", "/src/app/accounts.js", "/src/app/exports.js"].map(load));
+  const [{ default: BrandApp }, gen, refs, projects, accounts, exports, deck] = await Promise.all(["/src/app/BrandApp.jsx", "/src/app/generate.js", "/src/app/referenceImages.js", "/src/app/projects.js", "/src/app/accounts.js", "/src/app/exports.js", "/src/app/deck.js"].map(load));
   // React's part: render after every change, then componentDidUpdate.
   const make = (state) => {
     const app = new BrandApp({});
@@ -53,7 +53,7 @@ async function boot() {
     if (state) app.setState(state);
     return app;
   };
-  return { make, gen, refs, projects, accounts, exports };
+  return { make, gen, refs, projects, accounts, exports, deck };
 }
 const until = async (ok, what) => { for (let n = 0; n < 500; n++) { if (ok()) return; await new Promise((r) => setTimeout(r, 10)); } assert.fail("timed out waiting for " + what); };
 const shown = (app) => app.opts().slice(0, 3).map((_, k) => app.optionData(k).colors.map((c) => c.show));
@@ -214,6 +214,64 @@ test("a hand edit renames the color, says it locked it, and undoes in one step; 
     assert.deepEqual(app.vm.mixStale, { palette: "Option 2's palette has changed since you made this mix." });
     app.vm.updateMix();
     assert.deepEqual([app.vm.mixStale, app.current().colors[0].show], [{}, "#123456"]);
+  } finally {
+    mock.timers.reset();
+  }
+});
+
+test("removing an accent gives its share to the Surface, renders everywhere, is saved, undoes, and leaves the exports", async () => {
+  const a = await boot();
+  mock.timers.enable({ apis: ["setTimeout"] });
+  try {
+    const dirs = JSON.parse(JSON.stringify(first.dirs));
+    // A core gradient on a primary hero, as the Transformer gives, so the gradient reads the accents too.
+    dirs.directions.forEach((d) => { d.gradient = "core"; d.look = Object.assign({}, d.look, { hero: "primary" }); });
+    const app = a.make(Object.assign({}, first, { screen: "out", dirs }));
+    const i = app.state.option, before = app.current(), total = (d) => d.colors.reduce((n, c) => n + c.ratio, 0);
+    const rows = (d) => d.colors.map((c) => [c.role, c.show, c.ratio]);
+    for (const role of ["Primary", "Surface", "Neutral dark", "Neutral light"]) assert.equal(before.colors.find((c) => c.role === role).remove, null, role + " can't be removed");
+    assert.ok(before.colors.filter((c) => /^Accent/.test(c.role)).every((c) => c.remove));
+    const gone = before.colors.find((c) => c.role === "Accent"), surface = before.colors.find((c) => c.role === "Surface");
+    gone.remove();
+    const d = app.current();
+    assert.deepEqual(rows(d), rows(before).filter((r) => r[0] !== "Accent").map((r) => (r[0] === "Surface" ? [r[0], r[1], r[2] + gone.ratio] : r)));
+    assert.equal(total(d), total(before));
+    assert.equal(app.vm.toast, `${gone.name} removed. Its share went to ${surface.name}.`);
+    assert.ok(d.colors.every((c) => !c.locked), "removing locks nothing");
+    app.vm.doUndo();
+    assert.deepEqual(rows(app.current()), rows(before), "Undo puts it back");
+    app.current().colors.find((c) => c.role === "Accent").remove();
+    assert.deepEqual(rows(app.current()), rows(d));
+
+    // Exports and the deck leave it out.
+    assert.ok(!a.exports.tokensCss(d).includes(gone.show) && !JSON.stringify(a.exports.tokensJson(d)).includes(gone.show));
+    assert.deepEqual(a.deck.deckTheme(d, app.state.f).colors.map((c) => c.show), d.colors.map((c) => c.show));
+
+    // Saved and reopened, it stays removed.
+    const again = (await boot()).make(Object.assign({}, sortKeys(JSON.parse(JSON.stringify(app.state))), { screen: "out" }));
+    assert.deepEqual(rows(again.current()), rows(d));
+
+    // "Your mix" copies the palette as it is now.
+    app.setState({ mixPick: { word: i, palette: i, type: i, refs: i, voice: i } });
+    app.vm.createMix();
+    app.setState({ option: 3 });
+    assert.deepEqual(rows(app.current()), rows(d));
+    app.setState({ option: i });
+
+    // With every accent gone (here there was one), every option's data still renders, light and dark, in both views.
+    while (app.current().colors.some((c) => c.remove)) app.current().colors.find((c) => c.remove).remove();
+    for (const darkPrev of [false, true]) for (const view of ["dir", "cmp"]) {
+      app.setState({ darkPrev, view });
+      [0, 1, 2, 3].forEach((k) => app.optionData(k));
+      assert.ok(app.vm.cols || app.vm.cur);
+    }
+    app.setState({ darkPrev: false, view: "dir" });
+    assert.equal(app.current().gradientCss, null);
+    assert.equal(app.current().accent, app.current().colors[0].show, "the UI primary falls back to the primary");
+
+    // Regenerate gives a whole palette again.
+    app.vm.sec.palette.regen();
+    assert.ok(app.current().colors.length >= before.colors.length, "a fresh full palette");
   } finally {
     mock.timers.reset();
   }

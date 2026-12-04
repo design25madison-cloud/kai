@@ -23,7 +23,7 @@ export default class BrandApp extends Component {
   constructor(props) {
     super(props);
     this.state = {
-      screen: 'splash', path: 'brief', step: 1, dirs: null,
+      screen: 'splash', step: 1, dirs: null,
       f: this.blankF(), tone: [], looks: {}, sl: { warmth: 50, energy: 50, serious: 50 },
       avoidC: [], keepC: [], avoidT: [], banned: [], brandsA: [], deliv: [], domains: [], votes: [], taglines: [], buyerCares: [], comps: [], alts: [],
       refs: [], refTags: {}, legalOpen: false, endOn: false, sigOpen: false,
@@ -236,10 +236,10 @@ export default class BrandApp extends Component {
   lockOv(mod, what, patch) { const ov = this.state.ov[this.state.option] || {}; this.handEdit(this.state.option, mod, what, Object.assign({}, patch, { lock: Object.assign({}, ov.lock, { [mod]: true }) })); }
   // A hand edit locks its part and offers Undo. Several edits in a row to one part (typing a hex,
   // dragging a slider) undo together, back to before the first.
-  handEdit(i, part, what, patch) {
+  handEdit(i, part, what, patch, msg) {
     const u = this.state.undo, prev = u && u.i === i && u.part === part ? u.prev : (this.state.ov[i] || {});
     this.setOvAt(i, patch);
-    this.showToast(what + ' changed. Locked because you edited it.', { i, prev, part });
+    this.showToast(msg || what + ' changed. Locked because you edited it.', { i, prev, part });
   }
   showToast(msg, undo, ms) {
     clearTimeout(this._t);
@@ -343,7 +343,15 @@ export default class BrandApp extends Component {
       pinC: pin('palette', k, names[k]), pinAria: 'Add ' + names[k] + ' to the AI edit', picked: this.isPicked('palette', k),
       // A typed color gets a name that fits it; a half-typed one keeps the last name.
       setHex: (e) => { const v = e.target.value, h = hexes.slice(), nm = names.slice(), l = swLock.slice(); h[k] = v; l[k] = true; if (this.hexOk(v)) nm[k] = colorName(hexToHsl(v)); this.handEdit(i, 'palette' + k, c[2] + ' color', { hex: h, names: nm, swLock: l }); },
-      toggleLock: () => { const l = swLock.slice(); l[k] = !l[k]; const h = hexes.slice(); const nm = names.slice(); this.setOvAt(i, { swLock: l, hex: h, names: nm }); }
+      toggleLock: () => { const l = swLock.slice(); l[k] = !l[k]; const h = hexes.slice(); const nm = names.slice(); this.setOvAt(i, { swLock: l, hex: h, names: nm }); },
+      // Accents and the mid neutral can go; the screens find the other four by role and position. Its share goes to the Surface.
+      // Kept as the option's own rows (as an AI palette is), so hex, names and locks keep matching positions; Regenerate replaces it.
+      remove: /^(Accent|Neutral mid)/.test(c[2]) ? () => {
+        const keep = (_, j) => j !== k, rows = pal.filter(keep).map(r => r[2] === 'Surface' ? [r[0], r[1], r[2], (r[3] || 0) + (c[3] || 0)] : r);
+        const patch = { aiPal: { rows, button: (ov.aiPal ? ov.aiPal.button : base.buttons && base.buttons[pv]) || null }, hex: hexes.filter(keep), names: names.filter(keep), swLock: pal.map((_, j) => !!swLock[j]).filter(keep) };
+        if (!ov.uiFixed) patch.uiMix = null;
+        this.handEdit(i, 'remove ' + c[1], names[k], patch, names[k] + ' removed. Its share went to ' + names[at('Surface')] + '.');
+      } : null
     }, lk(swLock[k], names[k])));
     const at = (role) => base.palettes[0].findIndex(c => c[2] === role);
     const primaryO = shown[at('Primary')], surfaceO = shown[at('Surface')], lightO = shown[at('Neutral light')], primaryR = contrast(primaryO, '#FFFFFF');
@@ -352,7 +360,7 @@ export default class BrandApp extends Component {
     // loses its color (yellows go olive). Then the accent that holds up best is used, or the primary
     // if none can.
     const accentIdxs = pal.map((c, k) => k).filter(k => /^Accent/.test(pal[k][2]));
-    let uiIdx = base.accentIdx;
+    let uiIdx = pal[base.accentIdx] ? base.accentIdx : at('Primary'); // Its accent was removed: as a palette with none.
     if (this.minMix(shown[uiIdx]) > 30) {
       const bestAccent = accentIdxs.reduce((best, k) => this.minMix(shown[k]) < this.minMix(shown[best]) ? k : best, uiIdx);
       uiIdx = this.minMix(shown[bestAccent]) <= 45 ? bestAccent : at('Primary');
@@ -481,10 +489,11 @@ export default class BrandApp extends Component {
     const words = (t.match(/warm|cool|light|dark|bright|bold|mute|soft|deep|vivid|calm/g) || []).map(w => w === 'mute' ? 'muted' : w).filter((x, k, a) => a.indexOf(x) === k);
     if (c.sec === 'palette' || c.sec === 'preview') {
       const before = d.colors.map(x => x.show), after = before.slice(), swLock = (ov.swLock || []).slice();
-      const targets = typeof c.target === 'number' ? [c.target] : before.map((_, k) => k).filter(k => !swLock[k]);
+      const one = typeof c.target === 'number' && c.target < before.length; // A color removed since the comment was made: the whole palette.
+      const targets = one ? [c.target] : before.map((_, k) => k).filter(k => !swLock[k]);
       const nextPal = base.palettes[((ov.palV || 0) + 1 + n) % base.palettes.length];
       targets.forEach(k => { after[k] = this.adjust(before[k], t) || (nextPal[k] ? nextPal[k][1] : before[k]); swLock[k] = true; });
-      const what = typeof c.target === 'number' ? d.colors[c.target].name : (targets.length === before.length ? 'the whole palette' : 'the unlocked colors');
+      const what = one ? d.colors[c.target].name : (targets.length === before.length ? 'the whole palette' : 'the unlocked colors');
       const how = words.length ? 'shifted ' + what + ' to read ' + words.join(' and ') + '.' : 'swapped ' + what + ' for the next shade that stays within ' + base.name + '.';
       return { kind: 'colors', summary: 'You asked: "' + c.text + '". I ' + how + ' Changed colors will be locked.', before, after,
         patch: { hex: after, names: d.colors.map(x => x.name), swLock } };
@@ -801,7 +810,7 @@ export default class BrandApp extends Component {
       canReturn: (s.dirs ? s.dirs.in : this._genIn) === this.genInputs(), backToResults: () => set({ screen: 'out' }), genLoses: refined,
       // Stored directions made from other answers: still viewable, but Generate is what brings them up to date.
       oldDirs: !!s.dirs && s.dirs.in !== this.genInputs(), hasMix: !!s.mixBase,
-      startOver: () => { clearInterval(this._g); clearTimeout(this._t); this.setState(Object.assign(JSON.parse(JSON.stringify(this._init)), { screen: 'welcome', user: s.user, projectId: s.projectId, projects: s.projects, saveStatus: s.saveStatus })); },
+      startOver: () => { clearInterval(this._g); clearTimeout(this._t); this.setState(Object.assign(JSON.parse(JSON.stringify(this._init)), { screen: 'start', user: s.user, projectId: s.projectId, projects: s.projects, saveStatus: s.saveStatus })); },
       optTabs, allMenu: s.allMenu, toggleAll: () => set({ allMenu: !s.allMenu }),
       cur, wordUpper: (f.name || 'Name').toUpperCase(),
       // A wordmark never breaks inside a word: it shrinks until its longest word fits its box (a .word-box

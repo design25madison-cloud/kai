@@ -45,6 +45,9 @@ export default function PaletteSection({ vm }) {
               {vm.sec.palette.editing && (
                 <input className="p-8px r-pill bd-1px-solid-grey-2 t-13px ff-monospace" value={c.text} onChange={c.setHex} aria-label={c.aria} placeholder=" " />
               )}
+              {vm.sec.palette.editing && c.remove && (
+                <button className="p-7px r-pill bd-1px-solid-grey-1 bg-bg t-12px" type="button" onClick={c.remove} aria-label={"Remove " + c.name}>Remove</button>
+              )}
               <span className="t-14px w-600">{c.name}</span>
               <span className="t-12px c-ink-2">{c.show} · {c.role} · {c.ratio}%</span>
             </div>
