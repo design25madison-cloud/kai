@@ -11,45 +11,45 @@
   height: 100dvh;
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  overflow: hidden;
-  background: white;
+  padding: 4px 0 4px 4px;
+  background: var(--color-bg);
 }
 
-.onboard-sidebar__blob {
-  position: absolute;
-  top: -18%;
-  left: 50%;
-  width: auto;
-  height: 230%;
-  max-width: none;
-  transform: translateX(-52%);
-  pointer-events: none;
-  user-select: none;
-}
-
-.onboard-sidebar__body {
-  position: relative;
-  z-index: 1;
+.onboard-sidebar__card {
+  flex: 1;
   display: flex;
-  flex: 1 0 0;
   flex-direction: column;
-  align-items: flex-start;
-  gap: 55px;
-  width: 358px;
-  min-height: 100%;
-  padding: 36px 28px;
+  justify-content: space-between;
+  min-height: 0;
+  border: 1px solid var(--color-border-secondary);
+  border-radius: var(--radius-xl);
+  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.05);
+  background: var(--color-bg-surface);
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+.onboard-sidebar__nav {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.onboard-sidebar__header {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 20px;
 }
 
 .onboard-logo {
   display: inline-flex;
   align-items: center;
-  gap: 12px;
+  gap: 8px;
   margin: 0;
-  padding: 1px 8px;
+  padding: 0;
   border: 0;
   background: none;
-  color: var(--color-coral);
 }
 
 button.onboard-logo {
@@ -63,24 +63,18 @@ button.onboard-logo {
 
 .onboard-logo__word {
   font-family: "Averia Libre", serif;
-  font-size: 29.563px;
+  font-size: 20px;
   font-weight: 400;
-  line-height: 35px;
-  color: var(--color-coral);
+  line-height: normal;
+  color: var(--color-brand);
   white-space: nowrap;
 }
 
 .onboard-steps {
   display: flex;
   flex-direction: column;
-  gap: 4px;
   width: 100%;
-}
-
-.onboard-steps__group {
-  display: flex;
-  flex-direction: column;
-  width: 100%;
+  padding: 0 20px;
 }
 
 .onboard-step {
@@ -128,10 +122,9 @@ button.onboard-logo {
 
 .onboard-step__connector-line {
   flex: 1;
-  width: 2px;
-  background: var(--color-border-secondary);
-  border-radius: 1px;
-  min-height: 1px;
+  width: 0;
+  border-left: 1.5px dashed var(--color-border-primary);
+  min-height: 4px;
 }
 
 .onboard-step__text {
@@ -174,7 +167,107 @@ button.onboard-logo {
 }
 
 .onboard-step__sub--current {
-  color: var(--color-coral);
+  color: var(--color-brand);
+}
+
+/* Sidebar footer */
+.onboard-sidebar__footer {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px 16px;
+}
+
+.onboard-back-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  font-size: var(--text-14);
+  font-weight: 600;
+  line-height: 20px;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  text-align: left;
+}
+
+.onboard-back-btn:hover {
+  background: var(--color-bg);
+}
+
+/* Account card */
+.onboard-account-card {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--color-border-secondary);
+  border-radius: var(--radius-xl);
+  background: var(--color-bg-surface);
+  position: relative;
+}
+
+.onboard-account-card__avatar {
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--color-border-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.onboard-account-card__initials {
+  font-size: var(--text-14);
+  font-weight: 600;
+  color: var(--color-text-secondary);
+}
+
+.onboard-account-card__text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  font-size: var(--text-14);
+  line-height: 20px;
+}
+
+.onboard-account-card__name {
+  font-weight: 600;
+  color: var(--color-text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.onboard-account-card__email {
+  color: var(--color-text-tertiary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.onboard-account-card__chevron {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 6px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  cursor: pointer;
+}
+
+.onboard-account-card__chevron:hover {
+  background: var(--color-bg);
 }
 
 /* Right content panel */
