@@ -6,7 +6,7 @@
 // this browser. Hand-picked photos are local; Unsplash and Commons images allow this kind of
 // reading (they're served with permissive cross-origin headers).
 import { hexToOklch, oklchToHex } from "./color.js";
-import { referenceImage, subscribe as onImages } from "./referenceImages.js";
+import { knownImage, referenceImage, subscribe as onImages } from "./referenceImages.js";
 
 const CACHE_KEY = "kai.imageColors.v1";
 const SIZE = 40;
@@ -104,9 +104,10 @@ function finish(src) {
 
 // The main colors of a label's photo as [{ hex, lch, share }], or null until it's been read (or if it can't be).
 // Asking starts the read (and the photo search, if the label isn't resolved yet).
-export function imageColors(label) {
-  const image = referenceImage(label);
-  if (!image || !image.src) { wanted.add(label); return null; }
+// peek: only a photo already found or hand-picked, never a new search (for photos that aren't on screen).
+export function imageColors(label, peek = false) {
+  const image = peek ? knownImage(label) : referenceImage(label);
+  if (!image || !image.src) { if (!peek) wanted.add(label); return null; }
   const colors = cache[image.src];
   if (!colors) { sample(image.src); return null; }
   return colors.map((c) => ({ ...c, lch: hexToOklch(c.hex) }));

@@ -355,7 +355,7 @@ test("an Unsplash search is asked once and then shared, but a used photo is alwa
     assert.equal(stale.status, 200);
     assert.deepEqual((await stale.json()).results, [{ id: "p1" }]);
     assert.equal(calls.length, 4);
-    assert.equal((await get(ana, `/search/photos?query=new-${run}`)).status, 403); // Nothing kept: the limit shows through.
+    assert.equal((await get(ana, `/search/photos?query=new-${run}`)).status, 429); // Nothing kept: the limit shows through, as a 429.
     assert.equal((await get("", search)).status, 401);
   } finally {
     globalThis.fetch = realFetch;

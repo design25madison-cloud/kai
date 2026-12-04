@@ -447,6 +447,52 @@ test("when Regenerate can't reach the AI, it steps through the rules' variants a
   }
 });
 
+test("an AI answer that lands after a hand edit, or after Generate again, changes nothing", async () => {
+  const a = await boot();
+  mock.timers.enable({ apis: ["setTimeout"] });
+  try {
+    const { app, tick } = await generateWith(a, () => Promise.resolve({ options: aiOptions }));
+    await flush();
+    for (let k = 0; k < 6; k++) tick();
+    let reply = deferred();
+    app.postRegen = () => reply.promise;
+    app.vm.sec.palette.regen();
+    app.current().colors[1].setHex({ target: { value: "#123456" } });
+    reply.resolve(aiPalette("#2B6CB0"));
+    await flush();
+    assert.equal(app.current().colors[1].show, "#123456", "the hand edit stays");
+    assert.equal(app.vm.sec.palette.busy, false);
+
+    reply = deferred();
+    app.vm.sec.type.regen();
+    let again;
+    const realInterval = globalThis.setInterval;
+    globalThis.setInterval = (fn) => { again = fn; return 0; };
+    try { app.vm.generate(); } finally { globalThis.setInterval = realInterval; }
+    await flush();
+    for (let k = 0; k < 6; k++) again();
+    reply.resolve({ heading: "Syne", body: "Karla", words: "sharp, open" });
+    await flush();
+    assert.equal(app.current().display, aiOptions[app.state.option].pairing.heading, "the new directions keep their own typography");
+  } finally {
+    mock.timers.reset();
+  }
+});
+
+test("an AI palette with no highlight renders on an option with a gradient, light and dark", async () => {
+  const a = await boot();
+  const plain = aiOptions.map((o) => Object.assign({}, o, { palette: { colors: o.palette.colors.filter((c) => c.role !== "Highlight"), button: o.palette.button } }));
+  const { app, tick } = await generateWith(a, () => Promise.resolve({ options: plain }));
+  await flush();
+  for (let k = 0; k < 6; k++) tick();
+  // As gradientFor gives an option led by the Transformer: a core gradient on a primary hero.
+  app.generated().directions.forEach((d) => { d.gradient = "core"; d.look = Object.assign({}, d.look, { hero: "primary" }); });
+  for (const darkPrev of [false, true]) {
+    app.setState({ darkPrev });
+    [0, 1, 2].forEach((k) => assert.equal(app.optionData(k).gradientCss, null));
+  }
+});
+
 test("when the AI fails or takes too long, Generate shows the rule-built directions and says so once; local mode says nothing", async () => {
   const a = await boot();
   mock.timers.enable({ apis: ["setTimeout"] });

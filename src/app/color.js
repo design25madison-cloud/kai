@@ -53,9 +53,10 @@ export function contrast(a, b) {
 export const hueTurn = (a, b) => ((b - a + 540) % 360) - 180;
 
 // Moves lightness away from `other`, keeping hue and chroma, until the two pass the target contrast:
-// darker against a light color (white text on a button), lighter against a dark one (a background under dark text).
+// darker when it's the darker of the two (a button under white text), lighter when it's the lighter one
+// (a background under dark text). By which is darker, so a mid-grey "dark" never turns a background black.
 export function fitFor(c, other, target) {
-  const step = lum(other) > 0.18 ? -0.01 : 0.01;
+  const step = lum(oklchToHex(c)) > lum(other) ? 0.01 : -0.01;
   let [L, C, H] = c;
   while ((step < 0 ? L > 0.1 : L < 0.99) && contrast(oklchToHex([L, C, H]), other) < target) L += step;
   return [L, C, H];

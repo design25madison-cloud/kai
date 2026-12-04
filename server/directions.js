@@ -154,9 +154,10 @@ export function checkPalette(p, where, { avoidedBy, keep, locked = [] }, problem
   colors.forEach((c) => { c.hex = SOFTER[c.hex] || c.hex; });
   button = SOFTER[button] || button;
   const [primary, bg, dark] = ["Primary", "Background", "Dark neutral"].map((r) => colors.find((c) => c.role === r));
-  if (keep && primary.hex !== keep) primary.hex = button = keep; // The button then gets its contrast below.
   const isLocked = (c) => locked.some((l) => l.role === c.role);
   locked.forEach((l) => { const c = colors.find((x) => x.role === l.role); if (c) c.hex = l.hex; else say(`keep the locked ${l.role.toLowerCase()} ${l.hex}.`); });
+  // A primary the designer locked beats the brief's kept color, and keeps the model's button with it.
+  if (keep && !isLocked(primary) && primary.hex !== keep) primary.hex = button = keep; // The button then gets its contrast below.
   const total = colors.reduce((n, c) => n + c.share, 0);
   if (!total) say("give each color a share; they add up to 100.");
   else if (total !== 100) {

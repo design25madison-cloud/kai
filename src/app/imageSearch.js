@@ -14,6 +14,7 @@
 const CACHE_KEY = "kai.images.v2"; // v2: Unsplash-first with a quality bar
 const WEEK = 7 * 24 * 3600 * 1000;
 const DAY = 24 * 3600 * 1000;
+const HOUR = 3600 * 1000;
 const APP = "kai"; // Unsplash asks for the application's name (as registered with them) on every link back.
 
 const MIN_SHORT_EDGE_UNSPLASH = 1600; // px
@@ -47,7 +48,7 @@ function writeCache(cache) {
   }
 }
 
-let unsplashOff = false; // Set when there's no key (or it's rejected), so we stop asking.
+let unsplashOff = false; // Set when there's no key (or it's rejected), so we stop asking. Over the limit (429) is only for now.
 
 // A label can ask for a later result of its search: "misty pine forest · 2" is the 2nd usable photo
 // for "misty pine forest". Returns [search term, result number].
@@ -63,18 +64,24 @@ function once(url, get) {
   return inflight.get(url);
 }
 
+// When Unsplash last said the hourly limit was used up, so the screen can say why photos are stand-ins.
+let limitedAt = 0;
+export const unsplashLimited = () => Date.now() - limitedAt < HOUR;
+
 async function fromUnsplash(label) {
   if (unsplashOff) return null;
   const [term, n] = splitLabel(label);
   // 10 for every label of a term, so they share one request and one server cache row.
   const results = await once(`/api/unsplash/search/photos?query=${encodeURIComponent(term)}&per_page=10&content_filter=high`, async (url) => {
     const res = await fetch(url);
-    if (res.status === 401 || res.status === 403) {
+    limitedAt = res.status === 429 ? Date.now() : res.ok ? 0 : limitedAt;
+    if (res.status === 401) {
       unsplashOff = true;
       return null;
     }
     return res.ok ? (await res.json()).results || [] : null;
   });
+  if (!results && !unsplashOff) throw new Error("Unsplash didn't answer"); // Over its limit or down: searched again within the hour.
   // Quality bar: big enough to use full-bleed, and not an Unsplash+ (paid) photo. Fewer than n is a miss, not a repeat.
   const p = (results || []).filter((r) => !r.premium && !r.plus && Math.min(r.width, r.height) >= MIN_SHORT_EDGE_UNSPLASH)[n - 1];
   if (!p) return null;
@@ -145,10 +152,10 @@ export function subscribe(fn) {
 }
 
 // Misses, and results found while Unsplash was unavailable (no key yet), only keep for a day,
-// so adding a key soon brings in Unsplash photos.
+// so adding a key soon brings in Unsplash photos. A lookup Unsplash didn't answer (over its limit, down) keeps an hour.
 function fresh(entry) {
   if (!entry) return false;
-  return Date.now() - entry.t < (entry.image && entry.unsplash ? WEEK : DAY);
+  return Date.now() - entry.t < (entry.failed ? HOUR : entry.image && entry.unsplash ? WEEK : DAY);
 }
 
 // Photos an open project stored with its directions, by label, so it keeps the same picture and
@@ -167,8 +174,9 @@ export function brokenImage(src) {
   listeners.forEach((fn) => fn());
 }
 
-// The photo a search already found for a label, without starting one.
-export const cachedImage = (label) => (cache[label] && cache[label].image) || null;
+// The photo a search already found for a label, without starting one. Not one found while Unsplash
+// didn't answer: a project mustn't keep that one, so it's searched again later.
+export const cachedImage = (label) => (cache[label] && !cache[label].failed && cache[label].image) || null;
 
 // Returns the cached photo for a label, or null while it's being looked up (or if none exists).
 // A miss starts a lookup; subscribers hear when it lands.
@@ -179,12 +187,13 @@ export function searchedImage(label) {
   if (fresh(entry)) return entry.image;
   if (!pending.has(label) && typeof window !== "undefined") {
     pending.add(label);
+    let failed = false;
     Promise.resolve()
       .then(() => fromUnsplash(label))
-      .catch(() => null)
+      .catch(() => { failed = true; return null; })
       .then((image) => image || fromCommons(label).catch(() => null))
       .then((image) => {
-        cache[label] = { image: image || null, t: Date.now(), unsplash: !unsplashOff };
+        cache[label] = { image: image || null, t: Date.now(), unsplash: !unsplashOff && !failed, ...(failed ? { failed } : {}) };
         writeCache(cache);
         pending.delete(label);
         listeners.forEach((fn) => fn());

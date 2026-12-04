@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { cachedImage, freeLicense, https, isSearching, searchedImage, splitLabel, subscribe } from "./imageSearch.js";
+import { cachedImage, freeLicense, https, isSearching, searchedImage, splitLabel, subscribe, unsplashLimited } from "./imageSearch.js";
 
 test("only freely licensed Commons files get through", () => {
   const free = ["Public domain", "PD-self", "CC0", "CC0 1.0", "CC BY 4.0", "CC-BY-4.0", "CC BY-SA 3.0", "CC BY-SA 3.0 de", "cc-by-sa-3.0-migrated"];
@@ -48,5 +48,45 @@ test("the labels of one term share one search and each take the next usable phot
   } finally {
     delete globalThis.window;
     delete globalThis.fetch;
+  }
+});
+
+test("Unsplash over its limit or down: Commons stands in for an hour, isn't kept by a project, and Unsplash is asked again", async () => {
+  const commons = { query: { pages: { 1: { index: 1, imageinfo: [{ mime: "image/jpeg", width: 2000, thumburl: "https://upload.wikimedia.org/c.jpg", descriptionurl: "https://commons.wikimedia.org/wiki/File:C.jpg", extmetadata: { LicenseShortName: { value: "CC0" }, Artist: { value: "A" } } }] } } } };
+  let status = 429;
+  const calls = [];
+  globalThis.window = {};
+  globalThis.DOMParser = class { parseFromString(html) { return { body: { textContent: html } }; } };
+  globalThis.fetch = async (url) => {
+    calls.push(url);
+    if (!url.startsWith("/api/unsplash")) return { ok: true, status: 200, json: async () => commons };
+    if (status === "down") throw new TypeError("Failed to fetch");
+    return { ok: status === 200, status, json: async () => ({ results: [] }) };
+  };
+  const settle = () => new Promise((resolve) => { const off = subscribe(() => { if (!isSearching()) { off(); resolve(); } }); });
+  const realNow = Date.now;
+  try {
+    for (const [s, label] of [[429, "harbor fog"], [503, "salt marsh"], ["down", "slate roof"]]) {
+      status = s;
+      const done = settle();
+      searchedImage(label);
+      await done;
+      assert.equal(searchedImage(label).source, "Wikimedia Commons", `${s}: Commons shows meanwhile`);
+      assert.equal(cachedImage(label), null, `${s}: a project doesn't keep it`);
+    }
+    assert.equal(calls.filter((u) => u.startsWith("/api/unsplash")).length, 3, "a 429 doesn't stop asking Unsplash");
+    assert.equal(unsplashLimited(), true, "a 429 is what the screen's notice reads");
+    // An hour on, the label is searched again.
+    status = 200;
+    Date.now = () => realNow() + 61 * 60 * 1000;
+    const done = settle();
+    searchedImage("harbor fog");
+    await done;
+    assert.equal(calls.filter((u) => u.startsWith("/api/unsplash")).length, 4);
+  } finally {
+    Date.now = realNow;
+    delete globalThis.window;
+    delete globalThis.fetch;
+    delete globalThis.DOMParser;
   }
 });

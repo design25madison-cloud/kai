@@ -132,9 +132,11 @@ export default class BrandApp extends Component {
     const inputs = this.genInputs(), key = inputs + imageColorsVersion();
     // The AI's colors and type for these answers (askModel), until they're stored with the rest.
     const ai = s.aiAnswer && s.aiAnswer.in === inputs ? s.aiAnswer.options : null;
-    if (this._genKey !== key || this._genAi !== ai) {
-      this._genKey = key; this._genIn = inputs; this._genAi = ai;
-      const g = generateDirections(s, (hex, t) => this.adjust(hex, t));
+    // While the AI answers, and once its options show, the rules' photos are off screen: don't search for them (Unsplash allows 50 an hour).
+    const peek = !!(ai || this._aiWait);
+    if (this._genKey !== key || this._genAi !== ai || this._genPeek !== peek) {
+      this._genKey = key; this._genIn = inputs; this._genAi = ai; this._genPeek = peek;
+      const g = generateDirections(s, (hex, t) => this.adjust(hex, t), peek);
       this._gen = ai ? withModel(g, ai) : g;
     }
     return this._gen;
@@ -159,13 +161,14 @@ export default class BrandApp extends Component {
     const sent = this.postDirections(modelBrief(s), ctl.signal);
     if (!sent) return ask; // Local mode has no AI, so nothing failed.
     this._aiWait = ask;
-    const done = (options) => {
+    const done = (options, err) => {
       if (this._aiWait !== ask) return;
       this._aiWait = null; clearTimeout(timer);
       if (options && this.state.projectId === pid && this.state.screen === 'gen') this.setState({ aiAnswer: { in: inputs, options } }); else ask.failed = true;
+      if (err && err.status === 429) ask.message = err.message + ' These are the standard directions.'; // The day's limit, not an outage.
     };
     const timer = setTimeout(() => { ctl.abort(); done(null); }, AI_MS);
-    sent.then(a => done(a.options), () => done(null));
+    sent.then(a => done(a.options), err => done(null, err));
     return ask;
   }
   // The requests themselves, apart so tests can stand in for the server. Local mode has no AI.
@@ -182,18 +185,20 @@ export default class BrandApp extends Component {
     const seenKey = m === 'palette' ? 'seenPal' : 'seenType', first = m === 'palette' ? base.palettes[0].map(c => c[1]) : base.types[0].slice(0, 2);
     const seen = (ov[seenKey] || [first]).concat([now]).filter((x, k, a) => a.findIndex(y => J(y) === J(x)) === k).slice(-10);
     const others = [0, 1, 2].filter(j => j !== i).map(j => { const x = this.optionData(j); return { name: x.name, colors: x.colors.map(c => ({ role: modelRole(c.role), hex: c.show })), heading: x.display, body: x.body }; });
-    const ctl = new AbortController();
+    // What a hand edit, lock or Generate changes meanwhile; then the answer is out of date when it lands.
+    const parts = (o) => m === 'palette' ? [o.hex, o.swLock, o.palV, o.aiPal] : [o.display, o.body, o.typeV, o.aiType, (o.lock || {}).type];
+    const was = parts(ov), gen = this._gens, ctl = new AbortController();
     const sent = this.postRegen(Object.assign(modelBrief(s), { part: m, option: i, name: base.name, moods: base.match, others, shown: seen, locked }), ctl.signal);
     if (!sent) return false;
-    this.setState({ regenBusy: Object.assign({}, s.regenBusy, { [key]: true }) });
+    this.setState(st => ({ regenBusy: Object.assign({}, st.regenBusy, { [key]: true }) })); // Regenerate everything sets two at once.
     let settled = false;
     const done = (r, err) => {
       if (settled) return;
       settled = true; clearTimeout(timer);
       if (this.state.projectId !== pid) return;
-      const busy = Object.assign({}, this.state.regenBusy); delete busy[key];
-      this.setState({ regenBusy: busy });
-      if (!r) return err && err.status === 422 ? this.showToast(err.message) : this.ruleRegen(i, [m]);
+      this.setState(st => { const busy = Object.assign({}, st.regenBusy); delete busy[key]; return { regenBusy: busy }; });
+      if (this._gens !== gen || parts(this.state.ov[i] || {}).some((x, k) => x !== was[k])) return;
+      if (!r) return err && (err.status === 422 || err.status === 429) ? this.showToast(err.message) : this.ruleRegen(i, [m]);
       const prev = this.state.ov[i] || {}, roles = locked.map(c => c.role);
       let patch;
       if (m === 'palette') {
@@ -398,8 +403,8 @@ export default class BrandApp extends Component {
       const step = this.lum(fg) > 0.5 ? -1 : 1;
       const fit = (hex) => { let e = hexToHsl(hex), n = 0; while (n < 60 && contrast(hslToHex(e), fg) < 4.5) { e = [e[0], e[1], Math.max(0, Math.min(100, e[2] + step))]; n++; } return { e, n }; };
       const tries = candidates.map(fit);
-      const end = (tries.find(t => t.n <= 12) || tries[tries.length - 1]).e;
-      gradientCss = 'linear-gradient(120deg, ' + bg + ' 0%, ' + hslToHex(end) + ' 100%)';
+      // An AI palette may have no highlight, so nothing but the hero color itself: then no gradient.
+      if (tries.length) gradientCss = 'linear-gradient(120deg, ' + bg + ' 0%, ' + hslToHex((tries.find(t => t.n <= 12) || tries[tries.length - 1]).e) + ' 100%)';
     }
     const linkColor = !dk ? ui : (contrast(accent, T.light) >= 4.5 ? accent : this.tint(ui, 0.45));
     // Most primaryReasons explain how the generated primary was reached, so they go once it's edited by hand.
@@ -779,6 +784,7 @@ export default class BrandApp extends Component {
       generate: () => {
         if (missing > 0) return;
         set({ screen: 'gen', genStep: 0, dirs: null, aiAnswer: null }); clearInterval(this._g);
+        this._gens = (this._gens || 0) + 1; // A Regenerate still running belongs to the directions before.
         const ask = this.askModel();
         this._g = setInterval(() => {
           const n = this.state.genStep + 1;
@@ -786,7 +792,7 @@ export default class BrandApp extends Component {
           if (this._aiWait === ask) return; // The AI is still answering; askModel's time limit ends the wait.
           clearInterval(this._g); const rec = this.generated().recommended || 0;
           this.setState({ screen: 'out', option: rec, mixPick: { word: rec, palette: rec, type: rec, refs: rec, voice: rec }, ov: this.followOv(), mixBase: null, comments: [], view: 'dir', draft: null, darkPrev: false, cmode: false, meeting: Object.assign({}, this.state.meeting, { marks: {}, notice: null, agreedRound: null }) });
-          if (ask.failed) this.showToast(AI_DOWN, null, 8000);
+          if (ask.failed) this.showToast(ask.message || AI_DOWN, null, 8000);
         }, 650);
       },
       genSteps,

@@ -43,6 +43,7 @@ export function createCloud({ project, bucket, converterUrl, model = "gemini-3.7
     // the team's pasted notes, ask is the instruction that closes the request.
     // fast: no thinking first. Measured on the directions call: 24 s with it, under 10 s without, and the
     // answer passed the same checks, which are what catch a careless one.
+    // fast calls also give up after 40 s, so the directions' two tries end before the browser's 90 s wait.
     async generate({ system, files = [], text, schema, ask, fast = false }) {
       const parts = files.map((f) => ({ fileData: { fileUri: f.uri, mimeType: f.mimeType } }));
       if (text) parts.push({ text: `Notes pasted by the team:\n\n${text}` });
@@ -50,6 +51,7 @@ export function createCloud({ project, bucket, converterUrl, model = "gemini-3.7
       const res = await call(`https://aiplatform.googleapis.com/v1/projects/${project}/locations/global/publishers/google/models/${model}:generateContent`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        ...(fast ? { signal: AbortSignal.timeout(40000) } : {}),
         body: JSON.stringify({
           systemInstruction: { parts: [{ text: system }] },
           contents: [{ role: "user", parts }],

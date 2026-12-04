@@ -1,6 +1,7 @@
 import { Fragment } from "react";
 import PieceActions, { MixStale } from "./PieceActions.jsx";
 import RefImage, { RefCredit } from "./RefImage.jsx";
+import { unsplashLimited } from "../app/referenceImages.js";
 
 export default function ImagerySection({ vm }) {
   return (
@@ -19,6 +20,7 @@ export default function ImagerySection({ vm }) {
         </div>
       </div>
       <MixStale vm={vm} part="refs" />
+      {unsplashLimited() && <p className="m-0 t-13px c-ink-2" role="status">Unsplash's hourly photo limit is used up, so some photos here are stand-ins or missing. The real ones come back within the hour.</p>}
       <div className="three">
         {vm.cur.imageCards.map((im, i_) => (
           <Fragment key={i_}>

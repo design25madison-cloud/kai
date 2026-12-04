@@ -184,7 +184,9 @@ export function createApp({ pool, identify, unsplashKey, staticDir, cloud }) {
     } else if (kept) {
       return res.type("application/json").send(kept.body); // Unsplash is over its limit or down: an old answer beats none.
     }
-    res.status(upstream.status).type(upstream.headers.get("content-type") || "application/json");
+    // Unsplash says "over the limit" with a 403; a 429 tells the app it's temporary, not a bad key.
+    const limited = upstream.status === 403 && (upstream.headers.get("x-ratelimit-remaining") === "0" || /rate limit/i.test(body.toString()));
+    res.status(limited ? 429 : upstream.status).type(upstream.headers.get("content-type") || "application/json");
     res.send(body);
   });
 

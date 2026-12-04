@@ -168,6 +168,29 @@ test("checkPalette: repairs contrast both ways, shares, pure white and black; re
   assert.deepEqual(avoided, ["P: the light neutral #E8E4DC is too close to beige, which is on the brief's avoid list."]);
 });
 
+test("checkPalette: a mid-grey Dark neutral never turns the Background dark", () => {
+  for (const [dark, bg] of [["#777777", "#F5F5F5"], ["#708090", "#F4F1EA"]]) {
+    const p = palette("#1F4E79"), problems = [];
+    p.palette[4].hex = dark;
+    p.palette[1].hex = bg;
+    const out = checkPalette(p, "P", ok, problems);
+    const [, b, , , d] = out.colors;
+    assert.deepEqual(problems, []);
+    assert.ok(contrast(b.hex, "#000000") > contrast(d.hex, "#000000"), `${dark} on ${bg}: the background stays the lighter one (got ${b.hex} under ${d.hex})`);
+    assert.ok(contrast(d.hex, b.hex) >= 4.5);
+  }
+});
+
+test("checkPalette: on option 1, a Primary the designer locked keeps its own button, not the kept color", () => {
+  const p = palette("#0A7F5A"), problems = [];
+  const out = checkPalette(p, "P", { avoidedBy: () => null, keep: "#1F4E79", locked: [{ role: "Primary", hex: "#0A7F5A" }] }, problems);
+  assert.deepEqual(problems, []);
+  assert.deepEqual([out.colors[0].hex, out.button], ["#0A7F5A", "#0A7F5A"]);
+  // Not locked: the kept color still leads, button and all.
+  const kept = checkPalette(palette("#0A7F5A"), "P", { avoidedBy: () => null, keep: "#1F4E79" }, []);
+  assert.deepEqual([kept.colors[0].hex, kept.button], ["#1F4E79", "#1F4E79"]);
+});
+
 test("checkFonts and checkAnswer: approved fonts, no sans heading on a serif body, a mix of pairing types", () => {
   const pr = [];
   checkFonts(fonts(["Inter Tight", "Fraunces"]), "F", pr);

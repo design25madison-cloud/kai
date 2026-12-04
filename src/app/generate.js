@@ -763,10 +763,10 @@ function toneShown(d, rows) {
 
 // The moodboard photos' colors, merged: vivid ones become accent candidates, and the overall
 // cast (warm or cool) tints the surface. Returns null until at least one photo has been read.
-function photoPalette(labels) {
+function photoPalette(labels, peek) {
   // The fourth slot is the name's cue photo: it counts, but at half weight, so one photo placed
   // for the name doesn't set the color for the whole moodboard.
-  const read = labels.map((label, k) => ({ label, colors: imageColors(label), slot: k === 3 ? 0.5 : 1 })).filter((x) => x.colors && x.colors.length);
+  const read = labels.map((label, k) => ({ label, colors: imageColors(label, peek), slot: k === 3 ? 0.5 : 1 })).filter((x) => x.colors && x.colors.length);
   if (!read.length) return null;
   const vivid = [];
   let castA = 0, castB = 0, castW = 0;
@@ -792,10 +792,10 @@ function photoPalette(labels) {
 }
 
 // Orders photos by how close their colors sit to the palette (unread photos keep their place).
-function rankByFit(list, hexes) {
+function rankByFit(list, hexes, peek) {
   const pal = hexes.map(hexToOklch);
   const fit = (label) => {
-    const colors = imageColors(label);
+    const colors = imageColors(label, peek);
     if (!colors || !colors.length) return 0;
     return colors.reduce((n, c) => n + c.share * Math.min(...pal.map((p) => Math.hypot(p[0] - c.lch[0], (p[1] - c.lch[1]) * 2) + Math.abs(hueTurn(p[2], c.lch[2])) / 360)), 0);
   };
@@ -810,7 +810,7 @@ function direction(mix, rank, offset, ctx, shown) {
   const vs = [0, 1, 2].map((k) => k + offset);
   // Imagery first: the palette is built partly out of the photos' own colors.
   const { images, imgPool } = buildImages(mix, offset, shown, ctx, rank);
-  ctx = { ...ctx, dial: dialFor(mix, ctx), imagery: photoPalette(images.slice(0, 4).map((x) => x[0])) };
+  ctx = { ...ctx, dial: dialFor(mix, ctx), imagery: photoPalette(images.slice(0, 4).map((x) => x[0]), ctx.peek) };
   const build = (o) => [0, 1, 2].map((k) => buildPalette(mix, vs[(o + k) % 3], { ...ctx, route: ROUTES[(ctx.firstRoute + k) % 3] }));
   let built = build(0);
   // Open on the variant whose primary sits furthest from the earlier options' primaries, so the
@@ -838,7 +838,7 @@ function direction(mix, rank, offset, ctx, shown) {
   if (fresh > 0) types.unshift(types.splice(fresh, 1)[0]);
   ctx.bodies.push(types[0][1]);
   // Photos not shown yet are ordered by how well they fit the palette, for Swap and Regenerate.
-  const pool = rankByFit(imgPool, built[0].rows.map((r) => r[1]));
+  const pool = rankByFit(imgPool, built[0].rows.map((r) => r[1]), ctx.peek);
   // The name's cue can be filtered out of the palette; buildPalette gives a "Name" reason only when it's in.
   const cueInPalette = built[0].reasons.some((r) => r.layer === "Name");
   const cueInImagery = !!ctx.layers.cue && images.some((x) => ctx.layers.cue.images.includes(x[0]));
@@ -1029,8 +1029,11 @@ export function withModel(gen, options) {
   return { ...gen, directions };
 }
 
-export function generateDirections(state, adjust) {
+// peek: the rules' photos aren't on screen (the AI's options show their own), so their colors are read
+// only from photos already found or hand-picked, and no search is started for them.
+export function generateDirections(state, adjust, peek = false) {
   const ctx = {
+    peek,
     noGradients: (state.avoidT || []).includes("Gradients"),
     sl: state.sl,
     banned: state.banned || [],
