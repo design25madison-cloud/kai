@@ -598,7 +598,7 @@ export default class BrandApp extends Component {
     const listRm = (key, i) => () => set({ [key]: s[key].filter((_, j) => j !== i) });
     const fromField = (field, key, make) => () => { const v = (s.f[field] || '').trim(); if (!v) return; set({ [key]: s[key].concat([make ? make(v) : v]), f: Object.assign({}, s.f, { [field]: '' }) }); };
     const onEnter = (fn) => (e) => { if (e.key === 'Enter') { e.preventDefault(); fn(); } };
-    const deliv = s.deliv.map((d, i) => ({ type: d.type, setType: listUpd('deliv', i, 'type'), remove: listRm('deliv', i) }));
+    const deliv = s.deliv.map((d, i) => ({ type: d.type, otherText: d.otherText || '', setType: listUpd('deliv', i, 'type'), setOtherText: listUpd('deliv', i, 'otherText'), remove: listRm('deliv', i) }));
     const domains = s.domains.map((d, i) => ({ label: d, aria: 'Remove ' + d, remove: listRm('domains', i) }));
     const addDomain = fromField('domainIn', 'domains');
     // Visuals to avoid stay one comma-separated answer in f.avoidOther, which the server fill and exports read.
