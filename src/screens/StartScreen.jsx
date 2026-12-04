@@ -1,58 +1,91 @@
-import Breadcrumbs from "./Breadcrumbs.jsx";
-import { HomeLogo } from "./ProjectChrome.jsx";
+import OnboardSidebar from "./OnboardSidebar.jsx";
+import uploadCloud from "../assets/upload-cloud.svg";
+import chevronLeft from "../assets/chevron-left.svg";
+import chevronRight from "../assets/chevron-right.svg";
 
 // Layout follows the "Onboarding · Start" frame in the V1 Happy Path Figma page.
 export default function StartScreen({ vm }) {
-  const m = vm.mat;
+  const back = vm.crumbs[0]?.go;
+
   return (
-    <div className="upload flow-page">
-      <HomeLogo vm={vm} className="page-logo" />
-      <Breadcrumbs items={[{ label: "Your projects", go: vm.toProjects }, ...vm.crumbs]} />
-      <div className="upload__head">
-        <h1 className="upload__title">Input project context</h1>
-        <p className="upload__intro">
-          Add anything you already have: decks, notes, logos. We read it and fill in what we can.
-          <br />
-          Have scattered notes or files elsewhere? Ask Claude to pull them into one summary, then paste it below.{" "}
-          <button className="link-btn" type="button" onClick={m.copyPrompt}>Copy a prompt for Claude</button>
-        </p>
-      </div>
-      <div className="upload__files">
-        <label className="dropzone" onDrop={m.onDrop} onDragOver={m.onDragOver} aria-disabled={m.working || !m.canFill}>
-          <input className="dropzone__input" type="file" multiple accept={m.accept} onChange={m.onPick} disabled={m.working || !m.canFill} aria-describedby="upload-types" />
-          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M12 15V4" />
-            <path d="M7 9l5-5 5 5" />
-            <path d="M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4" />
-          </svg>
-          Add files
-        </label>
-        <p className="upload__note" id="upload-types">PDF, PNG, JPG, PowerPoint or Word. Up to 10 files, 25 MB each.</p>
-        {m.hasFiles && (
-          <ul className="file-chips">
-            {m.files.map((a) => (
-              <li key={a.id} className="file-chip">
-                {a.name}
-                <button className="file-chip__remove" type="button" onClick={a.remove} aria-label={a.removeAria}>
-                  <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">
-                    <path d="M6 6l12 12M18 6L6 18" />
-                  </svg>
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
-      <p className="upload__or">or</p>
-      <textarea className="paste-box" value={m.text} onChange={m.setText} placeholder="Paste notes or a summary" aria-label="Paste notes or a summary" />
-      {!m.canFill && (
-        <p className="upload__note" role="note">Filling the brief from materials works on the hosted version of KAI. Here you can continue and fill it in yourself.</p>
-      )}
-      <p className="upload__status" role="status" aria-live="polite">{m.status}</p>
-      {m.error && <p className="upload__error" role="alert">{m.error}</p>}
-      <div className="upload__actions">
-        <button className="link-btn" type="button" onClick={vm.toBrief}>Skip, I'll fill it in myself</button>
-        <button className="btn-cta" type="button" onClick={m.fill} disabled={!m.canRun}>Fill in my brief</button>
+    <div className="onboard-layout">
+      <OnboardSidebar onLogoClick={vm.inProject ? vm.toProjects : undefined} />
+
+      {/* Right content */}
+      <div className="onboard-content">
+        <div className="onboard-content__body">
+          {/* Header */}
+          <div className="onboard-content__head">
+            <h1 className="onboard-content__title">Input project context</h1>
+            <p className="onboard-content__intro">
+              Add anything you already have: decks, notes, logos. We read it and fill in what we can.{" "}
+              <strong>Have a Claude chat with context?{" "}</strong>
+              <span className="onboard-copy-prompt">Copy a prompt</span>
+              <strong> for Claude and paste output below</strong>
+            </p>
+          </div>
+
+          {/* Fields */}
+          <div className="onboard-fields">
+            {/* File upload dropzone */}
+            <button className="onboard-dropzone" type="button" onClick={vm.addArts}>
+              <div className="onboard-dropzone__icon" aria-hidden="true">
+                <img src={uploadCloud} width="20" height="20" alt="" />
+              </div>
+              <div className="onboard-dropzone__content">
+                <div className="onboard-dropzone__action">
+                  <span className="onboard-dropzone__cta">Click to upload</span>
+                  <span className="onboard-dropzone__drag">or drag and drop</span>
+                </div>
+                <span className="onboard-dropzone__hint">SVG, PNG, JPG, md, or GIF (max. 800x400px)</span>
+              </div>
+            </button>
+
+            {/* Uploaded file chips */}
+            {vm.hasArts && (
+              <ul className="file-chips">
+                {vm.arts.map((a) => (
+                  <li key={a.name} className="file-chip">
+                    {a.name}
+                    <button className="file-chip__remove" type="button" onClick={a.remove} aria-label={a.removeAria}>
+                      <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">
+                        <path d="M6 6l12 12M18 6L6 18" />
+                      </svg>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+
+            <span className="onboard-or" aria-hidden="true">or</span>
+
+            {/* Claude context textarea */}
+            <div className="onboard-textarea-wrap">
+              <label className="onboard-textarea-label" htmlFor="claude-ctx">
+                Claude output or context
+              </label>
+              <textarea
+                id="claude-ctx"
+                className="onboard-textarea"
+                value={vm.opinion}
+                onChange={vm.setOpinion}
+                placeholder="Paste claude output or any additional context here"
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* Footer */}
+        <div className="onboard-footer">
+          <button className="onboard-btn-back" type="button" onClick={back}>
+            <img src={chevronLeft} width="16" height="16" alt="" aria-hidden="true" />
+            Back
+          </button>
+          <button className="onboard-btn-next" type="button" onClick={vm.toBrief}>
+            Next
+            <img src={chevronRight} width="16" height="16" alt="" aria-hidden="true" />
+          </button>
+        </div>
       </div>
     </div>
   );

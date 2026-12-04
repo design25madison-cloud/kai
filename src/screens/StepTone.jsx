@@ -26,7 +26,7 @@ export default function StepTone({ vm }) {
         {vm.sliders.map((sl, i_) => (
           <Fragment key={i_}>
             <div className="flex col gap-4px">
-              <input className="w-px-100pct accent-ink" type="range" min="0" max="100" name={sl.key} value={sl.val} onChange={vm.onSlider} aria-label={sl.aria} />
+              <input className="w-px-100pct accent-action" type="range" min="0" max="100" name={sl.key} value={sl.val} onChange={vm.onSlider} aria-label={sl.aria} />
               <div className="flex justify-space-between t-12px c-muted">
                 <span>{sl.l}</span>
                 <span>{sl.r}</span>
