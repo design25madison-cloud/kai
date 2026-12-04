@@ -4,7 +4,7 @@ import stepIconCurrent from "../assets/welcome/step-icon-current.svg";
 import stepIconIncomplete from "../assets/welcome/step-base.svg";
 
 const STEPS = [
-  { label: "Onboarding", sub: "Fill in any existing context we might need", current: true },
+  { label: "Onboarding", sub: "Fill in any existing context we might need" },
   { label: "General", sub: "Name, stage and what the company does" },
   { label: "Branding", sub: "Visual direction and references" },
   { label: "Audience", sub: "Who you're building for" },
@@ -37,7 +37,7 @@ function Step({ step }) {
   );
 }
 
-export default function OnboardSidebar({ onLogoClick }) {
+export default function OnboardSidebar({ onLogoClick, currentStepIndex = 0 }) {
   const logo = (
     <>
       <img className="onboard-logo__mark" src={logoMark} alt="" />
@@ -59,12 +59,12 @@ export default function OnboardSidebar({ onLogoClick }) {
           </span>
         )}
         <nav className="onboard-steps" aria-label="Onboarding progress">
-          {STEPS.slice(0, 2).map((step) => (
-            <Step key={step.label} step={step} />
+          {STEPS.slice(0, 2).map((step, i) => (
+            <Step key={step.label} step={{ ...step, current: i === currentStepIndex }} />
           ))}
           <div className="onboard-steps__group">
-            {STEPS.slice(2).map((step) => (
-              <Step key={step.label} step={step} />
+            {STEPS.slice(2).map((step, i) => (
+              <Step key={step.label} step={{ ...step, current: (i + 2) === currentStepIndex }} />
             ))}
           </div>
         </nav>
