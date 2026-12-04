@@ -13,8 +13,8 @@ const STEPS = [
 ];
 
 function Step({ step }) {
-  return (
-    <div className="onboard-step" aria-current={step.current ? "step" : undefined}>
+  const inner = (
+    <>
       <div className="onboard-step__connector-wrap">
         <span className="onboard-step__icon-slot">
           <img
@@ -33,11 +33,25 @@ function Step({ step }) {
           {step.sub}
         </span>
       </div>
+    </>
+  );
+
+  if (step.onClick) {
+    return (
+      <button className="onboard-step onboard-step--btn" type="button" aria-current={step.current ? "step" : undefined} onClick={step.onClick}>
+        {inner}
+      </button>
+    );
+  }
+
+  return (
+    <div className="onboard-step" aria-current={step.current ? "step" : undefined}>
+      {inner}
     </div>
   );
 }
 
-export default function OnboardSidebar({ onLogoClick, currentStepIndex = 0 }) {
+export default function OnboardSidebar({ onLogoClick, currentStepIndex = 0, steps }) {
   const logo = (
     <>
       <img className="onboard-logo__mark" src={logoMark} alt="" />
@@ -60,11 +74,11 @@ export default function OnboardSidebar({ onLogoClick, currentStepIndex = 0 }) {
         )}
         <nav className="onboard-steps" aria-label="Onboarding progress">
           {STEPS.slice(0, 2).map((step, i) => (
-            <Step key={step.label} step={{ ...step, current: i === currentStepIndex }} />
+            <Step key={step.label} step={{ ...step, current: i === currentStepIndex, onClick: steps?.[i - 1]?.pick }} />
           ))}
           <div className="onboard-steps__group">
             {STEPS.slice(2).map((step, i) => (
-              <Step key={step.label} step={{ ...step, current: (i + 2) === currentStepIndex }} />
+              <Step key={step.label} step={{ ...step, current: (i + 2) === currentStepIndex, onClick: steps?.[i + 1]?.pick }} />
             ))}
           </div>
         </nav>
