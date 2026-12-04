@@ -843,9 +843,9 @@ select.r-pill {
 }
 
 /* DS v2 — Brief step form fields: radius-md, border-primary */
-.flow-page input:not([type="range"],[type="checkbox"],[type="radio"]),
-.flow-page textarea,
-.flow-page select {
+.onboard-content input:not([type="range"],[type="checkbox"],[type="radio"]),
+.onboard-content textarea,
+.onboard-content select {
   border-radius: var(--radius-md);
   border-color: var(--color-border-primary);
 }
