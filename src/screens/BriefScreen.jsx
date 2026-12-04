@@ -15,7 +15,7 @@ export default function BriefScreen({ vm }) {
 
   return (
     <div className="onboard-layout">
-      <OnboardSidebar currentStepIndex={vm.stepNow} onLogoClick={vm.toProjects} />
+      <OnboardSidebar currentStepIndex={vm.stepNow} onLogoClick={vm.toProjects} steps={vm.steps} />
 
       <div className="onboard-content">
         <div className="onboard-content__body">
