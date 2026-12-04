@@ -63,6 +63,10 @@ export function directionsAsk(brief, keep) {
   const lines = ["The brief:"];
   FIELDS.forEach(([key, label]) => { if (brief[key].length) lines.push(`${label}: ${JSON.stringify(brief[key])}`); });
   lines.push("", `Approved fonts: ${APPROVED.join(", ")}`);
+  // Measured: a brief that picks Serif got three serif + sans pairings on the first try every time, costing a second call.
+  lines.push("Whatever the brief's look picks say, the 3 options together use at least 2 different pairing types.");
+  // The check (avoidCheck) rejects a whole hue, which the model can't know from "close shades": a hot sauce brief avoiding red and orange got browns twice.
+  if (brief.avoidColors.length) lines.push("A color to avoid rules out its whole color family, at any lightness or saturation: avoiding an orange also rules out brown, rust, terracotta, amber and tan; avoiding a red also rules out maroon, brick and burgundy. No primary, button, highlight or tinted neutral may sit in an avoided color's hue. Choose from clearly different color families.");
   if (keep) lines.push(`${keep} is a color to keep: it is the primary of option 1, exactly as typed. Options 2 and 3 may use other primaries.`);
   return lines.join("\n");
 }
