@@ -1,0 +1,65 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="1640.5" height="1814" viewBox="0 0 1640.5 1814" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Group 3" filter="url(#filter0_n_0_85)">
+<g id="Ellipse 5" filter="url(#filter1_f_0_85)">
+<circle cx="860" cy="872" r="429" fill="#FF5C00"/>
+</g>
+<g id="Ellipse 6" filter="url(#filter2_f_0_85)">
+<circle cx="860" cy="897" r="293" fill="#FF5900"/>
+</g>
+<g id="Ellipse 7" filter="url(#filter3_f_0_85)">
+<ellipse cx="860" cy="897" rx="245" ry="244" fill="#7F1515"/>
+</g>
+<g id="Ellipse 8" filter="url(#filter4_f_0_85)">
+<ellipse cx="495" cy="1320" rx="245" ry="244" fill="#FFF5ED"/>
+</g>
+<g id="Ellipse 9" filter="url(#filter5_f_0_85)">
+<path d="M1390.5 494C1390.5 628.757 1280.81 738 1145.5 738C1010.19 738 900.5 628.757 900.5 494C900.5 359.243 1010.19 250 1145.5 250C1280.81 250 1390.5 359.243 1390.5 494Z" fill="#FFF5ED"/>
+</g>
+</g>
+<defs>
+<filter id="filter0_n_0_85" x="250" y="250" width="1140.5" height="1314" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
+<feTurbulence type="fractalNoise" baseFrequency="1 1" stitchTiles="stitch" numOctaves="3" result="noise" seed="8983" />
+<feComponentTransfer in="noise" result="coloredNoise1">
+<feFuncR type="linear" slope="2" intercept="-0.5" />
+<feFuncG type="linear" slope="2" intercept="-0.5" />
+<feFuncB type="linear" slope="2" intercept="-0.5" />
+<feFuncA type="discrete" tableValues="1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 "/>
+</feComponentTransfer>
+<feComposite operator="in" in2="shape" in="coloredNoise1" result="noise1Clipped" />
+<feComponentTransfer in="noise1Clipped" result="color1">
+<feFuncA type="table" tableValues="0 0.25" />
+</feComponentTransfer>
+<feMerge result="effect1_noise_0_85">
+<feMergeNode in="shape" />
+<feMergeNode in="color1" />
+</feMerge>
+</filter>
+<filter id="filter1_f_0_85" x="231" y="243" width="1258" height="1258" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
+<feGaussianBlur stdDeviation="100" result="effect1_foregroundBlur_0_85"/>
+</filter>
+<filter id="filter2_f_0_85" x="367" y="404" width="986" height="986" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
+<feGaussianBlur stdDeviation="100" result="effect1_foregroundBlur_0_85"/>
+</filter>
+<filter id="filter3_f_0_85" x="365" y="403" width="990" height="988" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
+<feGaussianBlur stdDeviation="125" result="effect1_foregroundBlur_0_85"/>
+</filter>
+<filter id="filter4_f_0_85" x="0" y="826" width="990" height="988" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
+<feGaussianBlur stdDeviation="125" result="effect1_foregroundBlur_0_85"/>
+</filter>
+<filter id="filter5_f_0_85" x="650.5" y="0" width="990" height="988" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
+<feGaussianBlur stdDeviation="125" result="effect1_foregroundBlur_0_85"/>
+</filter>
+</defs>
+</svg>
