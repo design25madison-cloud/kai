@@ -838,6 +838,14 @@ select.r-pill {
   }
 }
 
+/* DS v2 — Brief step form fields: radius-md, border-primary */
+.flow-page input:not([type="range"],[type="checkbox"],[type="radio"]),
+.flow-page textarea,
+.flow-page select {
+  border-radius: var(--radius-md);
+  border-color: var(--color-border-primary);
+}
+
 /* Any input with an answer in it: no fill, black text, black outline. Empty inputs keep Grey 2. */
 input:not([type="range"], [type="checkbox"], [type="radio"]):not(:placeholder-shown),
 textarea:not(:placeholder-shown),
