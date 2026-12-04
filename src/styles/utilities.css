@@ -93,6 +93,7 @@
 .of-auto { overflow: auto; }
 .of-hidden { overflow: hidden; }
 .accent-ink { accent-color: var(--color-ink); }
+.accent-action { accent-color: var(--color-action); }
 .items-center { align-items: center; }
 .items-flex-end { align-items: flex-end; }
 .items-flex-start { align-items: flex-start; }
