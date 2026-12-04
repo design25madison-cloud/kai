@@ -37,7 +37,7 @@ export default function BriefScreen({ vm }) {
             </div>
           </div>
 
-          {vm.voice.show && (
+          {vm.voice?.show && (
             <section className="r-12px bd-1px-solid-grey-2 p-18px flex col gap-14px" aria-label="Voice entry">
               {vm.voice.idle && (
                 <>
