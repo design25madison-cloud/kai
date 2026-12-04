@@ -855,11 +855,16 @@ select.r-pill {
   }
 }
 
-/* DS v2 — Brief step form fields: radius-md, border-primary */
+/* DS v2 — Brief step form fields: radius-md, border-primary always */
 .onboard-content input:not([type="range"],[type="checkbox"],[type="radio"]),
 .onboard-content textarea,
-.onboard-content select {
+.onboard-content select,
+.onboard-content input:not([type="range"],[type="checkbox"],[type="radio"]):not(:placeholder-shown),
+.onboard-content textarea:not(:placeholder-shown) {
   border-radius: var(--radius-md);
+  border-color: var(--color-border-primary);
+}
+.onboard-content .opinion:has(textarea:not(:placeholder-shown)) {
   border-color: var(--color-border-primary);
 }
 
