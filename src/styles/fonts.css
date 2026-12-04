@@ -1,5 +1,6 @@
 /* Allowlisted brand fonts, bundled so demos work offline. */
 @import "@fontsource/koho/500.css";
+@import "@fontsource/averia-libre/400.css";
 @import "@fontsource/geist/400.css";
 @import "@fontsource/geist/500.css";
 @import "@fontsource/geist/600.css";

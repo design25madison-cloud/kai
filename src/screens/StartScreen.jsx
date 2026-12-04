@@ -1,86 +1,91 @@
-import Breadcrumbs from "./Breadcrumbs.jsx";
-import { HomeLogo } from "./ProjectChrome.jsx";
+import OnboardSidebar from "./OnboardSidebar.jsx";
+import uploadCloud from "../assets/upload-cloud.svg";
+import chevronLeft from "../assets/chevron-left.svg";
+import chevronRight from "../assets/chevron-right.svg";
 
 export default function StartScreen({ vm }) {
+  const back = vm.crumbs[0]?.go;
+
   return (
-    <div className="upload flow-page">
-      <HomeLogo vm={vm} className="page-logo" />
-      <Breadcrumbs items={vm.crumbs} />
-      <div className="upload__head">
-        <h1 className="upload__title">Start a brand direction</h1>
-        <p className="upload__intro">Add anything you already have. We will use it in the process.</p>
-      </div>
-      <div className="upload__files">
-        <button className="dropzone" type="button" onClick={vm.addArts}>
-          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M12 15V4" />
-            <path d="M7 9l5-5 5 5" />
-            <path d="M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4" />
-          </svg>
-          Add files
-        </button>
-        {vm.hasArts && (
-          <ul className="file-chips">
-            {vm.arts.map((a) => (
-              <li key={a.name} className="file-chip">
-                {a.name}
-                <button className="file-chip__remove" type="button" onClick={a.remove} aria-label={a.removeAria}>
-                  <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">
-                    <path d="M6 6l12 12M18 6L6 18" />
-                  </svg>
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
-      {vm.hasArts && (
-        <>
-          <section className="upload__section upload__section--opinion" aria-labelledby="op-h">
-            <h2 className="upload__h2" id="op-h">How do like your current files?</h2>
-            <div className="opinion">
-              {vm.oRec && (
-                <p className="opinion__text" role="status" aria-live="polite">{vm.oLive}</p>
-              )}
-              {vm.oIdle && (
-                <textarea className="opinion__text" value={vm.opinion} onChange={vm.setOpinion} aria-label="Your thoughts on what you uploaded" placeholder="For example: I like the warm brown in the logo, but the letters feel too techy." />
-              )}
-              <div className="opinion__bar">
-                <button className="opinion__mic" type="button" onClick={vm.toggleOpinionVoice} aria-pressed={vm.oRec} aria-label={vm.oMicAria} style={{ background: vm.oMicBg }}>
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                    <rect x="9" y="3" width="6" height="11" rx="3" />
-                    <path d="M5 11a7 7 0 0 0 14 0M12 18v3" />
-                  </svg>
-                </button>
-                <span className="t-13px">{vm.oMicText}</span>
-              </div>
-            </div>
-            {vm.hasHeard && <span className="opinion__heard">We heard: {vm.heardText}</span>}
-          </section>
-          <section className="upload__section" aria-labelledby="keep-h">
-            <h2 className="upload__h2" id="keep-h">How much should we keep?</h2>
-            <div className="keep">
-              <div className="keep__ends">
-                <span>Keep what I have</span>
-                <span>Start fresh</span>
-              </div>
-              <div className="keep__track">
-                <div className="keep__rail" />
-                <div className="keep__fill" style={{ width: vm.keepPct }} />
-                <input className="dial keep__input" type="range" min="0" max="100" value={vm.keep} onChange={vm.setKeep} aria-label="How much to keep, from keep what I have to start fresh" aria-valuetext={vm.keepName} />
-              </div>
-              <div className="keep__stops" role="group" aria-label="Stops">
-                {vm.keepStops.map((ks) => (
-                  <button key={ks.label} className="keep__stop" type="button" onClick={ks.pick} aria-pressed={ks.on} style={{ borderColor: ks.bd, background: ks.bg, color: ks.fg }}>{ks.label}</button>
-                ))}
-              </div>
-            </div>
-          </section>
-          <div className="upload__actions">
-            <button className="btn-cta" type="button" onClick={vm.toBrief}>Continue</button>
+    <div className="onboard-layout">
+      <OnboardSidebar onLogoClick={vm.inProject ? vm.toProjects : undefined} />
+
+      {/* Right content */}
+      <div className="onboard-content">
+        <div className="onboard-content__body">
+          {/* Header */}
+          <div className="onboard-content__head">
+            <h1 className="onboard-content__title">Input project context</h1>
+            <p className="onboard-content__intro">
+              Add anything you already have: decks, notes, logos. We read it and fill in what we can.{" "}
+              <strong>Have a Claude chat with context?{" "}</strong>
+              <span className="onboard-copy-prompt">Copy a prompt</span>
+              <strong> for Claude and paste output below</strong>
+            </p>
           </div>
-        </>
-      )}
+
+          {/* Fields */}
+          <div className="onboard-fields">
+            {/* File upload dropzone */}
+            <button className="onboard-dropzone" type="button" onClick={vm.addArts}>
+              <div className="onboard-dropzone__icon" aria-hidden="true">
+                <img src={uploadCloud} width="20" height="20" alt="" />
+              </div>
+              <div className="onboard-dropzone__content">
+                <div className="onboard-dropzone__action">
+                  <span className="onboard-dropzone__cta">Click to upload</span>
+                  <span className="onboard-dropzone__drag">or drag and drop</span>
+                </div>
+                <span className="onboard-dropzone__hint">SVG, PNG, JPG, md, or GIF (max. 800x400px)</span>
+              </div>
+            </button>
+
+            {/* Uploaded file chips */}
+            {vm.hasArts && (
+              <ul className="file-chips">
+                {vm.arts.map((a) => (
+                  <li key={a.name} className="file-chip">
+                    {a.name}
+                    <button className="file-chip__remove" type="button" onClick={a.remove} aria-label={a.removeAria}>
+                      <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">
+                        <path d="M6 6l12 12M18 6L6 18" />
+                      </svg>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+
+            <span className="onboard-or" aria-hidden="true">or</span>
+
+            {/* Claude context textarea */}
+            <div className="onboard-textarea-wrap">
+              <label className="onboard-textarea-label" htmlFor="claude-ctx">
+                Claude output or context
+              </label>
+              <textarea
+                id="claude-ctx"
+                className="onboard-textarea"
+                value={vm.opinion}
+                onChange={vm.setOpinion}
+                placeholder="Paste claude output or any additional context here"
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* Footer */}
+        <div className="onboard-footer">
+          <button className="onboard-btn-back" type="button" onClick={back}>
+            <img src={chevronLeft} width="16" height="16" alt="" aria-hidden="true" />
+            Back
+          </button>
+          <button className="onboard-btn-next" type="button" onClick={vm.toBrief}>
+            Next
+            <img src={chevronRight} width="16" height="16" alt="" aria-hidden="true" />
+          </button>
+        </div>
+      </div>
     </div>
   );
 }

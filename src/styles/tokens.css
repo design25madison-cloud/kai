@@ -7,10 +7,20 @@
   --color-grey-2: #B0B0B0;
   --color-tint: #FFF0E8; /* Light orange, for status pills only */
 
+  /* Design System v2 — semantic color tokens */
+  --color-text-primary: #252324;
+  --color-text-secondary: #4b4541;
+  --color-text-tertiary: #645c55;
+  --color-placeholder: #827970;
+  --color-brand-dark: #911315;
+  --color-border-primary: #cec4b6;
+  --color-border-secondary: #e3d8c9;
+  --color-bg-surface: #fdfdfd;
+
   /* Roles */
   --color-brand: var(--color-coral);
   --color-action: var(--color-coral);
-  --color-action-hover: var(--color-ink);
+  --color-action-hover: var(--color-brand-dark);
   --color-danger: var(--color-coral);
   --color-black: var(--color-ink);
   --color-ink-2: var(--color-ink);
@@ -73,6 +83,29 @@
   --radius-14: var(--radius-min);
   --radius-full: 50%;
   --radius-pill: 120px;
+
+  /* Design System v2 — semantic radius (actual px, not overridden by --radius-min) */
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 12px;
+  --radius-2xl: 16px;
+  --radius-3xl: 20px;
+
+  /* Design System v2 — spacing scale */
+  --spacing-xxs: 2px;
+  --spacing-xs: 4px;
+  --spacing-sm: 6px;
+  --spacing-md: 8px;
+  --spacing-lg: 12px;
+  --spacing-xl: 16px;
+  --spacing-2xl: 20px;
+  --spacing-3xl: 24px;
+  --spacing-4xl: 32px;
+  --spacing-5xl: 40px;
+  --spacing-6xl: 48px;
+  --spacing-7xl: 64px;
+  --spacing-8xl: 72px;
 }
 @media (max-width: 760px) {
   :root {
