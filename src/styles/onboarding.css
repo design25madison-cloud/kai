@@ -951,7 +951,9 @@ select.r-pill {
 /* Auto-grow textareas to fit content (height set by JS) */
 .onboard-content textarea {
   min-height: 80px;
-  overflow-y: hidden;
+  /* Grows with the text up to about 12 lines, then scrolls, so a long paste doesn't stretch the page. */
+  max-height: 320px;
+  overflow-y: auto;
   resize: none;
 }
 .onboard-content .opinion:has(textarea:not(:placeholder-shown)) {
