@@ -1293,6 +1293,81 @@ select:not([multiple]):has(option[value=""]:checked) {
   box-shadow: 0 0 0 2px var(--color-bg), 0 0 0 4px #bb2220;
 }
 
+/* Voice step, following the "Voice" Figma frame */
+.look-sliders--roomy {
+  gap: 24px;
+}
+/* Pill chips: tone words (toggle), the + button beside an entry field, and removable words */
+.chip-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--spacing-md) var(--spacing-lg);
+  border: 1px solid var(--color-border-primary);
+  border-radius: var(--radius-pill);
+  background: var(--color-bg);
+  font-size: var(--text-12);
+  line-height: 18px;
+  color: var(--color-ink);
+}
+button.chip {
+  cursor: pointer;
+}
+button.chip:hover {
+  background: var(--color-border-secondary);
+}
+/* Selected tone. The Figma frame only shows unselected chips, so this uses the brand fill. */
+.chip[aria-pressed="true"],
+.chip[aria-pressed="true"]:hover {
+  border-color: var(--color-brand);
+  background: var(--color-brand);
+  color: var(--color-bg);
+}
+.chip:focus-visible,
+.chip__remove:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--color-bg), 0 0 0 4px #bb2220;
+}
+.chip--icon {
+  flex-shrink: 0;
+}
+.chip--removable {
+  gap: 10px;
+}
+.chip__remove {
+  display: flex;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: none;
+  cursor: pointer;
+}
+.chip-add {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 348px;
+  max-width: 100%;
+}
+.chip-add .gen-input {
+  flex: 1;
+  min-width: 0;
+}
+.gen-hint {
+  margin: 0;
+  font-size: var(--text-12);
+  line-height: 18px;
+  color: var(--color-text-tertiary);
+}
+
 /* Branding step, following the "Branding" Figma frame */
 
 /* Look and feel: 5-stop sliders, red fill up to the handle */
@@ -1492,6 +1567,42 @@ select:not([multiple]):has(option[value=""]:checked) {
 .look-help__clip > img {
   position: absolute;
   max-width: none;
+}
+
+/* Voice tone examples (Figma "* Tone" frames): 806-wide slate panel, 61 above and below.
+   Figma's columns are 246 + 107 gap; Geist renders a little wider in browsers, so the columns
+   take 18px of the gap (same 599px outer span) to keep Figma's line breaks. Rows grow for longer lines. */
+.look-help__examples {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 264px));
+  justify-content: center;
+  column-gap: 71px;
+  row-gap: 31px;
+  margin: 0;
+  padding: 61px var(--spacing-3xl);
+  list-style: none;
+  border-radius: 24px;
+  background: #f2f3f5;
+  color: #000;
+}
+.look-help__example {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+  min-height: 88px; /* number + two lines, so one-line examples keep the Figma row rhythm */
+}
+.look-help__example-num {
+  font-size: 14px;
+  line-height: 20px;
+}
+.look-help__example-line {
+  font-size: 20px;
+  font-weight: 500;
+  line-height: 30px;
+  quotes: "\201C" "\201D";
+}
+@media (max-width: 640px) {
+  .look-help__examples { grid-template-columns: minmax(0, 1fr); padding: var(--spacing-3xl); }
 }
 
 /* Color swatch tiles */

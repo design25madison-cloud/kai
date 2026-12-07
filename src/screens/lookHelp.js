@@ -99,3 +99,26 @@ export const LOOK_HELP = {
     ]),
   },
 };
+
+// Voice step "?" modals (Figma "* Tone" frames): four example lines instead of images.
+// Keyed "voice:<word>" because Warm also appears on the Branding step with a different meaning.
+const VOICE_HELP = {
+  Warm: ["Warm Tone", "Friendly, personal and conversational, so the brand sounds like a person who’s glad you’re here.",
+    ["Hey there, welcome in!", "We saved you a seat.", "Questions? We’re always happy to chat.", "Your order’s on its way. You’re going to love it!"]],
+  Professional: ["Professional Tone", "Clear, polished and confident, so the brand sounds credible, capable and focused on results.",
+    ["Welcome to your dashboard.", "Your account has been created successfully.", "Contact our team for further assistance.", "Your order has shipped and will arrive within 3–5 days."]],
+  Calm: ["Calm Tone", "Steady, gentle and reassuring, so the brand feels like a deep breath.",
+    ["Take your time. We’ll be here.", "Everything’s taken care of.", "Settle in and explore at your own pace.", "Your order is on its way."]],
+  Energetic: ["Energetic Tone", "Upbeat, bold and fast-moving, so the brand feels exciting and full of momentum.",
+    ["Let’s go! Your adventure starts now.", "Big news: it’s finally here!", "Don’t wait, jump right in!", "Your order’s on the move!"]],
+  Playful: ["Playful Tone", "Witty, lighthearted and a little cheeky, so the brand feels fun to be around.",
+    ["Well, hello there.", "Oops! That page wandered off.", "Snack break? We won’t tell.", "Your order’s packed and doing a happy dance."]],
+  Serious: ["Serious Tone", "Direct, measured and grounded, so the brand feels trustworthy and weighty.",
+    ["Your security is our priority.", "This page could not be found.", "Review the details below before continuing.", "Your order has been confirmed."]],
+  Comprehensive: ["Comprehensive Tone", "Detailed, thorough and informative, so the brand feels expert and leaves nothing out.",
+    ["Here’s everything you need to know before you get started, from setup to billing.", "This plan includes 24/7 support, unlimited storage and advanced analytics.",
+     "Shipping takes 3–5 business days, and you’ll get tracking updates by email.", "Read our full guide for step-by-step instructions and tips."]],
+  Simple: ["Simple Tone", "Short, clear and easy to scan, so the brand feels effortless.",
+    ["Get started in one click.", "Everything you need. Nothing you don’t.", "Ships in 3–5 days.", "Sign up. Start creating."]],
+};
+for (const [word, [title, body, examples]] of Object.entries(VOICE_HELP)) LOOK_HELP[`voice:${word}`] = { title, body, examples };

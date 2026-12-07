@@ -1,9 +1,8 @@
 import { useState } from "react";
 import Label from "./FieldLabel.jsx";
 import { useDismiss } from "./ProjectChrome.jsx";
-import helpCircle from "../assets/help-circle.svg";
 import plusIcon from "../assets/plus.svg";
-import LookHelpModal from "./LookHelpModal.jsx";
+import LookHelpModal, { HelpButton as Help } from "./LookHelpModal.jsx";
 
 const X = ({ size = 12 }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
@@ -111,15 +110,6 @@ export default function StepBranding({ vm }) {
         />
       </div>
     </div>
-  );
-}
-
-// Help icon beside a slider end; opens that word's example modal.
-function Help({ label, onOpen }) {
-  return (
-    <button className="help-tip__btn" type="button" aria-label={`What ${label} looks like`} aria-haspopup="dialog" onClick={() => onOpen(label)}>
-      <img src={helpCircle} width="16" height="16" alt="" />
-    </button>
   );
 }
 

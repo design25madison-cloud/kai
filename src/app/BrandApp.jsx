@@ -27,7 +27,7 @@ export default class BrandApp extends Component {
     super(props);
     this.state = {
       screen: 'splash', step: 1, dirs: null,
-      f: this.blankF(), tone: [], looks: {}, lookSl: {}, sl: { warmth: 50, energy: 50, serious: 50 },
+      f: this.blankF(), tone: [], looks: {}, lookSl: {}, sl: { warmth: 50, energy: 50, serious: 50, detail: 50 },
       avoidC: [], keepC: [], avoidT: [], banned: [], brandsA: [], brandsD: [], deliv: [], domains: [], votes: [], taglines: [], buyerCares: [], comps: [], alts: [], users: [],
       refs: [], refTags: {}, legalOpen: false, endOn: false, sigOpen: false,
       pk: { open: false, mode: 'avoid', h: 280, s: 70, l: 30, text: null },
@@ -52,7 +52,7 @@ export default class BrandApp extends Component {
     this.storeDirs();
   }
   blankF() {
-    const keys = ['name', 'legal', 'desc', 'domainIn', 'voteIn', 'meaning', 'imagery', 'toneIn', 'lookNote', 'colorDir', 'avoidOther', 'bannedIn', 'brandAIn', 'buyerRole', 'mot', 'success', 'opRole', 'opTeam', 'opCares', 'endWho', 'endCares',
+    const keys = ['name', 'legal', 'desc', 'domainIn', 'voteIn', 'meaning', 'imagery', 'toneIn', 'brandFeel', 'lookNote', 'colorDir', 'avoidOther', 'bannedIn', 'brandAIn', 'buyerRole', 'mot', 'success', 'opRole', 'opTeam', 'opCares', 'endWho', 'endCares',
       'problem', 'short', 'altIn', 'diff', 'diffWhy', 'outcomes', 'switchTo', 'value', 'emo', 'wedge', 'wedgeWhy', 'feel', 'diffFeel', 'wfStart', 'wfAha', 'wfSuccess', 'sigReact', 'sigEasier', 'site', 'industry', 'industryOther'];
     const o = { who: 'operator' }; keys.forEach(k => { o[k] = ''; }); return o;
   }
@@ -64,8 +64,8 @@ export default class BrandApp extends Component {
       outcomes: '[Outcomes users want]', switchTo: '[What would make them switch]', value: '[Primary value]', emo: '[Secondary or emotional value]'
     });
     return {
-      f, tone: ['Sturdy', 'Industrial', 'Precise'], looks: { 0: 'a', 1: 'b', 2: 'b', 3: 'b' }, sl: { warmth: 35, energy: 45, serious: 70 },
-      avoidC: ['#5A136A'], avoidT: ['Gradients', 'Neon'],
+      f, tone: ['Sturdy', 'Industrial', 'Precise'], looks: { 0: 'a', 1: 'b', 2: 'b', 3: 'b' }, sl: { warmth: 35, energy: 45, serious: 70, detail: 50 },
+      avoidC: ['#5A136A'], avoidT: ['Gradients', 'Neon'], banned: ['[Word to avoid]'],
       brandsA: [{ name: '[Brand you admire]', why: '[Why]' }],
       deliv: [{ type: 'Logo' }, { type: 'Website' }], domains: ['ferra.example'], votes: ['Ferra', '[Alternate name]'],
       taglines: ['[Working tagline]'], buyerCares: ['ROI', 'Reliability'], comps: [{ name: '[Competitor]', url: '' }], alts: ['[Current workaround]'],
@@ -630,7 +630,11 @@ export default class BrandApp extends Component {
     const rowSet = (key, empty, i, field) => (e) => { const a = rowsOf(key, empty).map(x => Object.assign({}, x)); a[i][field] = e.target.value; set({ [key]: a }); };
     const brandRows = (key) => rowsOf(key, { name: '', why: '' }).map((b, i, all) => ({ name: b.name || '', why: b.why || '', setName: rowSet(key, { name: '', why: '' }, i, 'name'), setWhy: rowSet(key, { name: '', why: '' }, i, 'why'), canRemove: all.length > 1, remove: listRm(key, i) }));
     const compRows = () => rowsOf('comps', { name: '', url: '' }).map((c, i, all) => ({ name: c.name || c.url || '', why: c.why || '', setName: rowSet('comps', { name: '', url: '' }, i, 'name'), setWhy: rowSet('comps', { name: '', url: '' }, i, 'why'), canRemove: all.length > 1, remove: listRm('comps', i) }));
-    const sliders = [['warmth', 'Warm', 'Professional'], ['energy', 'Calm', 'Energetic'], ['serious', 'Playful', 'Serious']].map(([key, l, r]) => ({ key, l, r, val: s.sl[key], aria: l + ' to ' + r }));
+    // Voice tone sliders: five snap points stored as 0/25/50/75/100, so generate.js's <40 / >60 reads still hold.
+    // "detail" (Comprehensive to Simple) is new and nothing downstream reads it yet.
+    const voiceSliders = [['warmth', 'Warm', 'Professional', true], ['energy', 'Calm', 'Energetic', true], ['serious', 'Playful', 'Serious', true], ['detail', 'Comprehensive', 'Simple', true]]
+      .map(([key, left, right, help]) => ({ key, left, right, help, id: 'f-sl-' + key, val: Math.round((s.sl[key] === undefined ? 50 : s.sl[key]) / 25),
+        set: (e) => set({ sl: Object.assign({}, s.sl, { [key]: Number(e.target.value) * 25 }) }) }));
     const avoidColors = s.avoidC.map(hex => ({ hex, aria: 'Remove ' + hex + ' from the avoid list', remove: () => set({ avoidC: s.avoidC.filter(x => x !== hex) }) }));
     const keepColors = (s.keepC || []).map(hex => ({ hex, aria: 'Remove ' + hex + ' from the keep list', remove: () => set({ keepC: s.keepC.filter(x => x !== hex) }) }));
     const p = s.pk, pHex = hslToHex([p.h, p.s, p.l]), rad = p.h * Math.PI / 180;
@@ -663,6 +667,7 @@ export default class BrandApp extends Component {
     const comps = s.comps.map((c, i) => ({ name: c.name, url: c.url, color: c.color || '', setName: listUpd('comps', i, 'name'), setUrl: listUpd('comps', i, 'url'), setColor: (e) => listUpd('comps', i, 'color')({ target: { value: e.target.value.toUpperCase() } }), remove: listRm('comps', i) }));
     const bannedChips = s.banned.map((w, i) => ({ label: w, aria: 'Remove ' + w, remove: listRm('banned', i) }));
     const addBanned = fromField('bannedIn', 'banned');
+    const addTone = fromField('toneIn', 'tone');
     const SUGG = ['Patagonia', 'Caterpillar', 'Teenage Engineering', 'Braun', 'Leica', 'Carhartt', 'Muji', 'Stripe'];
     const brandGroup = (key, field, title, inputId) => {
       const q = (s.f[field] || '').trim().toLowerCase();
@@ -687,7 +692,7 @@ export default class BrandApp extends Component {
       ['Incubation name', f.name, 1, 'f-name'], ['Legal name', f.legal, 1, 'f-legal'], ['Company description', f.desc, 1, 'f-desc'],
       ['Industry', f.industry === 'other' ? f.industryOther : f.industry, 1, 'f-industry'], ['Name meaning', f.meaning, 2, 'f-meaning'], ['Taglines or keywords', s.taglines.join(', '), 2, 'f-taglines'],
       ['Imagery', f.imagery, 2, 'f-imagery'], ['Look and feel', Object.keys(s.looks).sort().map(k => lookPairs[k][s.looks[k]]).join(', '), 2],
-      ['Main competitor', s.comps.map(c => c.name || c.url).join(', '), 2, 'f-comp-0'], ['Tone of the name', s.tone.join(', '), 4, 'f-toneIn']
+      ['Main competitor', s.comps.map(c => c.name || c.url).join(', '), 2, 'f-comp-0'], ['Tones', s.tone.join(', '), 4, 'f-toneIn'], ['Words to avoid', s.banned.join(', '), 4, 'f-banned']
     ].concat(userCore);
     const missing = core.filter(c => blank(c[1])).length;
     // Refinements Generate would discard; followOv() itself only sets an empty lock and voiceV.
@@ -808,15 +813,13 @@ export default class BrandApp extends Component {
       // On each brief step's wrapper: a text answer loses its outer spaces when focus leaves it.
       trimField: (e) => { const k = e.target.name, v = s.f[k]; if (typeof v === 'string' && v !== v.trim()) set({ f: Object.assign({}, s.f, { [k]: v.trim() }) }); },
       avoidVisuals, avoidKey: onEnter(addAvoid),
-      onSlider: (e) => { const k = e.target.name; set({ sl: Object.assign({}, s.sl, { [k]: Number(e.target.value) }) }); },
       deliv, addDeliv: () => set({ deliv: s.deliv.concat([{ type: 'Logo' }]) }),
       domains, addDomain, votes, addVote: fromField('voteIn', 'votes'),
       legalOpen: s.legalOpen, toggleLegal: () => set({ legalOpen: !s.legalOpen }), legalLabel: s.legalOpen ? 'Hide legal name' : 'Different legal name?',
-      addTone: fromField('toneIn', 'tone'), toneHint: s.tone.length > 5 ? 'Three to five words give the clearest direction. More tend to cancel out.' : '', taglines, addTagline: () => set({ taglines: s.taglines.concat(['']) }),
+      addTone, toneKey: onEnter(addTone), toneHint: s.tone.length > 5 ? 'Three to five words give the clearest direction. More tend to cancel out.' : '', taglines, addTagline: () => set({ taglines: s.taglines.concat(['']) }),
       brandGroups, comps, compHint: s.comps.length > 5 ? 'Five main competitors are enough. Each one with a color narrows the palette.' : '', industries: INDUSTRIES, addComp: () => set({ comps: s.comps.concat([{ name: '', url: '' }]) }),
-      sigOpen: s.sigOpen, toggleSig: () => set({ sigOpen: !s.sigOpen }), sigLabel: s.sigOpen ? 'Hide early signals' : 'Add early signals of success (optional)',
       domainShown: s.domains[0] || 'yourname.com',
-      toneChips, treatChips, lookPairs, lookSliders, sliders,
+      toneChips, treatChips, lookPairs, lookSliders, voiceSliders,
       taglinesText: s.taglines.join('\n'), setTaglines: (e) => set({ taglines: e.target.value.split('\n') }),
       brandsAdmired: brandRows('brandsA'), addBrandA: () => set({ brandsA: rowsOf('brandsA', { name: '', why: '' }).concat([{ name: '', why: '' }]) }),
       userRows, addUser: () => set({ users: userList.concat([Object.assign({}, blankUser)]) }),

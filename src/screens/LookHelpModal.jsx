@@ -1,10 +1,11 @@
 import { useEffect, useRef } from "react";
 import { LOOK_HELP, TILE_SIZES } from "./lookHelp.js";
 import xClose from "../assets/x-close.svg";
+import helpCircle from "../assets/help-circle.svg";
 
 const pct = (n, of) => `${(n / of) * 100}%`;
 
-// Example-image modal for one look-and-feel word (Warm, Serif, …).
+// Example modal for one look-and-feel word (images) or Voice tone (example lines).
 // Uses the native <dialog> in modal mode: the browser traps focus inside it,
 // closes it on Escape and returns focus to the "?" button afterwards.
 export default function LookHelpModal({ word, onClose }) {
@@ -35,6 +36,16 @@ export default function LookHelpModal({ word, onClose }) {
           <img src={xClose} width="20" height="20" alt="" />
         </button>
       </div>
+      {help.examples ? (
+        <ol className="look-help__examples">
+          {help.examples.map((line, i) => (
+            <li className="look-help__example" key={i}>
+              <span className="look-help__example-num" aria-hidden="true">[{i + 1}]</span>
+              <q className="look-help__example-line">{line}</q>
+            </li>
+          ))}
+        </ol>
+      ) : (
       <div className="look-help__mosaic" aria-hidden="true">
         {[0, 2, 4].map((start) => (
           <div className="look-help__col" key={start}>
@@ -42,6 +53,7 @@ export default function LookHelpModal({ word, onClose }) {
           </div>
         ))}
       </div>
+      )}
     </dialog>
   );
 }
@@ -61,5 +73,15 @@ function Tile({ tile, size }) {
         <img src={tile.src} alt="" style={{ ...place, objectFit: tile.fit }} />
       )}
     </div>
+  );
+}
+
+// "?" beside a slider end; opens that word's help modal. helpKey picks the LOOK_HELP entry when the
+// same word means something else on another step (Warm on Branding vs Warm on Voice).
+export function HelpButton({ label, helpKey, ariaLabel, onOpen }) {
+  return (
+    <button className="help-tip__btn" type="button" aria-label={ariaLabel || `What ${label} looks like`} aria-haspopup="dialog" onClick={() => onOpen(helpKey || label)}>
+      <img src={helpCircle} width="16" height="16" alt="" />
+    </button>
   );
 }
