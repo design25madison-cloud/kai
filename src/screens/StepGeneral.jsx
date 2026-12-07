@@ -44,19 +44,24 @@ export default function StepGeneral({ vm }) {
         <span className="t-13px">Requested deliverables</span>
         {vm.deliv.map((d, i_) => (
           <Fragment key={i_}>
-            <div className="flex gap-8px items-center">
-              <select className="flex-1 p-11px r-pill bd-1px-solid-grey-2 bg-bg" value={d.type} onChange={d.setType} aria-label="Deliverable">
-                <option value="Logo">Logo</option>
-                <option value="Website">Website</option>
-                <option value="Product UI">Product UI</option>
-                <option value="Pitch deck">Pitch deck</option>
-                <option value="Other">Other</option>
-              </select>
-              <button className="w-px-40px h-40px r-50pct bd-1px-solid-grey-1 bg-bg p-0 flex items-center justify-center" type="button" onClick={d.remove} aria-label="Remove deliverable">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-                  <path d="M6 6l12 12M18 6L6 18" />
-                </svg>
-              </button>
+            <div className="flex col gap-8px">
+              <div className="flex gap-8px items-center">
+                <select className="flex-1 p-11px r-pill bd-1px-solid-grey-2 bg-bg" value={d.type} onChange={d.setType} aria-label="Deliverable">
+                  <option value="Logo">Logo</option>
+                  <option value="Website">Website</option>
+                  <option value="Product UI">Product UI</option>
+                  <option value="Pitch deck">Pitch deck</option>
+                  <option value="Other">Other</option>
+                </select>
+                <button className="w-px-40px h-40px r-50pct bd-1px-solid-grey-1 bg-bg p-0 flex items-center justify-center" type="button" onClick={d.remove} aria-label="Remove deliverable">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                    <path d="M6 6l12 12M18 6L6 18" />
+                  </svg>
+                </button>
+              </div>
+              {d.type === "Other" && (
+                <input className="p-11px r-pill bd-1px-solid-grey-2 bg-bg" value={d.otherText} onChange={d.setOtherText} placeholder="Describe the deliverable" aria-label="Other deliverable" />
+              )}
             </div>
           </Fragment>
         ))}

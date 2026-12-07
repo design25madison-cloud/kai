@@ -11,6 +11,17 @@ import "./styles/results.css";
 import "./styles/onboarding.css";
 import "./styles/account.css";
 
+function resizeTextarea(el) {
+  el.style.height = "auto";
+  el.style.height = el.scrollHeight + "px";
+}
+
+document.addEventListener("input", (e) => {
+  if (e.target.matches(".onboard-content textarea, .onboard-textarea")) {
+    resizeTextarea(e.target);
+  }
+});
+
 const root = document.getElementById("root");
 // The hosted version asks the server who is signed in before the first render.
 Promise.resolve(accounts.init && accounts.init())

@@ -1,0 +1,34 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="148.323" height="134.464" viewBox="0 0 148.323 134.464" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Group" filter="url(#filter0_g_0_149)">
+<path id="Vector" d="M102.152 59.7398L97.6607 17.5857L80.6407 1.84419L1.84419 7.89863L13.1909 132.62L109.007 124.144L103.728 71.8487" stroke-width="1.66179" stroke-linecap="round" stroke-linejoin="round" stroke="#252324"/>
+<path id="Vector_2" d="M80.6411 1.84426L82.5322 16.3749L97.6611 17.5858" stroke-width="1.44504" stroke-linecap="round" stroke-linejoin="round" stroke="#252324"/>
+<g id="Group_2">
+<path id="Vector_3" d="M16.9731 33.3274C39.6665 31.511 64.8814 30.3002 86.314 29.0893" stroke-width="1.01329" stroke-linecap="round" stroke-linejoin="round" stroke="#252324"/>
+<path id="Vector_4" d="M18.2337 47.858C40.9271 46.0417 66.1419 44.8308 88.8353 43.6199" stroke-width="1.01329" stroke-linecap="round" stroke-linejoin="round" stroke="#252324"/>
+<path id="Vector_5" d="M19.4934 62.3889C42.1868 60.5726 67.4016 59.3617 90.095 58.1508" stroke-width="1.01329" stroke-linecap="round" stroke-linejoin="round" stroke="#252324"/>
+</g>
+<path id="Vector_6" d="M25.7964 95.0828C33.3609 84.1848 39.6646 105.981 47.2291 92.661C54.7935 79.3412 58.5758 84.1848 62.358 95.0828C64.8795 101.137 69.9225 90.2392 76.2262 90.2392" stroke-width="1.73405" stroke-linecap="round" stroke-linejoin="round" stroke="#252324"/>
+<path id="Vector_7" d="M89.7813 84.669L137.059 40.4715L130.125 33.4484L82.8472 77.6458" stroke-width="1.66179" stroke-linecap="round" stroke-linejoin="round" stroke="#252324"/>
+<path id="Vector_8" d="M86.3141 81.1575L133.592 36.9601" stroke-width="0.722519" stroke-linecap="round" stroke-linejoin="round" stroke="#252324"/>
+<path id="Vector_9" d="M76.2281 90.2389L89.7811 84.6688L82.847 77.6457L76.2281 90.2389Z" stroke-width="1.51729" stroke-linecap="round" stroke-linejoin="round" stroke="#252324"/>
+<path id="Vector_10" d="M76.2281 90.239L80.6407 88.4227L78.4344 86.3036L76.2281 90.239Z" fill="#111111" stroke-width="1.15603" stroke-linecap="round" stroke-linejoin="round" stroke="#252324"/>
+<path id="Vector_11" d="M137.059 40.4719L141.156 36.9603L134.222 29.9372L130.125 33.4487" stroke-width="1.44504" stroke-linecap="round" stroke-linejoin="round" stroke="#252324"/>
+<path id="Vector_12" d="M134.853 38.1711L138.635 34.5384M132.961 36.052L136.744 32.4193" stroke-width="0.722519" stroke-linecap="round" stroke-linejoin="round" stroke="#252324"/>
+<path id="Vector_13" d="M141.156 36.9601L146.514 31.9955C145.044 28.2417 142.732 25.9007 139.58 24.9723L134.222 29.937" stroke-width="1.58954" stroke-linecap="round" stroke-linejoin="round" stroke="#252324"/>
+<g id="Group_3">
+<path id="Vector_14" d="M139.265 30.9056L143.048 33.3273" stroke-width="0.722519" stroke-linecap="round" stroke-linejoin="round" stroke="#252324"/>
+<path id="Vector_15" d="M138.004 27.8783L143.047 30.3001" stroke-width="0.722519" stroke-linecap="round" stroke-linejoin="round" stroke="#252324"/>
+</g>
+</g>
+<defs>
+<filter id="filter0_g_0_149" x="0" y="0" width="148.323" height="134.464" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
+<feTurbulence type="fractalNoise" baseFrequency="0.039475411176681519 0.039475411176681519" numOctaves="3" seed="3426" />
+<feDisplacementMap in="shape" scale="2.0265779495239258" xChannelSelector="R" yChannelSelector="G" result="displacedImage" width="100%" height="100%" />
+<feMerge result="effect1_texture_0_149">
+<feMergeNode in="displacedImage"/>
+</feMerge>
+</filter>
+</defs>
+</svg>
