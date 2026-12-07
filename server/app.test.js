@@ -64,7 +64,7 @@ async function upload(user, projectId, name, bytes) {
 }
 
 test("a project saves, reloads, and keeps a name typed in the project list", async () => {
-  const created = (await call(ana, "POST", "/projects", { data: { screen: "welcome" } })).body;
+  const created = (await call(ana, "POST", "/projects", { data: { screen: "start" } })).body;
   assert.equal(created.name, "Untitled brand");
 
   await call(ana, "PUT", `/projects/${created.id}`, { data: { screen: "brief" }, summary: { name: "Ferra", where: "Brief step 2" }, updatedAt: created.updatedAt });
@@ -137,7 +137,7 @@ test("a save of only where the person was keeps the edited time and the version"
 });
 
 test("a new brand left untouched for a week goes when the list loads; anything a person made stays", async () => {
-  const make = async () => (await call(cy, "POST", "/projects", { data: { screen: "welcome" } })).body;
+  const make = async () => (await call(cy, "POST", "/projects", { data: { screen: "start" } })).body;
   const [left, moved, answered, directions, renamed, uploaded, copied, recent] = await Promise.all(Array.from({ length: 8 }, make));
   // Back-date the edited ones first, so their edits land a minute after they were made.
   await pool.query("update projects set created_at = now() - interval '1 minute', updated_at = now() - interval '1 minute' where owner = $1", [cy]);

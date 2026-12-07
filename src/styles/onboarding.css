@@ -315,6 +315,14 @@ button.onboard-logo {
   text-decoration: underline;
   text-underline-offset: 2px;
 }
+button.onboard-copy-prompt {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
 
 .onboard-fields {
   display: flex;
@@ -335,6 +343,14 @@ button.onboard-logo {
   background: var(--color-bg);
   width: 100%;
   text-align: center;
+}
+label.onboard-dropzone {
+  position: relative;
+  cursor: pointer;
+}
+label.onboard-dropzone[aria-disabled="true"] {
+  opacity: 0.5;
+  cursor: default;
 }
 
 .onboard-dropzone:hover {
@@ -479,6 +495,10 @@ button.onboard-logo {
 .onboard-btn-next:hover {
   background: var(--color-action-hover);
 }
+.onboard-btn-next:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
 
 /* KAI logo and the first two screens. */
 
@@ -530,114 +550,6 @@ button.onboard-logo {
   border: 0;
   background: var(--color-bg);
   cursor: default;
-}
-
-/* ── Welcome / "How would you like to start?" — main panel ── */
-/* Sidebar uses .onboard-* classes defined above. */
-
-/* Main panel */
-.welcome-main {
-  background: var(--color-bg-surface);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 48px;
-}
-
-.welcome-main__inner {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 48px;
-  width: 100%;
-  max-width: 580px;
-}
-
-.welcome-heading {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: 30px;
-  font-weight: 600;
-  line-height: 38px;
-  letter-spacing: -0.3px;
-  color: var(--color-ink);
-  text-align: center;
-}
-
-/* Two option cards */
-.welcome-cards {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 16px;
-  width: 100%;
-}
-
-.welcome-card {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 16px;
-  padding: 28px 20px 32px;
-  border: 1.5px solid var(--color-grey-1);
-  border-radius: var(--radius-3xl);
-  background: var(--color-bg);
-  text-align: center;
-  cursor: pointer;
-  transition: border-color 160ms;
-}
-
-.welcome-card:hover {
-  border-color: var(--color-grey-2);
-}
-
-.welcome-card--selected {
-  border-color: var(--color-coral);
-}
-
-.welcome-card__dot {
-  position: absolute;
-  top: 16px;
-  left: 16px;
-}
-
-.welcome-card__art {
-  display: block;
-}
-
-.welcome-card__title {
-  font-size: var(--text-15);
-  font-weight: 600;
-  color: var(--color-ink);
-}
-
-.welcome-card__sub {
-  font-size: var(--text-13);
-  color: var(--color-placeholder);
-  line-height: 18px;
-}
-
-/* Continue button */
-.welcome-continue {
-  width: 438px;
-  max-width: 100%;
-  padding: 10px 24px;
-  border: 2px solid rgba(255,255,255,0.12);
-  border-radius: var(--radius-md);
-  background: var(--color-coral);
-  color: var(--color-bg);
-  font-size: var(--text-14);
-  font-weight: 600;
-  line-height: 20px;
-  cursor: pointer;
-  transition: background 160ms;
-  box-shadow: 0 1px 2px 0 rgba(0,0,0,0.05),
-              inset 0 0 0 1px rgba(0,0,0,0.18),
-              inset 0 -2px 0 0 rgba(0,0,0,0.05);
-}
-
-.welcome-continue:hover {
-  background: var(--color-brand-dark);
 }
 
 .bg-action {
@@ -765,10 +677,18 @@ select.r-pill {
   margin: 0;
   font-size: var(--text-13);
 }
-.upload__or {
-  margin: -12px 0;
-  text-align: center;
-  font-size: var(--text-15);
+.upload__part {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.upload__part h2 {
+  margin: 0;
+  font-size: var(--text-18);
+  font-weight: 600;
+}
+.upload__part p {
+  margin: 0;
 }
 .paste-box {
   display: block;

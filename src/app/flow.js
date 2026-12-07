@@ -68,12 +68,8 @@ function describeOpen(open) {
 
 // Where you are in onboarding. The last crumb is the current screen, so it has no link.
 function onboardingCrumbs(app) {
-  const { screen, path } = app.state;
-  const go = (target) => () => app.setState({ screen: target });
-  const crumbs = [{ label: "Get started", go: go("welcome") }];
-  if (screen === "start") return crumbs.concat([{ label: "Upload" }]);
-  if (path !== "scratch") crumbs.push({ label: "Upload", go: go("start") });
-  return crumbs.concat([{ label: "Brief" }]);
+  if (app.state.screen === "start") return [{ label: "Get started" }];
+  return [{ label: "Get started", go: () => app.setState({ screen: "start" }) }, { label: "Brief" }];
 }
 
 const EXPORT_SECTIONS = [
@@ -170,9 +166,6 @@ export function flowVals(app) {
   };
   const base = {
     isSplash: s.screen === "splash",
-    isWelcome: s.screen === "welcome",
-    chooseMaterials: () => set({ path: "brief", screen: "start" }),
-    chooseScratch: () => set({ path: "scratch", screen: "brief", step: 1 }),
     crumbs: onboardingCrumbs(app),
     isMeet,
     isHandoff,

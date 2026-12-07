@@ -9,7 +9,6 @@ import ProjectsScreen from "./ProjectsScreen.jsx";
 import SplashScreen from "./SplashScreen.jsx";
 import StartScreen from "./StartScreen.jsx";
 import Toast from "./Toast.jsx";
-import WelcomeScreen from "./WelcomeScreen.jsx";
 
 export default function Root({ vm }) {
   return (
@@ -18,7 +17,6 @@ export default function Root({ vm }) {
         {vm.isSplash && <SplashScreen vm={vm} />}
         {vm.isAuth && <AuthScreen vm={vm} />}
         {vm.isProjects && <ProjectsScreen vm={vm} />}
-        {vm.isWelcome && <WelcomeScreen vm={vm} />}
         {vm.isStart && <StartScreen vm={vm} />}
         {vm.isBrief && <BriefScreen vm={vm} />}
         {vm.isGen && <GeneratingScreen vm={vm} />}
