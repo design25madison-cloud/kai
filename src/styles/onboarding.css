@@ -348,8 +348,7 @@ label.onboard-dropzone {
   position: relative;
   cursor: pointer;
 }
-label.onboard-dropzone[aria-disabled="true"] {
-  opacity: 0.5;
+label.onboard-dropzone:has(input:disabled) {
   cursor: default;
 }
 

@@ -1,4 +1,3 @@
-import { useState } from "react";
 import OnboardSidebar from "./OnboardSidebar.jsx";
 import uploadCloud from "../assets/upload-cloud.svg";
 import chevronLeft from "../assets/chevron-left.svg";
@@ -7,8 +6,7 @@ import chevronRight from "../assets/chevron-right.svg";
 // Layout follows the "Onboarding · Start" frame in the V1 Happy Path Figma page.
 export default function StartScreen({ vm }) {
   const m = vm.mat;
-  // Skipping is a box to tick, so Next with nothing added isn't the default.
-  const [skip, setSkip] = useState(false);
+  const goNext = () => (m.canRun ? m.fill() : vm.toBrief());
 
   return (
     <div className="onboard-layout">
@@ -27,7 +25,7 @@ export default function StartScreen({ vm }) {
           </div>
 
           <div className="onboard-fields">
-            <label className="onboard-dropzone" onDrop={m.onDrop} onDragOver={m.onDragOver} aria-disabled={m.working || !m.canFill}>
+            <label className="onboard-dropzone" onDrop={m.onDrop} onDragOver={m.onDragOver} aria-disabled={m.working || undefined}>
               <input className="dropzone__input" type="file" multiple accept={m.accept} onChange={m.onPick} disabled={m.working || !m.canFill} aria-describedby="upload-types" />
               <div className="onboard-dropzone__icon" aria-hidden="true">
                 <img src={uploadCloud} width="20" height="20" alt="" />
@@ -37,7 +35,7 @@ export default function StartScreen({ vm }) {
                   <span className="onboard-dropzone__cta">Click to upload</span>
                   <span className="onboard-dropzone__drag">or drag and drop</span>
                 </div>
-                <span className="onboard-dropzone__hint" id="upload-types">PDF, PNG, JPG, PowerPoint or Word. Up to 10 files, 25 MB each.</span>
+                <span className="onboard-dropzone__hint" id="upload-types">SVG, PNG, JPG, md, or GIF (max. 800x400px)</span>
               </div>
             </label>
 
@@ -67,19 +65,12 @@ export default function StartScreen({ vm }) {
                 className="onboard-textarea"
                 value={m.text}
                 onChange={m.setText}
-                placeholder="Paste what Claude found, or your own notes"
+                placeholder="Paste claude output or any additional context here"
               />
             </div>
 
-            {!m.canFill && (
-              <p className="upload__note w-px-100pct" role="note">Filling the brief from materials works on the hosted version of KAI. Here you can continue and fill it in yourself.</p>
-            )}
-            <p className="upload__status w-px-100pct" role="status" aria-live="polite">{m.status}</p>
+            {m.status && <p className="upload__status w-px-100pct" role="status" aria-live="polite">{m.status}</p>}
             {m.error && <p className="upload__error w-px-100pct" role="alert">{m.error}</p>}
-            <label className="flex items-center gap-8px t-15px w-px-100pct">
-              <input type="checkbox" checked={skip} onChange={(e) => setSkip(e.target.checked)} />
-              I have nothing to add. I'll fill out the form myself.
-            </label>
           </div>
         </div>
 
@@ -88,7 +79,7 @@ export default function StartScreen({ vm }) {
             <img src={chevronLeft} width="16" height="16" alt="" aria-hidden="true" />
             Back
           </button>
-          <button className="onboard-btn-next" type="button" onClick={skip ? vm.toBrief : m.fill} disabled={m.working || !(skip || m.canRun)}>
+          <button className="onboard-btn-next" type="button" onClick={goNext} disabled={m.working}>
             Next
             <img src={chevronRight} width="16" height="16" alt="" aria-hidden="true" />
           </button>
