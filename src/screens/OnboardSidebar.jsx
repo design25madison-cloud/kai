@@ -7,8 +7,8 @@ const STEPS = [
   { label: "Onboarding", sub: "Fill in any existing context we might need" },
   { label: "General", sub: "Name, stage and what the company does" },
   { label: "Branding", sub: "Visual direction and references" },
-  { label: "Customer", sub: "Who you're building for" },
-  { label: "Tone", sub: "How the brand should sound and feel" },
+  { label: "Audience", sub: "Who you're building for" },
+  { label: "Voice", sub: "How the brand should sound and feel" },
   { label: "Review", sub: "Final review" },
 ];
 

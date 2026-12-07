@@ -316,7 +316,6 @@ button.onboard-logo {
 }
 
 .onboard-copy-prompt {
-  font-weight: 600;
   text-decoration: underline;
   text-underline-offset: 2px;
 }
@@ -325,8 +324,11 @@ button.onboard-copy-prompt {
   border: 0;
   background: none;
   font: inherit;
-  font-weight: 600;
+  color: inherit;
   cursor: pointer;
+}
+button.onboard-copy-prompt:hover {
+  color: var(--color-text-primary);
 }
 
 .onboard-fields {
@@ -427,15 +429,20 @@ label.onboard-dropzone:has(input:disabled) {
   display: block;
   width: 100%;
   min-height: 110px;
-  padding: 12px 14px;
+  padding: var(--spacing-lg);
   border: 1px solid var(--color-border-primary);
   border-radius: var(--radius-md);
   background: var(--color-bg);
   box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
-  font-size: var(--text-16);
-  line-height: 24px;
+  font-size: var(--text-14);
+  line-height: 20px;
   overflow-y: hidden;
   resize: none;
+}
+
+/* The shared brief rule below sets textareas to 80px; this one matches the 110px Figma field. */
+.onboard-content .onboard-textarea {
+  min-height: 110px;
 }
 
 .onboard-textarea::placeholder {
@@ -451,26 +458,23 @@ label.onboard-dropzone:has(input:disabled) {
   align-items: center;
   justify-content: space-between;
   padding: 24px 40px;
-  background: var(--color-bg-surface);
-  border-top: 1px solid var(--color-border-secondary);
+  background: #fff;
 }
 
+/* Footer buttons are pills (35px radius in Figma), flat with no skeuomorphic shadow. */
 .onboard-btn-back {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 4px;
-  padding: 10px 18px;
+  padding: 12px 18px;
   border: 1px solid var(--color-border-primary);
-  border-radius: var(--radius-md);
-  background: var(--color-bg);
+  border-radius: 35px;
+  background: #fff;
   font-size: var(--text-14);
   font-weight: 600;
   color: var(--color-text-secondary);
   line-height: 20px;
-  box-shadow: 0 1px 2px 0 rgba(0,0,0,0.05),
-              inset 0 0 0 1px rgba(0,0,0,0.18),
-              inset 0 -2px 0 0 rgba(0,0,0,0.05);
 }
 
 .onboard-btn-back:hover {
@@ -483,17 +487,14 @@ label.onboard-dropzone:has(input:disabled) {
   align-items: center;
   justify-content: space-between;
   gap: 4px;
-  padding: 10px 48px;
-  border: 2px solid rgba(255,255,255,0.12);
-  border-radius: var(--radius-md);
+  padding: 12px 48px;
+  border: 0;
+  border-radius: 35px;
   background: var(--color-action);
   font-size: var(--text-14);
   font-weight: 600;
   color: var(--color-bg);
   line-height: 20px;
-  box-shadow: 0 1px 2px 0 rgba(0,0,0,0.05),
-              inset 0 0 0 1px rgba(0,0,0,0.18),
-              inset 0 -2px 0 0 rgba(0,0,0,0.05);
 }
 
 .onboard-btn-next:hover {

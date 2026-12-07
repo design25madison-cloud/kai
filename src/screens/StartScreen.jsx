@@ -19,10 +19,7 @@ export default function StartScreen({ vm }) {
           <div className="onboard-content__head">
             <h1 className="onboard-content__title">Input project context</h1>
             <p className="onboard-content__intro">
-              Add anything you already have: decks, notes, logos. We read it and fill in what we can.{" "}
-              <strong>Have a Claude chat with context? </strong>
-              <button className="onboard-copy-prompt" type="button" onClick={m.copyPrompt}>Copy a prompt</button>
-              <strong> for Claude and paste output below</strong>
+              Add anything you already have: decks, notes, logos. We read it and fill in what we can.
             </p>
           </div>
 
@@ -60,7 +57,9 @@ export default function StartScreen({ vm }) {
 
             <div className="onboard-textarea-wrap">
               <label className="onboard-textarea-label" htmlFor="claude-ctx">
-                Claude output or context
+                Have a Claude chat with context?{" "}
+                <button className="onboard-copy-prompt" type="button" onClick={m.copyPrompt}>Copy a prompt</button>
+                {" "}for Claude and paste output below
               </label>
               <textarea
                 id="claude-ctx"
@@ -76,9 +75,6 @@ export default function StartScreen({ vm }) {
               I have nothing to add. I'll fill out the form myself.
             </label>
 
-            {!m.canFill && (
-              <p className="upload__note w-px-100pct" role="note">Filling the brief from materials works on the hosted version of KAI. Here you can tick the box and fill it in yourself.</p>
-            )}
             {m.status && <p className="upload__status w-px-100pct" role="status" aria-live="polite">{m.status}</p>}
             {m.error && <p className="upload__error w-px-100pct" role="alert">{m.error}</p>}
           </div>
