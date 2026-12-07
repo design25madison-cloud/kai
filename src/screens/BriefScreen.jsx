@@ -1,4 +1,4 @@
-import { Fragment, useEffect } from "react";
+import { Fragment, useEffect, useState } from "react";
 import Breadcrumbs from "./Breadcrumbs.jsx";
 import { SaveStatus } from "./ProjectChrome.jsx";
 import OnboardSidebar from "./OnboardSidebar.jsx";
@@ -12,6 +12,8 @@ import chevronRight from "../assets/chevron-right.svg";
 
 export default function BriefScreen({ vm }) {
   const back = vm.stepNow > 1 ? vm.steps[vm.stepNow - 2].pick : undefined;
+  const [confirmStartOver, setConfirmStartOver] = useState(false);
+  const [confirmGen, setConfirmGen] = useState(false);
 
   useEffect(() => {
     const raf = requestAnimationFrame(() => {
@@ -33,7 +35,15 @@ export default function BriefScreen({ vm }) {
             <Breadcrumbs items={vm.crumbs} />
             <div className="flex items-center gap-16px">
               <SaveStatus vm={vm} />
-              <button className="p-8px-0 bd-0 bg-none t-13px td-underline c-ink-2" type="button" onClick={vm.startOver}>Start over</button>
+              {confirmStartOver ? (
+                <div className="flex items-center gap-8px">
+                  <span className="t-13px c-ink-2">This will clear all your work.</span>
+                  <button className="p-6px-12px r-pill bd-1px-solid-grey-1 bg-bg t-13px" type="button" onClick={() => setConfirmStartOver(false)}>Cancel</button>
+                  <button className="p-6px-12px r-pill bd-0 bg-danger c-bg t-13px" type="button" onClick={vm.startOver}>Yes, start over</button>
+                </div>
+              ) : (
+                <button className="p-8px-0 bd-0 bg-none t-13px td-underline c-ink-2" type="button" onClick={() => setConfirmStartOver(true)}>Start over</button>
+              )}
             </div>
           </div>
 
@@ -111,10 +121,20 @@ export default function BriefScreen({ vm }) {
                 <img src={chevronRight} width="16" height="16" alt="" aria-hidden="true" />
               </button>
             )}
-            {vm.isS5 && (
-              <button className="btn-cta" type="button" onClick={vm.generate} disabled={vm.hasMissing} style={{ background: vm.genBg }}>
+            {vm.isS5 && !confirmGen && (
+              <button className="btn-cta" type="button" onClick={() => vm.genLoses ? setConfirmGen(true) : vm.generate()} disabled={vm.hasMissing} style={{ background: vm.genBg }}>
                 Generate direction
               </button>
+            )}
+            {vm.isS5 && confirmGen && (
+              <div className="flex items-center gap-8px">
+                <span className="t-13px c-ink-2">This will discard your current refinements.</span>
+                {vm.canReturn && (
+                  <button className="p-6px-12px r-pill bd-1px-solid-grey-1 bg-bg t-13px" type="button" onClick={vm.backToResults}>Back to results</button>
+                )}
+                <button className="p-6px-12px r-pill bd-1px-solid-grey-1 bg-bg t-13px" type="button" onClick={() => setConfirmGen(false)}>Cancel</button>
+                <button className="p-6px-12px r-pill bd-0 bg-action c-bg t-13px w-600" type="button" onClick={vm.generate}>Regenerate</button>
+              </div>
             )}
           </div>
         </div>
