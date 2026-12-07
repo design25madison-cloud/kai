@@ -1313,53 +1313,131 @@ select:not([multiple]):has(option[value=""]:checked) {
   color: var(--color-text-primary);
 }
 
-/* Help icon with a dark tooltip above it (hover or keyboard focus) */
-.help-tip {
-  position: relative;
-  display: inline-flex;
-}
+/* "?" beside a look-and-feel word; opens that word's example modal */
 .help-tip__btn {
   display: flex;
   padding: 0;
   border: 0;
   border-radius: var(--radius-full);
   background: none;
-  cursor: help;
+  cursor: pointer;
 }
-.help-tip__bubble {
-  position: absolute;
-  bottom: calc(100% + 6px);
-  left: 50%;
-  z-index: 20;
-  width: max-content;
-  max-width: 240px;
-  padding: var(--spacing-md) var(--spacing-lg);
-  border-radius: var(--radius-md);
-  background: #1e1d1f;
-  box-shadow: 0 12px 16px -4px rgba(0, 0, 0, 0.08), 0 4px 6px -2px rgba(0, 0, 0, 0.03);
-  font-size: var(--text-12);
+.help-tip__btn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--color-bg), 0 0 0 4px #bb2220;
+}
+
+/* Look-and-feel example modal (Figma "* modal" frames: 846 wide, 3-column image mosaic) */
+.look-help {
+  /* Centered over the content column, as in Figma; the sidebar stays undimmed. */
+  --look-help-inset: 0px;
+  inset: 0 0 0 var(--look-help-inset);
+  width: min(846px, calc(100vw - var(--look-help-inset) - 32px));
+  max-width: none;
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: 0 var(--spacing-3xl) var(--spacing-3xl);
+  overflow-y: auto;
+  border: 0;
+  border-radius: var(--radius-2xl);
+  background: var(--color-bg);
+  color: var(--color-text-primary);
+  box-shadow: 0 24px 48px -12px rgba(0, 0, 0, 0.18), 0 4px 4px -2px rgba(0, 0, 0, 0.04);
+}
+.look-help::backdrop {
+  left: var(--look-help-inset);
+  background: rgba(0, 0, 0, 0.1);
+  backdrop-filter: blur(2px);
+}
+@media (min-width: 801px) {
+  .look-help { --look-help-inset: 382px; }
+}
+.look-help[open] {
+  animation: look-help-in 160ms cubic-bezier(0.2, 0, 0, 1);
+}
+@keyframes look-help-in {
+  from { opacity: 0; transform: translateY(4px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .look-help[open] { animation: none; }
+}
+.look-help__header {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xxs);
+  /* 24 top, 20 below the copy; right padding keeps text clear of the close button */
+  padding: var(--spacing-3xl) 40px 20px 0;
+}
+.look-help__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 24px;
   font-weight: 600;
-  line-height: 18px;
-  color: var(--color-bg);
-  text-align: center;
-  transform: translateX(-50%);
-  pointer-events: none;
-  visibility: hidden;
-  opacity: 0;
+  line-height: 32px;
+  color: var(--color-text-primary);
 }
-.look-slider__end:last-child .help-tip__bubble {
-  left: auto;
-  right: -8px;
-  transform: none;
+.look-help__body {
+  margin: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--color-text-tertiary);
 }
-.look-slider__end:first-child .help-tip__bubble {
-  left: -8px;
-  transform: none;
+.look-help__close {
+  position: absolute;
+  top: 16px;
+  right: calc(16px - var(--spacing-3xl));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: var(--spacing-md);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  cursor: pointer;
 }
-.help-tip:hover .help-tip__bubble,
-.help-tip__btn:focus-visible + .help-tip__bubble {
-  visibility: visible;
-  opacity: 1;
+.look-help__close:hover {
+  background: var(--color-border-secondary);
+}
+.look-help__close:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--color-bg), 0 0 0 4px #bb2220;
+}
+/* Three equal columns; the whole mosaic keeps the Figma 793 × 451 proportion as it scales. */
+.look-help__mosaic {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  aspect-ratio: 793 / 451;
+}
+.look-help__col {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+}
+.look-help__tile {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: 24px;
+  background: #6a6a6a;
+}
+/* Fixed-height tiles: column 2 bottom (294 of 451) and column 3 top (312 of 451) */
+.look-help__col:nth-child(2) .look-help__tile:last-child { flex: 0 0 calc((100% - 12px) * 294 / 439); }
+.look-help__col:nth-child(3) .look-help__tile:first-child { flex: 0 0 calc((100% - 12px) * 312 / 439); }
+.look-help__tile > img,
+.look-help__clip {
+  position: absolute;
+  max-width: none;
+}
+.look-help__clip { overflow: hidden; }
+.look-help__clip > img {
+  position: absolute;
+  max-width: none;
 }
 
 /* Color swatch tiles */

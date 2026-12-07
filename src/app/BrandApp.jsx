@@ -606,10 +606,10 @@ export default class BrandApp extends Component {
     // generation's 'a' / 'b' / unset per pair: left of centre picks the left word, right picks the right.
     // Minimalist/Maximalist runs the other way round to the stored Ornate ('a') / Minimal ('b') pair.
     const LOOK_SLIDERS = [
-      { k: 0, left: 'Warm', right: 'Cool', l: 'a', r: 'b', leftHelp: 'Reds, oranges and earthy tones that feel inviting', rightHelp: 'Blues, greens and greys that feel calm and precise' },
-      { k: 1, left: 'Serif', right: 'Sans Serif', l: 'a', r: 'b', leftHelp: 'Type with small strokes on the letters: classic, editorial', rightHelp: 'Clean type without strokes: modern, direct' },
-      { k: 2, left: 'Minimalist', right: 'Maximalist', l: 'b', r: 'a', leftHelp: 'Few elements, lots of space, restrained detail', rightHelp: 'Rich detail, texture and layered elements' },
-      { k: 3, left: 'Soft', right: 'Geometric', l: 'a', r: 'b', leftHelp: 'Rounded shapes and gentle curves', rightHelp: 'Precise lines, angles and grids' }
+      { k: 0, left: 'Warm', right: 'Cool', l: 'a', r: 'b' },
+      { k: 1, left: 'Serif', right: 'Sans Serif', l: 'a', r: 'b' },
+      { k: 2, left: 'Minimalist', right: 'Maximalist', l: 'b', r: 'a' },
+      { k: 3, left: 'Soft', right: 'Geometric', l: 'a', r: 'b' }
     ];
     const lookSliders = LOOK_SLIDERS.map(d => {
       const pick = s.looks[d.k];

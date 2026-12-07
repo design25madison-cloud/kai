@@ -3,6 +3,7 @@ import Label from "./FieldLabel.jsx";
 import { useDismiss } from "./ProjectChrome.jsx";
 import helpCircle from "../assets/help-circle.svg";
 import plusIcon from "../assets/plus.svg";
+import LookHelpModal from "./LookHelpModal.jsx";
 
 const X = ({ size = 12 }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
@@ -12,8 +13,11 @@ const X = ({ size = 12 }) => (
 
 // Layout follows the "Branding" frame in the KAI Branding Tool Figma file.
 export default function StepBranding({ vm }) {
+  // Which look-and-feel word's example modal is open, if any.
+  const [helpWord, setHelpWord] = useState(null);
   return (
     <div className="gen" onBlur={vm.trimField}>
+      {helpWord && <LookHelpModal word={helpWord} onClose={() => setHelpWord(null)} />}
       <div className="gen__head">
         <h2 className="onboard-content__title">Branding Identity</h2>
         <p className="gen__sub">Build the visual identity of the incubation. This will direct how the imagery, colors, and typeface look.</p>
@@ -54,8 +58,8 @@ export default function StepBranding({ vm }) {
                   aria-valuetext={["Strongly " + ls.left, ls.left, "No preference", ls.right, "Strongly " + ls.right][ls.val]}
                 />
                 <div className="look-slider__ends">
-                  <span className="look-slider__end">{ls.left}<Help text={ls.leftHelp} label={ls.left} /></span>
-                  <span className="look-slider__end">{ls.right}<Help text={ls.rightHelp} label={ls.right} /></span>
+                  <span className="look-slider__end">{ls.left}<Help label={ls.left} onOpen={setHelpWord} /></span>
+                  <span className="look-slider__end">{ls.right}<Help label={ls.right} onOpen={setHelpWord} /></span>
                 </div>
               </div>
             ))}
@@ -110,15 +114,12 @@ export default function StepBranding({ vm }) {
   );
 }
 
-// Help icon beside a slider end; the tooltip shows on hover and on keyboard focus.
-function Help({ text, label }) {
+// Help icon beside a slider end; opens that word's example modal.
+function Help({ label, onOpen }) {
   return (
-    <span className="help-tip">
-      <button className="help-tip__btn" type="button" aria-label={`About ${label}: ${text}`}>
-        <img src={helpCircle} width="16" height="16" alt="" />
-      </button>
-      <span className="help-tip__bubble" role="tooltip" aria-hidden="true">{text}</span>
-    </span>
+    <button className="help-tip__btn" type="button" aria-label={`What ${label} looks like`} aria-haspopup="dialog" onClick={() => onOpen(label)}>
+      <img src={helpCircle} width="16" height="16" alt="" />
+    </button>
   );
 }
 
