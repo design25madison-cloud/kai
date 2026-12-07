@@ -73,30 +73,7 @@ export default function StepCustomer({ vm }) {
         </div>
       </div>
       <div className="flex col gap-8px">
-        <span className="t-15px w-600">Competitors</span>
-        <span className="t-13px c-ink-2">If you know a competitor's main color, add it with the round + button so your brand steers clear of it.</span>
-        {vm.comps.map((c, i_) => (
-          <Fragment key={i_}>
-            <div className="flex gap-8px">
-              <input className="flex-1 p-10px-12px r-pill bd-1px-solid-grey-2 bg-bg" value={c.name} onChange={c.setName} aria-label="Competitor name" placeholder="Name" />
-              <input className="flex-1 p-10px-12px r-pill bd-1px-solid-grey-2 bg-bg" value={c.url} onChange={c.setUrl} aria-label="Competitor site" placeholder="competitor.com" />
-              <label className="comp-color" data-empty={!c.color || undefined} style={c.color ? { background: c.color } : undefined} title={c.color ? `Main color ${c.color}` : "Their main color (optional)"}>
-                <input type="color" value={c.color || "#888888"} onChange={c.setColor} aria-label={`${c.name || "Competitor"}'s main color (optional)`} />
-                {!c.color && (
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
-                )}
-              </label>
-              <button className="w-px-40px h-40px r-50pct bd-1px-solid-grey-1 bg-bg p-0 flex items-center justify-center" type="button" onClick={c.remove} aria-label="Remove competitor">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-                  <path d="M6 6l12 12M18 6L6 18" />
-                </svg>
-              </button>
-            </div>
-          </Fragment>
-        ))}
-        {vm.compHint && <p className="m-0 t-13px c-ink-2">{vm.compHint}</p>}
-        <button className="self-flex-start p-8px-12px r-pill bd-1px-dashed-grey-2 bg-bg t-14px" type="button" onClick={vm.addComp}>Add competitor</button>
-        <label className="t-13px mt-8px" htmlFor="f-altIn">Alternatives and current workarounds</label>
+        <label className="t-13px" htmlFor="f-altIn">Alternatives and current workarounds</label>
         <div className="flex gap-8px wrap items-center">
           {vm.alts.map((c, i_) => (
             <Fragment key={i_}>

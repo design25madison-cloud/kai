@@ -186,6 +186,26 @@ button.onboard-logo {
   color: var(--color-brand);
 }
 
+/* The current step: a red dot with Figma's focus ring (2px light gap, then a 4px red ring).
+   Drawn with box-shadow so the rings stay round; the exported SVG's filter squared them off. */
+.onboard-step__current {
+  width: 24px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-full);
+  background: var(--color-brand);
+  box-shadow: 0 0 0 2px var(--color-bg), 0 0 0 4px #bb2220;
+}
+.onboard-step__current::after {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-full);
+  background: var(--color-bg);
+}
+
 /* Steps before the current one: filled red check, solid red line down to the next step, muted text. */
 .onboard-step__check {
   width: 24px;
@@ -1217,6 +1237,231 @@ select:not([multiple]):has(option[value=""]:checked) {
 }
 .gen-link:hover {
   color: var(--color-text-primary);
+}
+
+/* Branding step, following the "Branding" Figma frame */
+
+/* Look and feel: 5-stop sliders, red fill up to the handle */
+.look-sliders {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.look-slider__range {
+  -webkit-appearance: none;
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 24px;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.look-slider__range::-webkit-slider-runnable-track {
+  height: 8px;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(to right, var(--color-brand) var(--pct), var(--color-border-secondary) var(--pct));
+}
+.look-slider__range::-moz-range-track {
+  height: 8px;
+  border-radius: var(--radius-pill);
+  background: var(--color-border-secondary);
+}
+.look-slider__range::-moz-range-progress {
+  height: 8px;
+  border-radius: var(--radius-pill);
+  background: var(--color-brand);
+}
+.look-slider__range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 24px;
+  height: 24px;
+  margin-top: -8px;
+  border: 2px solid var(--color-brand);
+  border-radius: var(--radius-full);
+  background: var(--color-bg);
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.06);
+}
+.look-slider__range::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--color-brand);
+  border-radius: var(--radius-full);
+  background: var(--color-bg);
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.06);
+}
+.look-slider__range:focus-visible {
+  outline: none;
+}
+.look-slider__range:focus-visible::-webkit-slider-thumb {
+  box-shadow: 0 0 0 2px var(--color-bg), 0 0 0 4px #bb2220;
+}
+.look-slider__range:focus-visible::-moz-range-thumb {
+  box-shadow: 0 0 0 2px var(--color-bg), 0 0 0 4px #bb2220;
+}
+.look-slider__ends {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.look-slider__end {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--text-14);
+  line-height: 20px;
+  color: var(--color-text-primary);
+}
+
+/* Help icon with a dark tooltip above it (hover or keyboard focus) */
+.help-tip {
+  position: relative;
+  display: inline-flex;
+}
+.help-tip__btn {
+  display: flex;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: none;
+  cursor: help;
+}
+.help-tip__bubble {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  z-index: 20;
+  width: max-content;
+  max-width: 240px;
+  padding: var(--spacing-md) var(--spacing-lg);
+  border-radius: var(--radius-md);
+  background: #1e1d1f;
+  box-shadow: 0 12px 16px -4px rgba(0, 0, 0, 0.08), 0 4px 6px -2px rgba(0, 0, 0, 0.03);
+  font-size: var(--text-12);
+  font-weight: 600;
+  line-height: 18px;
+  color: var(--color-bg);
+  text-align: center;
+  transform: translateX(-50%);
+  pointer-events: none;
+  visibility: hidden;
+  opacity: 0;
+}
+.look-slider__end:last-child .help-tip__bubble {
+  left: auto;
+  right: -8px;
+  transform: none;
+}
+.look-slider__end:first-child .help-tip__bubble {
+  left: -8px;
+  transform: none;
+}
+.help-tip:hover .help-tip__bubble,
+.help-tip__btn:focus-visible + .help-tip__bubble {
+  visibility: visible;
+  opacity: 1;
+}
+
+/* Color swatch tiles */
+.color-tiles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.color-tile {
+  position: relative;
+  width: 95px;
+  height: 72px;
+  border-radius: 10px;
+  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.05);
+}
+.color-tile--add {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 1.25px solid var(--color-border-primary);
+  background: var(--color-bg);
+  cursor: pointer;
+}
+.color-tile--add:hover {
+  border-color: var(--color-text-tertiary);
+}
+.color-tile__remove {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 20px;
+  height: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--color-bg);
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+
+/* Select-style button with a checklist under it */
+.multi-select {
+  position: relative;
+}
+.multi-select__btn {
+  overflow: hidden;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.multi-select__btn.is-empty {
+  color: var(--color-placeholder);
+}
+.multi-select__menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 20;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  border: 1px solid var(--color-border-secondary);
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+  box-shadow: 0 12px 16px -4px rgba(0, 0, 0, 0.08), 0 4px 6px -2px rgba(0, 0, 0, 0.03);
+}
+.multi-select__opt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  font-size: var(--text-14);
+  line-height: 20px;
+  color: var(--color-text-primary);
+  cursor: pointer;
+}
+.multi-select__opt:hover {
+  background: var(--color-border-secondary);
+}
+.multi-select__opt input {
+  accent-color: var(--color-brand);
+}
+
+/* Name field with a description under it (brands, competitors) */
+.pair-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.pair-row + .pair-row {
+  margin-top: 12px;
+}
+.pair-row__name {
+  width: 348px;
+  max-width: 100%;
 }
 
 /* Narrow screens: the sidebar becomes a strip above the form instead of a 382px column. */

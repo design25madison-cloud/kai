@@ -1,5 +1,4 @@
 import logoMark from "../assets/welcome/logo-mark.svg";
-import stepIconCurrent from "../assets/welcome/step-icon-current.svg";
 import stepIconIncomplete from "../assets/welcome/step-base.svg";
 import reverseLeft from "../assets/welcome/reverse-left.svg";
 import stepCheck from "../assets/welcome/step-check.svg";
@@ -22,14 +21,10 @@ function Step({ label, sub, isCurrent, isComplete, isLast, onClick }) {
             <span className="onboard-step__check">
               <img src={stepCheck} width="12" height="12" alt="" />
             </span>
+          ) : isCurrent ? (
+            <span className="onboard-step__current" />
           ) : (
-            <img
-              className="onboard-step__icon"
-              src={isCurrent ? stepIconCurrent : stepIconIncomplete}
-              width="24"
-              height="24"
-              alt=""
-            />
+            <img className="onboard-step__icon" src={stepIconIncomplete} width="24" height="24" alt="" />
           )}
         </span>
         {!isLast && <div className={`onboard-step__connector-line${isComplete ? " onboard-step__connector-line--complete" : ""}`} aria-hidden="true" />}

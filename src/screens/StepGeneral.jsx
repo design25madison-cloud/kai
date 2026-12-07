@@ -1,13 +1,6 @@
+import Label from "./FieldLabel.jsx";
+
 // Layout follows the "General" frame in the KAI Branding Tool Figma file.
-function Label({ htmlFor, children, required, suggested, badge }) {
-  return (
-    <label className="gen-label" htmlFor={htmlFor}>
-      {children}
-      {required && <span className="gen-label__req" aria-hidden="true">*</span>}
-      {suggested && <span className="status-pill">{badge}</span>}
-    </label>
-  );
-}
 
 export default function StepGeneral({ vm }) {
   return (

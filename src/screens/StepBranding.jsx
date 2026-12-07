@@ -1,191 +1,205 @@
-import { Fragment } from "react";
-import RefImage from "./RefImage.jsx";
+import { useState } from "react";
+import Label from "./FieldLabel.jsx";
+import { useDismiss } from "./ProjectChrome.jsx";
+import helpCircle from "../assets/help-circle.svg";
+import plusIcon from "../assets/plus.svg";
 
+const X = ({ size = 12 }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+    <path d="M6 6l12 12M18 6L6 18" />
+  </svg>
+);
+
+// Layout follows the "Branding" frame in the KAI Branding Tool Figma file.
 export default function StepBranding({ vm }) {
   return (
-    <div className="flex col gap-24px" onBlur={vm.trimField}>
-      <h2 className="m-0 t-22px w-600">Branding</h2>
-      <div className="flex col gap-8px">
-        <div className="flex justify-space-between items-center">
-          <label className="t-13px flex gap-8px items-center" htmlFor="f-meaning">Name meaning, metaphor, or origin<span className="t-12px c-ink-2">Required</span>{vm.sug.meaning && (<span className="status-pill">{vm.badgeText}</span>)}</label>
+    <div className="gen" onBlur={vm.trimField}>
+      <div className="gen__head">
+        <h2 className="onboard-content__title">Branding Identity</h2>
+        <p className="gen__sub">Build the visual identity of the incubation. This will direct how the imagery, colors, and typeface look.</p>
+      </div>
+
+      <div className="gen__fields">
+        <div className="gen-field gen-field--wide">
+          <Label htmlFor="f-meaning" required suggested={vm.sug.meaning} badge={vm.badgeText}>Company name meaning or origin</Label>
+          <textarea className="gen-input gen-textarea" id="f-meaning" name="meaning" value={vm.f.meaning} onChange={vm.onField} placeholder="What the company stands for, how its name was chosen, etc" />
         </div>
-        <textarea className="p-12px r-8px bd-1px-solid-grey-2 bg-bg resize-vertical" id="f-meaning" name="meaning" value={vm.f.meaning} onChange={vm.onField} rows="2" placeholder="Where does the name come from?" />
-      </div>
-      <div className="flex col gap-8px">
-        <span className="t-13px">Working taglines or directions (optional)</span>
-        {vm.taglines.map((t, i_) => (
-          <Fragment key={i_}>
-            <div className="flex gap-8px">
-              <input className="flex-1 p-10px-12px r-pill bd-1px-solid-grey-2 bg-bg" value={t.text} onChange={t.set} aria-label="Tagline" placeholder=" " />
-              <button className="w-px-40px h-40px r-50pct bd-1px-solid-grey-1 bg-bg p-0 flex items-center justify-center" type="button" onClick={t.remove} aria-label="Remove tagline">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-                  <path d="M6 6l12 12M18 6L6 18" />
-                </svg>
-              </button>
-            </div>
-          </Fragment>
-        ))}
-        <button className="self-flex-start p-8px-12px r-pill bd-1px-dashed-grey-2 bg-bg t-14px" type="button" onClick={vm.addTagline}>Add tagline</button>
-      </div>
-      <div className="flex col gap-8px">
-        <span className="t-13px flex gap-8px items-center">Desired look and feel: pick one from each pair<span className="t-12px c-ink-2">Required</span></span>
-        <div className="two">
-          {vm.lookPairs.map((lp, i_) => (
-            <Fragment key={i_}>
-              <div className="flex gap-8px">
-                <button className="flex-1 h-72px r-12px bg-bg t-14px" type="button" onClick={lp.pickA} aria-pressed={lp.onA} style={{ border: `2px solid ${lp.bdA}` }}>{lp.a}</button>
-                <button className="flex-1 h-72px r-12px bg-bg t-14px" type="button" onClick={lp.pickB} aria-pressed={lp.onB} style={{ border: `2px solid ${lp.bdB}` }}>{lp.b}</button>
-              </div>
-            </Fragment>
-          ))}
+
+        <div className="gen-field gen-field--wide">
+          <Label htmlFor="f-taglines" required>Taglines or keywords</Label>
+          <textarea className="gen-input gen-textarea" id="f-taglines" value={vm.taglinesText} onChange={vm.setTaglines} placeholder="Words or phrases that represent the company, one per line" />
         </div>
-      </div>
-      <div className="flex col gap-8px">
-        <label className="t-13px" htmlFor="f-lookNote">Anything else about the look? (optional)</label>
-        <input className="p-10px-12px r-pill bd-1px-solid-grey-2 bg-bg" id="f-lookNote" name="lookNote" value={vm.f.lookNote} onChange={vm.onField} placeholder=" " />
-      </div>
-      <div className="flex col gap-8px">
-        <label className="t-13px" htmlFor="f-colorDir">Color direction</label>
-        <input className="p-10px-12px r-pill bd-1px-solid-grey-2 bg-bg" id="f-colorDir" name="colorDir" value={vm.f.colorDir} onChange={vm.onField} placeholder="For example: warm earth tones with one bright accent" />
-      </div>
-      <div className="flex col gap-8px">
-        <span className="t-13px">Colors to keep</span>
-        <div className="flex gap-10px wrap items-stretch">
-          {vm.keepColors.map((ac, i_) => (
-            <Fragment key={i_}>
-              <div className="flex col gap-4px w-px-72px">
-                <div className="h-56px r-8px bd-1px-solid-line" style={{ background: ac.hex }} />
-                <div className="flex justify-space-between items-center gap-4px">
-                  <span className="t-11px ff-monospace">{ac.hex}</span>
-                  <button className="w-px-22px h-22px bd-0 r-4px bg-none flex items-center justify-center p-0" type="button" onClick={ac.remove} aria-label={ac.aria}>
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-                      <path d="M6 6l12 12M18 6L6 18" />
-                    </svg>
-                  </button>
+
+        <div className="gen-field gen-field--wide">
+          <Label htmlFor="f-imagery" required suggested={vm.sug.imagery} badge={vm.badgeText}>Describe imagery the brand should represent</Label>
+          <textarea className="gen-input gen-textarea" id="f-imagery" name="imagery" value={vm.f.imagery} onChange={vm.onField} placeholder="The photos, illustrations or textures the brand should use" />
+        </div>
+
+        <div className="gen-field gen-field--wide" role="group" aria-labelledby="look-label">
+          <Label id="look-label" required>Desired look and feel</Label>
+          <div className="look-sliders">
+            {vm.lookSliders.map((ls) => (
+              <div className="look-slider" key={ls.k}>
+                <input
+                  className="look-slider__range"
+                  id={ls.id}
+                  type="range"
+                  min="0"
+                  max="4"
+                  step="1"
+                  value={ls.val}
+                  onChange={ls.set}
+                  style={{ "--pct": `${ls.val * 25}%` }}
+                  aria-label={`${ls.left} to ${ls.right}`}
+                  aria-valuetext={["Strongly " + ls.left, ls.left, "No preference", ls.right, "Strongly " + ls.right][ls.val]}
+                />
+                <div className="look-slider__ends">
+                  <span className="look-slider__end">{ls.left}<Help text={ls.leftHelp} label={ls.left} /></span>
+                  <span className="look-slider__end">{ls.right}<Help text={ls.rightHelp} label={ls.right} /></span>
                 </div>
-              </div>
-            </Fragment>
-          ))}
-          <button className="w-px-72px h-56px r-8px bd-1px-dashed-grey-2 bg-bg t-12px flex col items-center justify-center gap-2px" type="button" onClick={() => vm.openPicker("keep")} aria-expanded={vm.pk.open && vm.pk.mode === "keep"}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>Add color</button>
-        </div>
-        {vm.pk.open && vm.pk.mode === "keep" && <ColorPicker vm={vm} />}
-      </div>
-      <div className="flex col gap-8px">
-        <span className="t-13px flex gap-8px items-center">Colors to avoid<span className="t-12px c-ink-2">Required: a color here or a treatment below</span></span>
-        <div className="flex gap-10px wrap items-stretch">
-          {vm.avoidColors.map((ac, i_) => (
-            <Fragment key={i_}>
-              <div className="flex col gap-4px w-px-72px">
-                <div className="h-56px r-8px bd-1px-solid-line" style={{ background: ac.hex }} />
-                <div className="flex justify-space-between items-center gap-4px">
-                  <span className="t-11px ff-monospace">{ac.hex}</span>
-                  <button className="w-px-22px h-22px bd-0 r-4px bg-none flex items-center justify-center p-0" type="button" onClick={ac.remove} aria-label={ac.aria}>
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-                      <path d="M6 6l12 12M18 6L6 18" />
-                    </svg>
-                  </button>
-                </div>
-              </div>
-            </Fragment>
-          ))}
-          <button className="w-px-72px h-56px r-8px bd-1px-dashed-grey-2 bg-bg t-12px flex col items-center justify-center gap-2px" type="button" onClick={() => vm.openPicker("avoid")} aria-expanded={vm.pk.open && vm.pk.mode === "avoid"}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>Add color</button>
-        </div>
-        {vm.pk.open && vm.pk.mode === "avoid" && <ColorPicker vm={vm} />}
-      </div>
-      <div className="flex col gap-8px">
-        <span className="t-13px">Graphical treatments to avoid</span>
-        <div className="flex gap-8px wrap">
-          {vm.treatChips.map((c, i_) => (
-            <Fragment key={i_}>
-              <button className="p-8px-14px r-pill bd-1px-solid-grey-1 t-14px" type="button" onClick={c.toggle} aria-pressed={c.on} style={{ background: c.bg, color: c.fg }}>{c.label}</button>
-            </Fragment>
-          ))}
-        </div>
-      </div>
-      <div className="flex col gap-8px">
-        <label className="t-13px" htmlFor="f-avoidIn">Visuals to avoid (optional)</label>
-        <div className="flex gap-8px wrap items-center">
-          {vm.avoidVisuals.map((c, i_) => (
-            <span key={i_} className="flex items-center gap-6px p-6px-6px-6px-12px bg-bg t-14px r-pill bd-1px-solid-grey-1">{c.label}<button className="w-px-22px h-22px bd-0 r-4px bg-bg p-0 flex items-center justify-center" type="button" onClick={c.remove} aria-label={c.aria}><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg></button></span>
-          ))}
-          <input className="flex-1 minw-180px p-10px-12px r-pill bd-1px-solid-grey-2 bg-bg" id="f-avoidIn" name="avoidIn" value={vm.f.avoidIn || ""} onChange={vm.onField} onKeyDown={vm.avoidKey} placeholder="e.g. hard hats, then Enter" />
-        </div>
-      </div>
-      <div className="flex col gap-24px">
-        {vm.brandGroups.map((bg, i_) => (
-          <Fragment key={i_}>
-            <div className="flex col gap-8px">
-              <label className="t-13px flex gap-8px items-center" htmlFor={bg.inputId}>{bg.title}<span className="t-12px c-ink-2">Required</span></label>
-              <div className="flex gap-8px">
-                <input className="flex-1 p-10px-12px r-pill bd-1px-solid-grey-2 bg-bg" id={bg.inputId} name={bg.field} value={bg.value} onChange={vm.onField} placeholder="Search for a brand" />
-                <button className="p-8px-14px r-pill bd-1px-solid-grey-1 bg-bg t-14px" type="button" onClick={bg.add}>Add</button>
-              </div>
-              {bg.hasSugg && (
-                <div className="flex gap-6px wrap">
-                  {bg.sugg.map((sg, i_) => (
-                    <Fragment key={i_}>
-                      <button className="p-6px-10px r-pill bd-1px-solid-faint bg-bg t-13px" type="button" onClick={sg.pick}>{sg.label}</button>
-                    </Fragment>
-                  ))}
-                </div>
-              )}
-              {bg.cards.map((b, i_) => (
-                <Fragment key={i_}>
-                  <div className="p-10px-12px flex col gap-6px bg-bg bd-1px-solid-grey-2 r-12px">
-                    <div className="flex justify-space-between items-center">
-                      <span className="t-14px w-600">{b.name}</span>
-                      <button className="w-px-26px h-26px bd-0 r-4px bg-bg p-0 flex items-center justify-center" type="button" onClick={b.remove} aria-label={b.aria}>
-                        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-                          <path d="M6 6l12 12M18 6L6 18" />
-                        </svg>
-                      </button>
-                    </div>
-                    <input className="p-8px-10px r-pill bd-1px-solid-grey-2 bg-bg t-13px" value={b.why} onChange={b.setWhy} aria-label={b.whyAria} placeholder="Why?" />
-                  </div>
-                </Fragment>
-              ))}
-            </div>
-          </Fragment>
-        ))}
-      </div>
-      {/* Refs a hosted project already has stay listed, since they still steer the palette and need a way out. */}
-      {(vm.addRefs || vm.refsAdded) && (
-      <div className="flex col gap-8px">
-        <span className="t-13px">Image references</span>
-        {vm.addRefs && (
-        <button className="dropzone" type="button" onClick={vm.addRefs}>
-          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M12 15V4" />
-            <path d="M7 9l5-5 5 5" />
-            <path d="M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4" />
-          </svg>
-          Add images
-        </button>
-        )}
-        {vm.refsAdded && (
-          <div className="ref-grid">
-            {vm.refCards.map((r) => (
-              <div key={r.label} className="flex col gap-6px">
-                <div className="ref-card">
-                  <RefImage label={r.label} />
-                  <button className="ref-card__remove" type="button" onClick={r.remove} aria-label={r.removeAria}>
-                    <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">
-                      <path d="M6 6l12 12M18 6L6 18" />
-                    </svg>
-                  </button>
-                </div>
-                <button className="p-6px r-pill bd-1px-solid-grey-1 t-12px" type="button" onClick={r.toggle} aria-pressed={r.avoid} style={{ background: r.bg, color: r.fg }}>{r.tag}</button>
               </div>
             ))}
           </div>
-        )}
+        </div>
+
+        <div className="gen-field gen-field--wide">
+          <Label htmlFor="f-lookNote">Additional details about look and feel</Label>
+          <textarea className="gen-input gen-textarea" id="f-lookNote" name="lookNote" value={vm.f.lookNote} onChange={vm.onField} placeholder="Enter a description" />
+        </div>
+
+        <ColorTiles vm={vm} mode="keep" title="Colors to use" colors={vm.keepColors} />
+        <ColorTiles vm={vm} mode="avoid" title="Colors to avoid" colors={vm.avoidColors} />
+
+        <TreatmentSelect chips={vm.treatChips} />
+
+        <div className="gen-field gen-field--wide">
+          <Label htmlFor="f-avoidOther">Additional details about what to avoid</Label>
+          <textarea className="gen-input gen-textarea" id="f-avoidOther" name="avoidOther" value={vm.f.avoidOther} onChange={vm.onField} placeholder="Enter a description" />
+        </div>
+
+        <PairRows
+          title="Brands you admire"
+          idBase="f-ba"
+          rows={vm.brandsAdmired}
+          onAdd={vm.addBrandA}
+          addLabel="Add another brand"
+          namePlaceholder="Enter brand name or URL"
+          whyPlaceholder="Enter a description of why you admire this brand"
+        />
+        <PairRows
+          title="Brands you dislike"
+          idBase="f-bd"
+          rows={vm.brandsDisliked}
+          onAdd={vm.addBrandD}
+          addLabel="Add another brand"
+          namePlaceholder="Enter brand name or URL"
+          whyPlaceholder="Enter a description of why you dislike this brand"
+        />
+        <PairRows
+          title="Who is the main competitor"
+          required
+          idBase="f-comp"
+          rows={vm.compRows}
+          onAdd={vm.addCompRow}
+          addLabel="Add another competitor"
+          namePlaceholder="Enter competitor name or URL"
+          whyPlaceholder="Enter a description of how you want to differentiate or what you admire"
+        />
       </div>
-      )}
     </div>
   );
 }
 
-// The hue wheel and hex field, shared by Colors to keep and Colors to avoid. vm.pk.mode says
+// Help icon beside a slider end; the tooltip shows on hover and on keyboard focus.
+function Help({ text, label }) {
+  return (
+    <span className="help-tip">
+      <button className="help-tip__btn" type="button" aria-label={`About ${label}: ${text}`}>
+        <img src={helpCircle} width="16" height="16" alt="" />
+      </button>
+      <span className="help-tip__bubble" role="tooltip" aria-hidden="true">{text}</span>
+    </span>
+  );
+}
+
+// Swatch tiles for a color list, with a + tile that opens the shared color picker.
+function ColorTiles({ vm, mode, title, colors }) {
+  const open = vm.pk.open && vm.pk.mode === mode;
+  return (
+    <div className="gen-field gen-field--wide" role="group" aria-label={title}>
+      <Label>{title}</Label>
+      <div className="color-tiles">
+        {colors.map((c) => (
+          <div className="color-tile" key={c.hex} style={{ background: c.hex }} title={c.hex}>
+            <button className="color-tile__remove" type="button" onClick={c.remove} aria-label={c.aria}><X size={10} /></button>
+          </div>
+        ))}
+        <button className="color-tile color-tile--add" type="button" onClick={() => vm.openPicker(mode)} aria-expanded={open} aria-label={mode === "keep" ? "Add a color to use" : "Add a color to avoid"}>
+          <img src={plusIcon} width="24" height="24" alt="" />
+        </button>
+      </div>
+      {open && <ColorPicker vm={vm} />}
+    </div>
+  );
+}
+
+// "Graphical treatment to avoid": a select-style button that opens a checklist.
+function TreatmentSelect({ chips }) {
+  const [open, setOpen] = useState(false);
+  const ref = useDismiss(open, () => setOpen(false));
+  const picked = chips.filter((c) => c.on).map((c) => c.label);
+  return (
+    <div className="gen-field" ref={ref}>
+      <Label htmlFor="f-treat">Graphical treatment to avoid</Label>
+      <div className="multi-select">
+        <button
+          className={`gen-input gen-select multi-select__btn${picked.length ? "" : " is-empty"}`}
+          id="f-treat"
+          type="button"
+          onClick={() => setOpen(!open)}
+          aria-expanded={open}
+        >
+          {picked.length ? picked.join(", ") : "Select treatments to avoid"}
+        </button>
+        {open && (
+          <ul className="multi-select__menu" role="group" aria-label="Graphical treatments to avoid">
+            {chips.map((c) => (
+              <li key={c.label}>
+                <label className="multi-select__opt">
+                  <input type="checkbox" checked={c.on} onChange={c.toggle} />
+                  {c.label}
+                </label>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// A name field with a description below it, repeated, with an "Add another" link.
+function PairRows({ title, required, idBase, rows, onAdd, addLabel, namePlaceholder, whyPlaceholder }) {
+  return (
+    <div className="gen-field gen-field--wide">
+      <Label htmlFor={`${idBase}-0`} required={required}>{title}</Label>
+      {rows.map((r, i) => (
+        <div className="pair-row" key={i}>
+          <div className="gen-domain pair-row__name">
+            <input className="gen-input" id={`${idBase}-${i}`} value={r.name} onChange={r.setName} placeholder={namePlaceholder} aria-label={i > 0 ? `${title}, ${i + 1}` : undefined} />
+            {r.canRemove && (
+              <button className="gen-domain__remove" type="button" onClick={r.remove} aria-label={`Remove ${r.name || "this entry"}`}><X /></button>
+            )}
+          </div>
+          <textarea className="gen-input gen-textarea" value={r.why} onChange={r.setWhy} placeholder={whyPlaceholder} aria-label={`Description for ${r.name || title}`} />
+        </div>
+      ))}
+      <button className="gen-link" type="button" onClick={onAdd}>{addLabel}</button>
+    </div>
+  );
+}
+
+// The hue wheel and hex field, shared by Colors to use and Colors to avoid. vm.pk.mode says
 // which list the picked color joins.
 function ColorPicker({ vm }) {
   return (
@@ -208,7 +222,7 @@ function ColorPicker({ vm }) {
           <input className="accent-ink" id="pk-l" type="range" min="5" max="95" value={vm.pk.l} onChange={vm.setPickL} />
         </div>
         <div className="flex gap-8px">
-          <button className="p-10px-16px r-pill bd-0 bg-action c-bg t-14px w-600" type="button" onClick={vm.addPicked} disabled={vm.pk.badHex}>{vm.pk.mode === "keep" ? "Add to keep list" : "Add to avoid list"}</button>
+          <button className="p-10px-16px r-pill bd-0 bg-action c-bg t-14px w-600" type="button" onClick={vm.addPicked} disabled={vm.pk.badHex}>{vm.pk.mode === "keep" ? "Add to colors to use" : "Add to colors to avoid"}</button>
           <button className="p-10px-16px r-pill bd-1px-solid-grey-1 bg-bg t-14px" type="button" onClick={vm.closePicker}>Cancel</button>
         </div>
       </div>
