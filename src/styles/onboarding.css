@@ -1239,6 +1239,60 @@ select:not([multiple]):has(option[value=""]:checked) {
   color: var(--color-text-primary);
 }
 
+/* Audience step, following the "Audience" Figma frame */
+.aud-user {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+/* Extra space between one user's last answer and the next user's heading */
+.aud-user + .aud-user {
+  margin-top: 24px;
+}
+.aud-user__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--spacing-lg);
+}
+.aud-user__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 32px;
+  color: var(--color-ink);
+}
+.onboard-content .gen-textarea--short {
+  min-height: 110px;
+}
+.aud-add {
+  align-self: flex-start;
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  padding: var(--spacing-sm) 10px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  font-size: var(--text-14);
+  font-weight: 600;
+  line-height: 20px;
+  color: var(--color-text-tertiary);
+  cursor: pointer;
+}
+.aud-add span {
+  padding: 0 var(--spacing-xxs);
+}
+.aud-add:hover {
+  background: var(--color-border-secondary);
+  color: var(--color-text-primary);
+}
+.aud-add:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--color-bg), 0 0 0 4px #bb2220;
+}
+
 /* Branding step, following the "Branding" Figma frame */
 
 /* Look and feel: 5-stop sliders, red fill up to the handle */
