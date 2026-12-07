@@ -1,3 +1,4 @@
+import { useState } from "react";
 import OnboardSidebar from "./OnboardSidebar.jsx";
 import uploadCloud from "../assets/upload-cloud.svg";
 import chevronLeft from "../assets/chevron-left.svg";
@@ -6,11 +7,12 @@ import chevronRight from "../assets/chevron-right.svg";
 // Layout follows the "Onboarding · Start" frame in the V1 Happy Path Figma page.
 export default function StartScreen({ vm }) {
   const m = vm.mat;
-  const goNext = () => (m.canRun ? m.fill() : vm.toBrief());
+  // Skipping is a box to tick, so Next with nothing added isn't the default.
+  const [skip, setSkip] = useState(false);
 
   return (
     <div className="onboard-layout">
-      <OnboardSidebar onLogoClick={vm.inProject ? vm.toProjects : undefined} />
+      <OnboardSidebar onLogoClick={vm.inProject ? vm.toProjects : undefined} email={vm.userEmail} />
 
       <div className="onboard-content">
         <div className="onboard-content__body">
@@ -35,7 +37,7 @@ export default function StartScreen({ vm }) {
                   <span className="onboard-dropzone__cta">Click to upload</span>
                   <span className="onboard-dropzone__drag">or drag and drop</span>
                 </div>
-                <span className="onboard-dropzone__hint" id="upload-types">SVG, PNG, JPG, md, or GIF (max. 800x400px)</span>
+                <span className="onboard-dropzone__hint" id="upload-types">PDF, PNG, JPG, PowerPoint or Word. Up to 10 files, 25 MB each.</span>
               </div>
             </label>
 
@@ -69,6 +71,14 @@ export default function StartScreen({ vm }) {
               />
             </div>
 
+            <label className="flex items-center gap-8px t-14px w-px-100pct">
+              <input type="checkbox" checked={skip} onChange={(e) => setSkip(e.target.checked)} />
+              I have nothing to add. I'll fill out the form myself.
+            </label>
+
+            {!m.canFill && (
+              <p className="upload__note w-px-100pct" role="note">Filling the brief from materials works on the hosted version of KAI. Here you can tick the box and fill it in yourself.</p>
+            )}
             {m.status && <p className="upload__status w-px-100pct" role="status" aria-live="polite">{m.status}</p>}
             {m.error && <p className="upload__error w-px-100pct" role="alert">{m.error}</p>}
           </div>
@@ -79,7 +89,7 @@ export default function StartScreen({ vm }) {
             <img src={chevronLeft} width="16" height="16" alt="" aria-hidden="true" />
             Back
           </button>
-          <button className="onboard-btn-next" type="button" onClick={goNext} disabled={m.working}>
+          <button className="onboard-btn-next" type="button" onClick={skip ? vm.toBrief : m.fill} disabled={m.working || !(skip || m.canRun)}>
             Next
             <img src={chevronRight} width="16" height="16" alt="" aria-hidden="true" />
           </button>

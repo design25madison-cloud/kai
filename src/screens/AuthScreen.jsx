@@ -14,7 +14,6 @@ import kaiMarkRight from "../assets/auth/kai-mark-right.svg";
 import mailIcon from "../assets/auth/mail.svg";
 import lockIcon from "../assets/auth/lock.svg";
 import eyeIcon from "../assets/auth/eye.svg";
-import checkIcon from "../assets/auth/check-circle.svg";
 
 export default function AuthScreen({ vm }) {
   const [email, setEmail] = useState("");
@@ -73,7 +72,7 @@ export default function AuthScreen({ vm }) {
 
           <div className="auth-form__header">
             <h1 className="auth-form__title">Let's create</h1>
-            <p className="auth-form__subtitle">Login with your 25madison account</p>
+            <p className="auth-form__subtitle">Log in to pick up your projects</p>
           </div>
 
           <form className="auth-form__body" onSubmit={submit} noValidate>
@@ -101,7 +100,7 @@ export default function AuthScreen({ vm }) {
                       placeholder="name@25madison.com"
                     />
                   </div>
-                  <p className="auth-hint">Use your 25madison email</p>
+                  <p className="auth-hint">Your projects are saved under this email in this browser.</p>
                 </div>
 
                 {/* Password */}
@@ -129,15 +128,11 @@ export default function AuthScreen({ vm }) {
                       <img src={eyeIcon} width={16} height={16} alt="" />
                     </button>
                   </div>
-                  <p className="auth-hint">
-                    <img src={checkIcon} width={16} height={16} alt="" />
-                    Enter your 25madison email password
-                  </p>
+                  <p className="auth-hint">Prototype: any password works. Don't use a real one.</p>
                 </div>
 
               </div>
 
-              <p className="auth-forgot">Forgot password?</p>
 
             </div>
 

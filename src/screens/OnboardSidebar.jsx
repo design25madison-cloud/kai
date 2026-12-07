@@ -2,14 +2,13 @@ import logoMark from "../assets/welcome/logo-mark.svg";
 import stepIconCurrent from "../assets/welcome/step-icon-current.svg";
 import stepIconIncomplete from "../assets/welcome/step-base.svg";
 import reverseLeft from "../assets/welcome/reverse-left.svg";
-import chevronSelector from "../assets/welcome/chevron-selector-vertical.svg";
 
 const STEPS = [
   { label: "Onboarding", sub: "Fill in any existing context we might need" },
   { label: "General", sub: "Name, stage and what the company does" },
   { label: "Branding", sub: "Visual direction and references" },
-  { label: "Audience", sub: "Who you're building for" },
-  { label: "Voice", sub: "How the brand should sound and feel" },
+  { label: "Customer", sub: "Who you're building for" },
+  { label: "Tone", sub: "How the brand should sound and feel" },
   { label: "Review", sub: "Final review" },
 ];
 
@@ -59,7 +58,7 @@ function Step({ label, sub, isCurrent, isLast, onClick }) {
   );
 }
 
-export default function OnboardSidebar({ onLogoClick, currentStepIndex = 0, steps }) {
+export default function OnboardSidebar({ onLogoClick, currentStepIndex = 0, steps, email }) {
   return (
     <aside className="onboard-sidebar">
       <div className="onboard-sidebar__card">
@@ -95,19 +94,16 @@ export default function OnboardSidebar({ onLogoClick, currentStepIndex = 0, step
               </button>
             </nav>
           )}
-          {/* Account card — wire to real user data when available */}
-          <div className="onboard-account-card" aria-label="Account">
-            <div className="onboard-account-card__avatar" aria-hidden="true">
-              <span className="onboard-account-card__initials">O</span>
+          {email && (
+            <div className="onboard-account-card" aria-label="Account">
+              <div className="onboard-account-card__avatar" aria-hidden="true">
+                <span className="onboard-account-card__initials">{email[0].toUpperCase()}</span>
+              </div>
+              <div className="onboard-account-card__text">
+                <span className="onboard-account-card__name">{email}</span>
+              </div>
             </div>
-            <div className="onboard-account-card__text">
-              <span className="onboard-account-card__name">Olivia Rhye</span>
-              <span className="onboard-account-card__email">olivia@untitledui.com</span>
-            </div>
-            <button className="onboard-account-card__chevron" type="button" aria-label="Account options">
-              <img src={chevronSelector} width="16" height="16" alt="" aria-hidden="true" />
-            </button>
-          </div>
+          )}
         </div>
       </div>
     </aside>

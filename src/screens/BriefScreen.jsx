@@ -27,7 +27,8 @@ export default function BriefScreen({ vm }) {
 
   return (
     <div className="onboard-layout">
-      <OnboardSidebar currentStepIndex={vm.stepNow} onLogoClick={vm.toProjects} steps={vm.steps} />
+      {vm.sugCss && <style>{vm.sugCss}</style>}
+      <OnboardSidebar currentStepIndex={vm.stepNow} onLogoClick={vm.toProjects} steps={vm.steps} email={vm.userEmail} />
 
       <div className="onboard-content">
         <div className="onboard-content__body">
@@ -114,7 +115,13 @@ export default function BriefScreen({ vm }) {
           ) : (
             <span />
           )}
-          <div className="flex gap-12px">
+          <div className="flex items-center gap-12px wrap justify-flex-end">
+            {vm.isS5 && vm.oldDirs && !confirmGen && (
+              <span className="t-13px c-ink-2">Your answers changed since these directions were made. Generate to update them, or see the old ones as they are.</span>
+            )}
+            {(vm.canReturn || vm.oldDirs) && !confirmGen && (
+              <button className="onboard-btn-back" type="button" onClick={vm.backToResults}>{vm.canReturn ? "Back to results" : "See old directions"}</button>
+            )}
             {vm.notLast && (
               <button className="onboard-btn-next" type="button" onClick={vm.nextStep}>
                 Next
@@ -129,8 +136,8 @@ export default function BriefScreen({ vm }) {
             {vm.isS5 && confirmGen && (
               <div className="flex items-center gap-8px">
                 <span className="t-13px c-ink-2">This will discard your current refinements.</span>
-                {vm.canReturn && (
-                  <button className="p-6px-12px r-pill bd-1px-solid-grey-1 bg-bg t-13px" type="button" onClick={vm.backToResults}>Back to results</button>
+                {(vm.canReturn || vm.oldDirs) && (
+                  <button className="p-6px-12px r-pill bd-1px-solid-grey-1 bg-bg t-13px" type="button" onClick={vm.backToResults}>{vm.canReturn ? "Back to results" : "See old directions"}</button>
                 )}
                 <button className="p-6px-12px r-pill bd-1px-solid-grey-1 bg-bg t-13px" type="button" onClick={() => setConfirmGen(false)}>Cancel</button>
                 <button className="p-6px-12px r-pill bd-0 bg-action c-bg t-13px w-600" type="button" onClick={vm.generate}>Regenerate</button>

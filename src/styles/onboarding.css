@@ -1,8 +1,13 @@
 /* Two-column onboarding layout (StartScreen redesign) */
 .onboard-layout {
   display: grid;
-  grid-template-columns: 382px 1fr;
+  /* minmax(0, …) lets the content column shrink; plain 1fr grows to fit its widest child and overflows. */
+  grid-template-columns: 382px minmax(0, 1fr);
   min-height: 100dvh;
+}
+/* Beside the sidebar there isn't room for three columns until the window is wide. */
+@media (max-width: 1180px) {
+  .onboard-content .three { grid-template-columns: minmax(0, 1fr); }
 }
 
 .onboard-sidebar {
@@ -1046,4 +1051,15 @@ select:not([multiple]):has(option[value=""]:checked) {
 .comp-color:focus-within {
   outline: 2px solid var(--color-ink);
   outline-offset: 2px;
+}
+
+/* Narrow screens: the sidebar becomes a strip above the form instead of a 382px column. */
+@media (max-width: 800px) {
+  .onboard-layout { grid-template-columns: minmax(0, 1fr); }
+  .onboard-sidebar { position: static; height: auto; padding: 4px; }
+  .onboard-step__sub, .onboard-step__connector-line, .onboard-account-card { display: none; }
+  .onboard-steps { flex-direction: row; flex-wrap: wrap; gap: 4px 12px; }
+  .onboard-content, .onboard-content__body { min-height: 0; }
+  .onboard-content__body { padding: 24px 16px; gap: 24px; }
+  .onboard-footer { padding: 12px 16px; flex-wrap: wrap; gap: 8px; }
 }

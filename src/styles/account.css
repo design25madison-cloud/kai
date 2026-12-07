@@ -520,3 +520,9 @@
   gap: 12px;
   padding: 8px;
 }
+
+/* Narrow screens: the form only; the gradient panel needs the width. */
+@media (max-width: 800px) {
+  .auth-page { grid-template-columns: minmax(0, 1fr); }
+  .auth-left { display: none; }
+}
