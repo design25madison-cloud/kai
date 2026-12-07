@@ -55,7 +55,7 @@ export default class BrandApp extends Component {
   }
   sampleState() {
     const f = Object.assign(this.blankF(), {
-      name: 'Ferra', desc: '[Company description from your brief: what it does and for whom]', meaning: 'Fe, iron: strength that holds under load.',
+      name: 'Ferra', legal: '[Legal name]', industry: 'other', industryOther: '[Your industry]', desc: '[Company description from your brief: what it does and for whom]', meaning: 'Fe, iron: strength that holds under load.',
       buyerRole: '[Buyer role]', mot: '[What motivates them to purchase]', success: '[How they define success]', opRole: '[Operator role]', opTeam: '[Function or team]', opCares: '[What they care about]',
       problem: '[The problem your brief describes]', short: '[Why current solutions fall short]', diff: '[What makes you different]', diffWhy: '[Why this matters]',
       outcomes: '[Outcomes users want]', switchTo: '[What would make them switch]', value: '[Primary value]', emo: '[Secondary or emotional value]'
@@ -579,8 +579,12 @@ export default class BrandApp extends Component {
     const set = (patch) => this.setState(patch);
     const toggleIn = (key, v) => () => { const a = s[key]; set({ [key]: a.includes(v) ? a.filter(x => x !== v) : a.concat([v]) }); };
     const on = (b) => b ? { bg: 'var(--color-action)', fg: '#FFFFFF' } : { bg: '#FFFFFF', fg: 'var(--color-ink)' };
-    // Moving between brief steps drops competitor rows left blank.
-    const goStep = (n, then) => { const comps = s.comps.filter(c => !blank([c.name, c.url, c.color].join(''))); this.setState(Object.assign({ step: n }, comps.length < s.comps.length ? { comps } : {}), then); };
+    // Moving between brief steps drops competitor rows and domain fields left blank.
+    const goStep = (n, then) => {
+      const comps = s.comps.filter(c => !blank([c.name, c.url, c.color].join('')));
+      const doms = s.domains.filter(d => !blank(d));
+      this.setState(Object.assign({ step: n }, comps.length < s.comps.length ? { comps } : {}, doms.length < s.domains.length ? { domains: doms } : {}), then);
+    };
 
     const stepNames = ['General', 'Branding', 'Customer', 'Tone', 'Review'];
     const steps = stepNames.map((label, k) => {
@@ -608,8 +612,10 @@ export default class BrandApp extends Component {
     const fromField = (field, key, make) => () => { const v = (s.f[field] || '').trim(); if (!v) return; set({ [key]: s[key].concat([make ? make(v) : v]), f: Object.assign({}, s.f, { [field]: '' }) }); };
     const onEnter = (fn) => (e) => { if (e.key === 'Enter') { e.preventDefault(); fn(); } };
     const deliv = s.deliv.map((d, i) => ({ type: d.type, otherText: d.otherText || '', setType: listUpd('deliv', i, 'type'), setOtherText: listUpd('deliv', i, 'otherText'), remove: listRm('deliv', i) }));
-    const domains = s.domains.map((d, i) => ({ label: d, aria: 'Remove ' + d, remove: listRm('domains', i) }));
-    const addDomain = fromField('domainIn', 'domains');
+    // Domains are a stack of plain fields; with none saved yet there's still one empty field to type in.
+    const domainRows = s.domains.length ? s.domains : [''];
+    const domains = domainRows.map((d, i) => ({ value: d, set: listUpd('domains', i), canRemove: domainRows.length > 1, aria: 'Remove domain ' + (i + 1), remove: listRm('domains', i) }));
+    const addDomain = () => set({ domains: domainRows.concat(['']) });
     // Visuals to avoid stay one comma-separated answer in f.avoidOther, which the server fill and exports read.
     const avoidList = (f.avoidOther || '').split(',').map(x => x.trim()).filter(Boolean);
     const setAvoid = (list, extra) => set({ f: Object.assign({}, s.f, { avoidOther: list.join(', ') }, extra) });
@@ -638,7 +644,8 @@ export default class BrandApp extends Component {
 
     // [label, the answer as text, its step, the field to focus there]
     const core = [
-      ['Working name', f.name, 1, 'f-name'], ['Company description', f.desc, 1, 'f-desc'], ['Domains secured', s.domains.join(', '), 1, 'f-domainIn'], ['Name meaning', f.meaning, 2, 'f-meaning'], ['Tone of the name', s.tone.join(', '), 4, 'f-toneIn'],
+      ['Incubation name', f.name, 1, 'f-name'], ['Legal name', f.legal, 1, 'f-legal'], ['Company description', f.desc, 1, 'f-desc'],
+      ['Industry', f.industry === 'other' ? f.industryOther : f.industry, 1, 'f-industry'], ['Name meaning', f.meaning, 2, 'f-meaning'], ['Tone of the name', s.tone.join(', '), 4, 'f-toneIn'],
       ['Look and feel', Object.keys(s.looks).sort().map(k => lookPairs[k][s.looks[k]]).join(', '), 2], ['Colors or treatments to avoid', s.avoidC.concat(s.avoidT).join(', '), 2],
       ['Brands admired', s.brandsA.map(b => b.name).join(', '), 2, 'f-ba'], ['Core problem', f.problem, 3, 'f-problem'], ['Differentiation', f.diff, 3, 'f-diff']
     ];
@@ -749,6 +756,8 @@ export default class BrandApp extends Component {
       ...projectVals(this),
       isStart: s.screen === 'start', isBrief: s.screen === 'brief', isGen: s.screen === 'gen', isOut: s.screen === 'out',
       toBrief: () => set({ screen: 'brief', step: 1 }),
+      // Back from General: the same cleanup as moving between steps, then the onboarding screen.
+      toStart: () => goStep(s.step, () => this.setState({ screen: 'start' })),
       steps, stepNow: s.step, stepPct: (s.step / stepNames.length * 100) + '%', isS1: s.step === 1, isS2: s.step === 2, isS3: s.step === 3, isS4: s.step === 4, isS5: s.step === 5, notLast: s.step < 5,
       nextStep: () => goStep(Math.min(5, s.step + 1)),
       mockIntro: /^\[.*\]$/.test((f.desc || '').trim()) ? '' : this.short(f.desc, 180),
@@ -761,7 +770,7 @@ export default class BrandApp extends Component {
       avoidVisuals, avoidKey: onEnter(addAvoid),
       onSlider: (e) => { const k = e.target.name; set({ sl: Object.assign({}, s.sl, { [k]: Number(e.target.value) }) }); },
       deliv, addDeliv: () => set({ deliv: s.deliv.concat([{ type: 'Logo' }]) }),
-      domains, domainKey: onEnter(addDomain), votes, addVote: fromField('voteIn', 'votes'),
+      domains, addDomain, votes, addVote: fromField('voteIn', 'votes'),
       legalOpen: s.legalOpen, toggleLegal: () => set({ legalOpen: !s.legalOpen }), legalLabel: s.legalOpen ? 'Hide legal name' : 'Different legal name?',
       addTone: fromField('toneIn', 'tone'), toneHint: s.tone.length > 5 ? 'Three to five words give the clearest direction. More tend to cancel out.' : '', taglines, addTagline: () => set({ taglines: s.taglines.concat(['']) }),
       brandGroups, careChips, briefWords: copy, comps, compHint: s.comps.length > 5 ? 'Five main competitors are enough. Each one with a color narrows the palette.' : '', industries: INDUSTRIES, addComp: () => set({ comps: s.comps.concat([{ name: '', url: '' }]) }), alts, altKey: onEnter(fromField('altIn', 'alts')),

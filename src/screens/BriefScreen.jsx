@@ -1,6 +1,4 @@
 import { useEffect, useState } from "react";
-import Breadcrumbs from "./Breadcrumbs.jsx";
-import { SaveStatus } from "./ProjectChrome.jsx";
 import OnboardSidebar from "./OnboardSidebar.jsx";
 import StepBranding from "./StepBranding.jsx";
 import StepCustomer from "./StepCustomer.jsx";
@@ -11,8 +9,8 @@ import chevronLeft from "../assets/chevron-left.svg";
 import chevronRight from "../assets/chevron-right.svg";
 
 export default function BriefScreen({ vm }) {
-  const back = vm.stepNow > 1 ? vm.steps[vm.stepNow - 2].pick : undefined;
-  const [confirmStartOver, setConfirmStartOver] = useState(false);
+  // On General, Back returns to the onboarding screen.
+  const back = vm.stepNow > 1 ? vm.steps[vm.stepNow - 2].pick : vm.toStart;
   const [confirmGen, setConfirmGen] = useState(false);
 
   useEffect(() => {
@@ -32,22 +30,6 @@ export default function BriefScreen({ vm }) {
 
       <div className="onboard-content">
         <div className="onboard-content__body">
-          <div className="flex justify-space-between items-center gap-12px wrap">
-            <Breadcrumbs items={vm.crumbs} />
-            <div className="flex items-center gap-16px">
-              <SaveStatus vm={vm} />
-              {confirmStartOver ? (
-                <div className="flex items-center gap-8px">
-                  <span className="t-13px c-ink-2">This will clear all your work.</span>
-                  <button className="p-6px-12px r-pill bd-1px-solid-grey-1 bg-bg t-13px" type="button" onClick={() => setConfirmStartOver(false)}>Cancel</button>
-                  <button className="p-6px-12px r-pill bd-0 bg-danger c-bg t-13px" type="button" onClick={vm.startOver}>Yes, start over</button>
-                </div>
-              ) : (
-                <button className="p-8px-0 bd-0 bg-none t-13px td-underline c-ink-2" type="button" onClick={() => setConfirmStartOver(true)}>Start over</button>
-              )}
-            </div>
-          </div>
-
           {vm.isS1 && <StepGeneral vm={vm} />}
           {vm.isS2 && <StepBranding vm={vm} />}
           {vm.isS3 && <StepCustomer vm={vm} />}
