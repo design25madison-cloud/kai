@@ -7,9 +7,8 @@
 // state.sugg remembers what was suggested, by key ("f.name" for a text answer, "tone" for a list).
 // A field counts as still suggested while its value equals that entry. "Confirm all" empties it.
 
-const SLIDER_DEFAULT = { warmth: 50, energy: 50, serious: 50 };
-// Answers the brief starts with, which count as not answered yet.
-const STARTS_AS = { "f.who": "operator", sl: SLIDER_DEFAULT };
+// The sliders start in the middle, which counts as not answered yet.
+const SLIDER_DEFAULT = { warmth: 50, energy: 50, serious: 50, detail: 50 };
 
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 // No answer yet: nothing, only spaces, or an empty list or object. The brief's Core checks use it too.
@@ -34,7 +33,9 @@ export function applyFill(state, fill) {
 
   const isOpen = (key) => {
     const current = valueAt(state, key);
-    return blank(current) || same(current, STARTS_AS[key]) || (key in before && same(current, before[key]));
+    // Projects saved before the detail slider have no detail value; missing counts as the middle.
+    const untouchedSliders = key === "sl" && same({ ...SLIDER_DEFAULT, ...current }, SLIDER_DEFAULT);
+    return blank(current) || untouchedSliders || (key in before && same(current, before[key]));
   };
   const take = (key, value, write) => {
     if (!isOpen(key)) return;
@@ -52,9 +53,5 @@ export function applyFill(state, fill) {
 
   patch.f = f;
   patch.sugg = sugg;
-  // Sections of the brief that stay folded until they have an answer.
-  if (f.legal) patch.legalOpen = true;
-  if (f.endWho || f.endCares) patch.endOn = true;
-  if (f.sigReact || f.sigEasier) patch.sigOpen = true;
   return { patch, filled };
 }

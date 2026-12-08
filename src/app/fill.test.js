@@ -2,16 +2,36 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { applyFill, blank, suggestedKeys } from "./fill.js";
 
-const empty = () => ({ f: { name: "", desc: "", who: "operator" }, tone: [], sl: { warmth: 50, energy: 50, serious: 50 }, looks: {} });
+const empty = () => ({ f: { name: "", desc: "", imagery: "" }, tone: [], users: [], brandsD: [], sl: { warmth: 50, energy: 50, serious: 50, detail: 50 }, looks: {} });
 const after = (state, patch) => ({ ...state, ...patch });
 
 test("suggestions fill empty answers and are remembered as suggestions", () => {
   const state = empty();
-  const { patch, filled } = applyFill(state, { f: { name: "Ferra", who: "buyer" }, tone: ["Sturdy"], sl: { warmth: 80 } });
+  const { patch, filled } = applyFill(state, { f: { name: "Ferra", imagery: "Steel mills." }, tone: ["Sturdy"], sl: { detail: 75 } });
   assert.equal(filled, 4);
-  assert.deepEqual([patch.f.name, patch.f.who, patch.tone], ["Ferra", "buyer", ["Sturdy"]]);
-  assert.deepEqual(patch.sl, { warmth: 80, energy: 50, serious: 50 });
-  assert.deepEqual(suggestedKeys(after(state, patch)).sort(), ["f.name", "f.who", "sl", "tone"]);
+  assert.deepEqual([patch.f.name, patch.f.imagery, patch.tone], ["Ferra", "Steel mills.", ["Sturdy"]]);
+  assert.deepEqual(patch.sl, { warmth: 50, energy: 50, serious: 50, detail: 75 });
+  assert.deepEqual(suggestedKeys(after(state, patch)).sort(), ["f.imagery", "f.name", "sl", "tone"]);
+});
+
+test("users and disliked brands are filled like any other list, and never over the person's own", () => {
+  const users = [{ who: "Site foremen", describe: "", problem: "Late steel.", short: "" }];
+  const brandsD = [{ name: "Acme", why: "Too loud." }];
+  const { patch, filled } = applyFill(empty(), { users, brandsD });
+  assert.equal(filled, 2);
+  assert.deepEqual([patch.users, patch.brandsD], [users, brandsD]);
+
+  const mine = { ...empty(), users: [{ who: "Buyers", describe: "", problem: "", short: "" }] };
+  const again = applyFill(mine, { users, brandsD });
+  assert.equal(again.filled, 1);
+  assert.equal(again.patch.users, undefined);
+});
+
+test("sliders moved by the person are kept; a project saved before the detail slider still counts as untouched", () => {
+  assert.equal(applyFill({ ...empty(), sl: { warmth: 25, energy: 50, serious: 50, detail: 50 } }, { sl: { energy: 75 } }).filled, 0);
+  const { patch, filled } = applyFill({ ...empty(), sl: { warmth: 50, energy: 50, serious: 50 } }, { sl: { energy: 75 } });
+  assert.equal(filled, 1);
+  assert.deepEqual(patch.sl, { warmth: 50, energy: 75, serious: 50, detail: 50 });
 });
 
 test("an answer the person typed is never replaced", () => {

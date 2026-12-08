@@ -4,7 +4,7 @@ import { ALL_SECTIONS, typeScaleOf } from "./exports.js";
 import accounts from "./store.js";
 import { ensureFonts } from "./fonts.js";
 import { flowVals, newMeeting } from "./flow.js";
-import { GEN_VERSION, colorName, contrast, generateDirections, hexToHsl, hslToHex, modelBrief, modelRole, modelRows, withModel } from "./generate.js";
+import { FORM_ANSWERS, GEN_VERSION, colorName, contrast, generateDirections, hexToHsl, hslToHex, lookWords, modelBrief, modelRole, modelRows, withModel } from "./generate.js";
 import { isSearching, markImagesUsed, pinImages, shownImages, splitLabel, subscribe as onImages } from "./referenceImages.js";
 import { INDUSTRIES } from "./layers.js";
 import { briefCopy } from "./briefCopy.js";
@@ -17,7 +17,9 @@ import { blank } from "./fill.js";
 
 const SETTLE_MS = 30000;
 const AI_MS = 90000;
-const AI_DOWN = 'The AI was unavailable, so these are the standard directions.';
+const AI_DOWN = "The AI isn't answering right now, so no directions were made. Your answers are saved. Try again in a few minutes.";
+const REGEN_DOWN = "The AI isn't answering right now, so nothing changed. Try again in a few minutes.";
+const SCRATCH = ['avoidIn', 'toneIn', 'bannedIn', 'brandAIn'];
 
 // The four answers each Audience user has (Figma "Audience" frame).
 const USER_FIELDS = ['who', 'describe', 'problem', 'short'];
@@ -28,8 +30,8 @@ export default class BrandApp extends Component {
     this.state = {
       screen: 'splash', step: 1, dirs: null,
       f: this.blankF(), tone: [], looks: {}, lookSl: {}, sl: { warmth: 50, energy: 50, serious: 50, detail: 50 },
-      avoidC: [], keepC: [], avoidT: [], banned: [], brandsA: [], brandsD: [], deliv: [], domains: [], votes: [], taglines: [], buyerCares: [], comps: [], alts: [], users: [],
-      refs: [], refTags: {}, legalOpen: false, endOn: false, sigOpen: false,
+      avoidC: [], keepC: [], avoidT: [], banned: [], brandsA: [], brandsD: [], domains: [], taglines: [], comps: [], users: [],
+      refs: [], refTags: {},
       pk: { open: false, mode: 'avoid', h: 280, s: 70, l: 30, text: null },
       genStep: 0, aiAnswer: null, regenBusy: {}, option: 0, edit: null, allMenu: false, toast: '', undo: null, ov: [{}, {}, {}],
       view: 'dir', darkPrev: false, cmode: false, comments: [], draft: null, cid: 0,
@@ -52,23 +54,18 @@ export default class BrandApp extends Component {
     this.storeDirs();
   }
   blankF() {
-    const keys = ['name', 'legal', 'desc', 'domainIn', 'voteIn', 'meaning', 'imagery', 'toneIn', 'brandFeel', 'lookNote', 'colorDir', 'avoidOther', 'bannedIn', 'brandAIn', 'buyerRole', 'mot', 'success', 'opRole', 'opTeam', 'opCares', 'endWho', 'endCares',
-      'problem', 'short', 'altIn', 'diff', 'diffWhy', 'outcomes', 'switchTo', 'value', 'emo', 'wedge', 'wedgeWhy', 'feel', 'diffFeel', 'wfStart', 'wfAha', 'wfSuccess', 'sigReact', 'sigEasier', 'site', 'industry', 'industryOther'];
-    const o = { who: 'operator' }; keys.forEach(k => { o[k] = ''; }); return o;
+    const keys = ['name', 'legal', 'desc', 'meaning', 'imagery', 'toneIn', 'brandFeel', 'lookNote', 'avoidOther', 'bannedIn', 'brandAIn', 'diffFeel', 'industry', 'industryOther'];
+    const o = {}; keys.forEach(k => { o[k] = ''; }); return o;
   }
   sampleState() {
     const f = Object.assign(this.blankF(), {
-      imagery: '[Imagery the brand should use]', name: 'Ferra', legal: '[Legal name]', industry: 'other', industryOther: '[Your industry]', desc: '[Company description from your brief: what it does and for whom]', meaning: 'Fe, iron: strength that holds under load.',
-      buyerRole: '[Buyer role]', mot: '[What motivates them to purchase]', success: '[How they define success]', opRole: '[Operator role]', opTeam: '[Function or team]', opCares: '[What they care about]',
-      problem: '[The problem your brief describes]', short: '[Why current solutions fall short]', diff: '[What makes you different]', diffWhy: '[Why this matters]',
-      outcomes: '[Outcomes users want]', switchTo: '[What would make them switch]', value: '[Primary value]', emo: '[Secondary or emotional value]'
+      imagery: '[Imagery the brand should use]', name: 'Ferra', legal: '[Legal name]', industry: 'other', industryOther: '[Your industry]', desc: '[Company description from your brief: what it does and for whom]', meaning: 'Fe, iron: strength that holds under load.'
     });
     return {
       f, tone: ['Sturdy', 'Industrial', 'Precise'], looks: { 0: 'a', 1: 'b', 2: 'b', 3: 'b' }, sl: { warmth: 35, energy: 45, serious: 70, detail: 50 },
       avoidC: ['#5A136A'], avoidT: ['Gradients', 'Neon'], banned: ['[Word to avoid]'],
       brandsA: [{ name: '[Brand you admire]', why: '[Why]' }],
-      deliv: [{ type: 'Logo' }, { type: 'Website' }], domains: ['ferra.example'], votes: ['Ferra', '[Alternate name]'],
-      taglines: ['[Working tagline]'], buyerCares: ['ROI', 'Reliability'], comps: [{ name: '[Competitor]', url: '' }], alts: ['[Current workaround]'],
+      domains: ['ferra.example'], taglines: ['[Working tagline]'], comps: [{ name: '[Competitor]', url: '' }],
       users: [{ who: '[Who the user is]', describe: '[Describe the user]', problem: '[The problem it solves for them]', short: '[Why existing solutions fall short]' }]
     };
   }
@@ -125,8 +122,12 @@ export default class BrandApp extends Component {
   // The three directions come from the brief: each is a blend of one to three archetypes
   // (see generate.js and docs/archetypes.md). Cached until the brief inputs change.
   // Keys are sorted because the server's database reorders them, and this is compared after a reload.
-  // avoidIn is text still being typed, not an answer, so it is left out.
-  genInputs() { const s = this.state; return JSON.stringify([s.f, s.tone, s.sl, s.looks, s.avoidC, s.keepC, s.avoidT, s.comps, s.refs, s.refTags, s.keep], (k, v) => k === 'avoidIn' ? undefined : v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map(x => [x, v[x]])) : v); }
+  // Every form answer (FORM_ANSWERS in generate.js), then the uploads generation reads. Text still being
+  // typed into an add box (SCRATCH) is not an answer, so it is left out.
+  genInputs() {
+    const s = this.state, keys = [...new Set(FORM_ANSWERS.map(p => p.split('.')[0]))].concat(['refs', 'refTags', 'keep']);
+    return JSON.stringify(keys.map(k => s[k]), (k, v) => SCRATCH.includes(k) ? undefined : v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map(x => [x, v[x]])) : v);
+  }
   // A project shows the directions stored with it (storeDirs), so photo searches and deploys don't change them.
   generated() {
     const s = this.state, saved = s.dirs && s.dirs.v === GEN_VERSION ? s.dirs : null;
@@ -159,7 +160,7 @@ export default class BrandApp extends Component {
     this.setState({ aiAnswer: null, dirs: JSON.parse(JSON.stringify({ v: GEN_VERSION, in: this.genInputs(), directions: g.directions, recommended: g.recommended, images })) });
   }
   // Generate on the hosted version: the server's AI picks each option's colors and type while the
-  // generating screen shows. Returns what Generate waits on; failed means the rule-built directions show as they are.
+  // generating screen shows. Returns what Generate waits on; failed means no directions are shown and Generate goes back to Review.
   askModel() {
     const s = this.state, pid = s.projectId, inputs = this.genInputs(), ask = { failed: false }, ctl = new AbortController();
     const sent = this.postDirections(modelBrief(s), ctl.signal);
@@ -169,7 +170,7 @@ export default class BrandApp extends Component {
       if (this._aiWait !== ask) return;
       this._aiWait = null; clearTimeout(timer);
       if (options && this.state.projectId === pid && this.state.screen === 'gen') this.setState({ aiAnswer: { in: inputs, options } }); else ask.failed = true;
-      if (err && err.status === 429) ask.message = err.message + ' These are the standard directions.'; // The day's limit, not an outage.
+      if (err && err.status === 429) ask.message = err.message; // The day's limit, not an outage.
     };
     const timer = setTimeout(() => { ctl.abort(); done(null); }, AI_MS);
     sent.then(a => done(a.options), err => done(null, err));
@@ -179,8 +180,8 @@ export default class BrandApp extends Component {
   postDirections(body, signal) { return accounts.canFill && this.state.projectId ? accounts.directions(this.state.projectId, body, signal) : null; }
   postRegen(body, signal) { return accounts.canFill && this.state.projectId ? accounts.regenerate(this.state.projectId, body, signal) : null; }
   // Regenerate on an AI direction's palette or typography asks the AI for one new one (server/directions.js),
-  // told what the other options show and what this one has shown. A refusal of the checks is said plainly;
-  // any other failure falls back to the rules' variants. The answer is kept in ov, so it's saved and Undo works.
+  // told what the other options show and what this one has shown. Any failure is said plainly and changes
+  // nothing. The answer is kept in ov, so it's saved and Undo works.
   regenWithModel(i, m) {
     const s = this.state, base = this.opts()[i], d = this.optionData(i), ov = s.ov[i] || {}, pid = s.projectId, key = i + ':' + m;
     const locked = m === 'palette' ? d.colors.filter(c => c.locked).map(c => ({ role: modelRole(c.role), hex: c.show })) : [];
@@ -202,7 +203,7 @@ export default class BrandApp extends Component {
       if (this.state.projectId !== pid) return;
       this.setState(st => { const busy = Object.assign({}, st.regenBusy); delete busy[key]; return { regenBusy: busy }; });
       if (this._gens !== gen || parts(this.state.ov[i] || {}).some((x, k) => x !== was[k])) return;
-      if (!r) return err && (err.status === 422 || err.status === 429) ? this.showToast(err.message) : this.ruleRegen(i, [m]);
+      if (!r) return this.showToast(err && (err.status === 422 || err.status === 429) ? err.message : REGEN_DOWN);
       const prev = this.state.ov[i] || {}, roles = locked.map(c => c.role);
       let patch;
       if (m === 'palette') {
@@ -593,13 +594,13 @@ export default class BrandApp extends Component {
         keep('users', u => !blank(USER_FIELDS.map(k => u[k] || '').join('')))), then);
     };
 
-    const stepNames = ['General', 'Branding', 'Customer', 'Tone', 'Review'];
+    const stepNames = ['General', 'Branding', 'Audience', 'Voice', 'Review'];
     const steps = stepNames.map((label, k) => {
       const n = k + 1;
       return { label, current: s.step === n ? 'step' : undefined, pick: () => goStep(n) };
     });
 
-    // Customer and Tone wording follows who the industry sells to; picked words outside the list stay shown.
+    // The suggested tone words follow who the industry sells to; picked words outside the list stay shown.
     const copy = briefCopy(f.industry);
     const toneChips = s.tone.filter(t => !copy.tone.includes(t)).concat(copy.tone).map(label => Object.assign({ label, on: s.tone.includes(label), toggle: toggleIn('tone', label) }, on(s.tone.includes(label))));
     const treatChips = ['Gradients', 'Neon', 'All caps', 'Drop shadows', 'Pill buttons'].map(label => Object.assign({ label, on: s.avoidT.includes(label), toggle: toggleIn('avoidT', label) }, on(s.avoidT.includes(label))));
@@ -631,7 +632,6 @@ export default class BrandApp extends Component {
     const brandRows = (key) => rowsOf(key, { name: '', why: '' }).map((b, i, all) => ({ name: b.name || '', why: b.why || '', setName: rowSet(key, { name: '', why: '' }, i, 'name'), setWhy: rowSet(key, { name: '', why: '' }, i, 'why'), canRemove: all.length > 1, remove: listRm(key, i) }));
     const compRows = () => rowsOf('comps', { name: '', url: '' }).map((c, i, all) => ({ name: c.name || c.url || '', why: c.why || '', setName: rowSet('comps', { name: '', url: '' }, i, 'name'), setWhy: rowSet('comps', { name: '', url: '' }, i, 'why'), canRemove: all.length > 1, remove: listRm('comps', i) }));
     // Voice tone sliders: five snap points stored as 0/25/50/75/100, so generate.js's <40 / >60 reads still hold.
-    // "detail" (Comprehensive to Simple) is new and nothing downstream reads it yet.
     const voiceSliders = [['warmth', 'Warm', 'Professional', true], ['energy', 'Calm', 'Energetic', true], ['serious', 'Playful', 'Serious', true], ['detail', 'Comprehensive', 'Simple', true]]
       .map(([key, left, right, help]) => ({ key, left, right, help, id: 'f-sl-' + key, val: Math.round((s.sl[key] === undefined ? 50 : s.sl[key]) / 25),
         set: (e) => set({ sl: Object.assign({}, s.sl, { [key]: Number(e.target.value) * 25 }) }) }));
@@ -643,15 +643,13 @@ export default class BrandApp extends Component {
     const setPk = (patch) => set({ pk: Object.assign({}, s.pk, patch) });
     const listUpd = (key, i, field) => (e) => { const a = s[key].map(x => (typeof x === 'object' ? Object.assign({}, x) : x)); if (field) a[i][field] = e.target.value; else a[i] = e.target.value; set({ [key]: a }); };
     const listRm = (key, i) => () => set({ [key]: s[key].filter((_, j) => j !== i) });
-    // Audience users. Generation, exports and the server fill don't read these yet (they still read
-    // the older problem/short/opRole fields); an engineer needs to wire them in.
+    // Audience users.
     const blankUser = { who: '', describe: '', problem: '', short: '' };
     const userList = rowsOf('users', blankUser);
     const userRows = userList.map((u, i, all) => Object.assign({ n: i + 1, canRemove: all.length > 1, remove: listRm('users', i) },
       ...USER_FIELDS.map(k => ({ [k]: u[k] || '', ['set' + k[0].toUpperCase() + k.slice(1)]: rowSet('users', blankUser, i, k) }))));
     const fromField = (field, key, make) => () => { const v = (s.f[field] || '').trim(); if (!v) return; set({ [key]: s[key].concat([make ? make(v) : v]), f: Object.assign({}, s.f, { [field]: '' }) }); };
     const onEnter = (fn) => (e) => { if (e.key === 'Enter') { e.preventDefault(); fn(); } };
-    const deliv = s.deliv.map((d, i) => ({ type: d.type, otherText: d.otherText || '', setType: listUpd('deliv', i, 'type'), setOtherText: listUpd('deliv', i, 'otherText'), remove: listRm('deliv', i) }));
     // Domains are a stack of plain fields; with none saved yet there's still one empty field to type in.
     const domainRows = s.domains.length ? s.domains : [''];
     const domains = domainRows.map((d, i) => ({ value: d, set: listUpd('domains', i), canRemove: domainRows.length > 1, aria: 'Remove domain ' + (i + 1), remove: listRm('domains', i) }));
@@ -661,8 +659,6 @@ export default class BrandApp extends Component {
     const setAvoid = (list, extra) => set({ f: Object.assign({}, s.f, { avoidOther: list.join(', ') }, extra) });
     const avoidVisuals = avoidList.map((label, i) => ({ label, aria: 'Remove ' + label, remove: () => setAvoid(avoidList.filter((_, j) => j !== i)) }));
     const addAvoid = () => { const v = (f.avoidIn || '').trim(); if (v) setAvoid(avoidList.concat([v]), { avoidIn: '' }); };
-    const swap = (i, j) => () => { if (j < 0 || j >= s.votes.length) return; const a = s.votes.slice(); const t = a[i]; a[i] = a[j]; a[j] = t; set({ votes: a }); };
-    const votes = s.votes.map((v, i) => ({ rank: (i + 1) + '.', label: v, up: swap(i, i - 1), down: swap(i, i + 1), upAria: 'Move ' + v + ' up', downAria: 'Move ' + v + ' down', aria: 'Remove ' + v, remove: listRm('votes', i) }));
     const taglines = s.taglines.map((t, i) => ({ text: t, set: listUpd('taglines', i), remove: listRm('taglines', i) }));
     const comps = s.comps.map((c, i) => ({ name: c.name, url: c.url, color: c.color || '', setName: listUpd('comps', i, 'name'), setUrl: listUpd('comps', i, 'url'), setColor: (e) => listUpd('comps', i, 'color')({ target: { value: e.target.value.toUpperCase() } }), remove: listRm('comps', i) }));
     const bannedChips = s.banned.map((w, i) => ({ label: w, aria: 'Remove ' + w, remove: listRm('banned', i) }));
@@ -687,7 +683,7 @@ export default class BrandApp extends Component {
     const core = [
       ['Incubation name', f.name, 1, 'f-name'], ['Legal name', f.legal, 1, 'f-legal'], ['Company description', f.desc, 1, 'f-desc'],
       ['Industry', f.industry === 'other' ? f.industryOther : f.industry, 1, 'f-industry'], ['Name meaning', f.meaning, 2, 'f-meaning'], ['Taglines or keywords', s.taglines.join(', '), 2, 'f-taglines'],
-      ['Imagery', f.imagery, 2, 'f-imagery'], ['Look and feel', Object.keys(s.looks).sort().map(k => lookPairs[k][s.looks[k]]).join(', '), 2],
+      ['Imagery', f.imagery, 2, 'f-imagery'], ['Look and feel', lookWords(s.looks, s.lookSl).join(', ') || (Object.keys(s.lookSl || {}).length ? 'No preference' : ''), 2, 'f-look-0'],
       ['Main competitor', s.comps.map(c => c.name || c.url).join(', '), 2, 'f-comp-0'], ['Tones', s.tone.join(', '), 4, 'f-toneIn'], ['Words to avoid', s.banned.join(', '), 4, 'f-banned']
     ].concat(userFields);
     const missing = core.filter(c => blank(c[1])).length;
@@ -805,15 +801,13 @@ export default class BrandApp extends Component {
       nextStep: () => goStep(Math.min(5, s.step + 1)),
       mockIntro: /^\[.*\]$/.test((f.desc || '').trim()) ? '' : this.short(f.desc, 180),
       // The person's own working tagline reads truer in the mockup hero than the archetype's sample headline.
-      mockHeadline: this.short(s.taglines.find(t => (t || '').trim() && !/^\[.*\]$/.test(t.trim())), 80), briefDesc: this.short(f.desc, 280), briefProblem: this.short(f.problem, 280),
+      mockHeadline: this.short(s.taglines.find(t => (t || '').trim() && !/^\[.*\]$/.test(t.trim())), 80), briefDesc: this.short(f.desc, 280),
       banned: s.banned, bannedChips, addBanned, bannedKey: onEnter(addBanned),
       f, onField: (e) => { const k = e.target.name; set({ f: Object.assign({}, s.f, { [k]: e.target.value }) }); },
       // On each brief step's wrapper: a text answer loses its outer spaces when focus leaves it.
       trimField: (e) => { const k = e.target.name, v = s.f[k]; if (typeof v === 'string' && v !== v.trim()) set({ f: Object.assign({}, s.f, { [k]: v.trim() }) }); },
       avoidVisuals, avoidKey: onEnter(addAvoid),
-      deliv, addDeliv: () => set({ deliv: s.deliv.concat([{ type: 'Logo' }]) }),
-      domains, addDomain, votes, addVote: fromField('voteIn', 'votes'),
-      legalOpen: s.legalOpen, toggleLegal: () => set({ legalOpen: !s.legalOpen }), legalLabel: s.legalOpen ? 'Hide legal name' : 'Different legal name?',
+      domains, addDomain,
       addTone, toneKey: onEnter(addTone), toneHint: s.tone.length > 5 ? 'Three to five words give the clearest direction. More tend to cancel out.' : '', taglines, addTagline: () => set({ taglines: s.taglines.concat(['']) }),
       brandGroups, comps, compHint: s.comps.length > 5 ? 'Five main competitors are enough. Each one with a color narrows the palette.' : '', industries: INDUSTRIES, addComp: () => set({ comps: s.comps.concat([{ name: '', url: '' }]) }),
       domainShown: s.domains[0] || 'yourname.com',
@@ -845,6 +839,7 @@ export default class BrandApp extends Component {
       fillSample: () => { const smp = this.sampleState(); const nf = Object.assign({}, smp.f); Object.keys(s.f).forEach(k => { if (s.f[k]) nf[k] = s.f[k]; }); const patch = { f: nf }; Object.keys(smp).forEach(k => { if (k === 'f') return; const cur = s[k]; const empty = Array.isArray(cur) ? cur.length === 0 : (cur && typeof cur === 'object' ? Object.keys(cur).length === 0 : !cur); if (empty) patch[k] = smp[k]; }); set(patch); },
       generate: () => {
         if (missing > 0) return;
+        const before = s.dirs; // Kept if the AI makes nothing, so a failed Generate loses no directions.
         set({ screen: 'gen', genStep: 0, dirs: null, aiAnswer: null }); clearInterval(this._g);
         this._gens = (this._gens || 0) + 1; // A Regenerate still running belongs to the directions before.
         const ask = this.askModel();
@@ -852,9 +847,12 @@ export default class BrandApp extends Component {
           const n = this.state.genStep + 1;
           if (n <= 4) return this.setState({ genStep: n });
           if (this._aiWait === ask) return; // The AI is still answering; askModel's time limit ends the wait.
-          clearInterval(this._g); const rec = this.generated().recommended || 0;
+          clearInterval(this._g);
+          // The hosted version makes directions only with the AI: without it, back to Review, and say why.
+          // The rules' directions built while waiting are dropped too, so Back to results can't show them.
+          if (ask.failed) { this._genKey = this._genIn = null; this.setState({ screen: 'brief', step: 5, dirs: before }); return this.showToast(ask.message || AI_DOWN, null, 8000); }
+          const rec = this.generated().recommended || 0;
           this.setState({ screen: 'out', option: rec, mixPick: { word: rec, palette: rec, type: rec, refs: rec, voice: rec }, ov: this.followOv(), mixBase: null, comments: [], view: 'dir', draft: null, darkPrev: false, cmode: false, meeting: Object.assign({}, this.state.meeting, { marks: {}, notice: null, agreedRound: null }) });
-          if (ask.failed) this.showToast(ask.message || AI_DOWN, null, 8000);
         }, 650);
       },
       genSteps,

@@ -1,5 +1,7 @@
 // Builds export files from a direction, limited to the chosen sections.
 // Pure functions apart from downloadFile: no app state.
+import { lookWords, sliderWords } from "./generate.js";
+import { INDUSTRY_BY_ID } from "./layers.js";
 import { referenceImage, splitLabel } from "./referenceImages.js";
 
 export const ALL_SECTIONS = ["mood", "word", "palette", "ui", "type", "refs", "preview", "voice"];
@@ -104,25 +106,30 @@ ${imports.join("\n")}
 `;
 }
 
-// Who the brand is for and why it exists, from the brief. Only answered questions appear.
-function briefContext(f, { tone = [], comps = [], alts = [], taglines = [] }) {
+// Every other answer in the brief (FORM_ANSWERS in generate.js). Only answered questions appear.
+function briefContext(f, { tone = [], comps = [], taglines = [], users = [], brandsA = [], brandsD = [], keepC = [], looks, lookSl, sl }) {
   const join = (...parts) => parts.filter((p) => !isPlaceholder(p)).map((p) => p.trim().replace(/[.]$/, "")).join(". ");
   // "Label: answer", or nothing when the answer is empty or still a sample placeholder.
   const said = (label, v) => (isPlaceholder(v) ? "" : label + v);
   const names = (list) => list.map((x) => (typeof x === "string" ? x : x.name)).filter((x) => !isPlaceholder(x)).join(", ");
+  // Brands and competitors: "Name: why", one after another.
+  const reasons = (list) => list.map((x) => [x.name || x.url, x.why].filter((p) => !isPlaceholder(p)).map((p) => p.trim()).join(": ")).filter(Boolean).join("; ");
+  const industry = INDUSTRY_BY_ID[f.industry] ? INDUSTRY_BY_ID[f.industry].label : f.industry === "other" ? f.industryOther : "";
   return [
-    ["Buyer", join(f.buyerRole, said("Motivated by: ", f.mot), said("Success for them: ", f.success))],
-    ["Day-to-day user", join([f.opRole, f.opTeam].filter((p) => !isPlaceholder(p)).join(", "), said("Cares about: ", f.opCares))],
-    ["End user", join(f.endWho, said("Cares about: ", f.endCares))],
-    ["Problem today", join(f.problem, said("Current solutions fall short because: ", f.short))],
-    ["What makes it different", join(f.diff, said("Why it matters: ", f.diffWhy))],
-    ["Outcomes users want", join(f.outcomes)],
-    ["Primary value", join(f.value)],
-    ["Emotional value", join(f.emo)],
-    ["How it should feel to use", join(f.feel)],
-    ["Competitors", names(comps)],
-    ["Alternatives people use today", names(alts)],
+    ["Legal name", join(f.legal)],
+    ["Industry", join(industry)],
+    ...users.map((u, k) => [`User ${k + 1}`, join(u.who, u.describe, said("Problem it solves for them: ", u.problem), said("Existing solutions fall short because: ", u.short))]),
+    ["Competitors", reasons(comps)],
+    ["Brands admired", reasons(brandsA)],
+    ["Brands disliked", reasons(brandsD)],
+    ["Imagery", join(f.imagery)],
+    ["Look and feel", lookWords(looks, lookSl).join(", ")],
+    ["More on the look", join(f.lookNote)],
+    ["Colors to use", keepC.join(", ")],
     ["Tone", names(tone)],
+    ["Voice", sliderWords(sl).join("; ")],
+    ["Feeling to convey", join(f.brandFeel)],
+    ["What should feel different", join(f.diffFeel)],
     ["Working taglines", names(taglines)],
   ]
     .filter(([, text]) => text)
@@ -136,7 +143,8 @@ export function claudeMd({ d, f, avoidC, avoidT, banned = [], domains, agreedRou
   const about = [];
   if (!isPlaceholder(f.desc)) about.push(f.desc);
   if (!isPlaceholder(f.meaning)) about.push("Name meaning: " + f.meaning);
-  if (domains && domains[0]) about.push("Domain: " + domains[0]);
+  const owned = (domains || []).filter((x) => !isPlaceholder(x));
+  if (owned.length) about.push((owned.length > 1 ? "Domains: " : "Domain: ") + owned.join(", "));
   const contrast =
     Number(d.uiRatio) >= 4.5
       ? `White text on it is ${d.uiRatio}:1, which passes AA.`
@@ -159,7 +167,6 @@ export function claudeMd({ d, f, avoidC, avoidT, banned = [], domains, agreedRou
   const rules = [];
   if (has("ui")) rules.push(`Use the UI primary (\`--ui-primary\`, ${d.ui}) for buttons and links. ${contrast}`, `Use ${d.uiHover} for the hover state of the UI primary.`);
   if (has("palette")) {
-    if ((f.colorDir || "").trim()) rules.push("Color direction from the brief: " + f.colorDir.trim());
     rules.push(`Keep ${d.accentName} (${d.accent}) to accents. Don't use it for buttons or links.`);
     if (d.gradientCss) rules.push(`Use the brand gradient (\`--brand-gradient\`) only for hero areas and brand moments. Never put it behind body text or on buttons and inputs.`);
     else rules.push("Don't use gradients. This direction is flat color.");

@@ -187,6 +187,29 @@ test("a project with directions reopens on them unless its answers changed, and 
   mock.timers.reset();
 });
 
+test("a project saved before the Audience step opens with its user answers as User 1, and the newer answers' defaults", async () => {
+  mock.timers.enable({ apis: ["setTimeout"] });
+  const app = makeApp();
+  const f = { name: "Ferra", opRole: "Site foreman", opTeam: "Operations", opCares: "Uptime", problem: "Slow audits", short: "Paper forms" };
+  stored = { id: "p", updatedAt: 1, data: { screen: "brief", step: 3, f, sl: { warmth: 30, energy: 50, serious: 70 }, looks: { 0: "a" } } };
+  const before = saves.length;
+  await projectVals(app).openProject("p");
+  assert.deepEqual(app.state.users, [{ who: "Site foreman", describe: "Uptime. Operations", problem: "Slow audits", short: "Paper forms" }]);
+  assert.deepEqual([app.state.brandsD, app.state.lookSl, app.state.sl], [[], {}, { detail: 50, warmth: 30, energy: 50, serious: 70 }]);
+  mock.timers.tick(700);
+  assert.equal(saves.length, before, "opening it isn't a change");
+  // Users already there are kept as they are; a project with nothing about its user gets none.
+  const users = [{ who: "Nurses", describe: "", problem: "", short: "" }];
+  stored = { id: "p", updatedAt: 1, data: { screen: "brief", step: 3, f, users } };
+  await projectVals(app).openProject("p");
+  assert.deepEqual(app.state.users, users);
+  stored = { id: "p", updatedAt: 1, data: { screen: "brief", step: 3, f: { name: "Ferra", endWho: "  " } } };
+  await projectVals(app).openProject("p");
+  assert.deepEqual(app.state.users, []);
+  stored = null;
+  mock.timers.reset();
+});
+
 test("a new brand left untouched isn't kept; one that was changed, or that existed before, is", async () => {
   const app = makeApp();
   deleted.length = 0;

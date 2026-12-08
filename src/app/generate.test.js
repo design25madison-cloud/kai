@@ -79,26 +79,26 @@ const { hexToOklch, colorName, hexToHsl } = await import("./generate.js");
 const hueOf = (hex) => hexToOklch(hex)[2];
 const near = (h, target, tol) => Math.abs(((h - target + 540) % 360) - 180) <= tol;
 
-test("named colors in the color direction lead the palette", () => {
+test("named colors in the look and feel details lead the palette", () => {
   const cases = [
-    // [color direction, primary hue, hues that must appear among the accents]
+    // [look and feel details, primary hue, hues that must appear among the accents]
     ["Charred red-orange and deep vine green", 40, [145]],
     ["fox orange, paper cream and ink blue with a touch of moss", 55, [262]],
     ["deep teal and wind-blue with one electric lime accent", 195, [262, 125]],
   ];
-  for (const [colorDir, primary, accents] of cases) {
-    const { directions } = generateDirections(brief({ colorDir }), () => null);
+  for (const [lookNote, primary, accents] of cases) {
+    const { directions } = generateDirections(brief({ lookNote }), () => null);
     for (const d of directions) {
       const pal = d.palettes[0];
-      assert.ok(near(hueOf(pal[0][1]), primary, 20), `${colorDir}: primary ${pal[0][1]}`);
-      for (const h of accents) assert.ok(pal.slice(4).some((r) => near(hueOf(r[1]), h, 20)), `${colorDir}: no accent near ${h} in ${pal.map((r) => r[1])}`);
+      assert.ok(near(hueOf(pal[0][1]), primary, 20), `${lookNote}: primary ${pal[0][1]}`);
+      for (const h of accents) assert.ok(pal.slice(4).some((r) => near(hueOf(r[1]), h, 20)), `${lookNote}: no accent near ${h} in ${pal.map((r) => r[1])}`);
     }
   }
   // A pale neutral sets the surface, and the mood words still reach adjust, as modifiers and on their own.
-  const fox = generateDirections(brief({ colorDir: "fox orange, paper cream" }), () => null).directions[0].palettes[0];
+  const fox = generateDirections(brief({ lookNote: "fox orange, paper cream" }), () => null).directions[0].palettes[0];
   assert.ok(hexToOklch(fox[1][1])[0] > 0.9 && near(hueOf(fox[1][1]), 90, 15), `surface ${fox[1][1]}`);
   const asked = [];
-  generateDirections(brief({ colorDir: "deep teal, warmer and muted" }), (hex, t) => { asked.push(t); return null; });
+  generateDirections(brief({ lookNote: "deep teal, warmer and muted" }), (hex, t) => { asked.push(t); return null; });
   assert.ok(asked.includes("deep") && asked.includes("warmer, muted") && !asked.some((t) => /teal/.test(t)), asked.join(" | "));
 });
 
@@ -138,16 +138,34 @@ test("Sans or Serif picks the type, and look chips appear only when the result f
   }
 });
 
-test("an operator description that matches no keyword sets no audience", () => {
-  const plain = generateDirections(brief({ who: "operator", opRole: "Store manager", opTeam: "Retail" }), () => null).directions;
-  plain.forEach((d) => assert.ok(!d.layers.some((l) => l.layer === "Audience"), d.layers.map((l) => l.text).join(" ")));
-  const crew = generateDirections(brief({ who: "operator", opRole: "Site foreman" }), () => null).directions;
-  assert.ok(crew.some((d) => d.layers.some((l) => /field and operational/.test(l.text))));
-  // The same for a buyer: "parents" aren't executive buyers, a procurement lead is.
-  const parents = generateDirections(brief({ who: "buyer", buyerRole: "Parents and gift buyers" }), () => null).directions;
-  parents.forEach((d) => assert.ok(!d.layers.some((l) => l.layer === "Audience"), d.layers.map((l) => l.text).join(" ")));
-  const exec = generateDirections(brief({ who: "buyer", buyerRole: "Head of procurement" }), () => null).directions;
-  assert.ok(exec.some((d) => d.layers.some((l) => /executive and procurement/.test(l.text))));
+test("an Audience user whose role matches no keyword sets no audience", () => {
+  const as = (...who) => generateDirections({ ...brief(), users: who.map((w) => ({ who: w, describe: "Uses it on their phone", problem: "", short: "" })) }, () => null).directions;
+  const none = (dirs) => dirs.forEach((d) => assert.ok(!d.layers.some((l) => l.layer === "Audience"), d.layers.map((l) => l.text).join(" ")));
+  none(as("Store manager"));
+  none(as("Parents and gift buyers")); // "Parents" aren't executive buyers, a procurement lead is.
+  assert.ok(as("Head of procurement").some((d) => d.layers.some((l) => /executive and procurement/.test(l.text))));
+  // Field users win: they need the most contrast.
+  assert.ok(as("Head of procurement", "Site foreman").some((d) => d.layers.some((l) => /field and operational/.test(l.text))));
+});
+
+test("the newer answers reach the rules: detail, look strength, admired brands, imagery and the users' words", () => {
+  const voice = (sl) => generateDirections(brief({}, ["Sturdy"], sl), () => null).directions[0].voices[0];
+  const simple = voice({ detail: 100 }), full = voice({ detail: 0 });
+  assert.deepEqual([simple.tone[1], full.tone[1]], [["Simple", "simplistic"], ["Thorough", "wordy"]]);
+  assert.ok(simple.headline.length <= full.headline.length, `${simple.headline} / ${full.headline}`);
+  // A strong look stop weighs more than a mild one.
+  const top = (s) => generateDirections(s, () => null).ranked[0].pts;
+  const looks = { 0: "a", 1: "a", 2: "a", 3: "a" };
+  assert.ok(top({ ...brief(), looks, lookSl: { 0: 0, 1: 0, 2: 4, 3: 0 } }) > top({ ...brief(), looks, lookSl: { 0: 1, 1: 1, 2: 3, 3: 1 } }));
+  // An admired brand lifts the archetype known for it; a disliked one lowers it.
+  const champion = (s) => generateDirections({ ...brief(), ...s }, () => null).ranked.find((r) => r.id === "champion").pts;
+  assert.ok(champion({ brandsA: [{ name: "patagonia.com", why: "" }] }) > champion({}));
+  assert.ok(champion({ brandsD: [{ name: "Patagonia", why: "" }] }) < champion({}));
+  // The imagery answer opens each option's photos, and its users' words count as the brief's words.
+  const dirs = generateDirections({ ...brief({ imagery: "Weathered steel, open prairie light" }) }, () => null).directions;
+  assert.deepEqual(dirs.map((d) => d.images[0][0]), ["Weathered steel", "open prairie light", "Weathered steel · 2"]);
+  const stance = generateDirections({ ...brief(), users: [{ who: "", describe: "", problem: "", short: "Their tools are clunky and outdated" }] }, () => null).directions;
+  assert.ok(stance[0].layers.some((l) => /"clunky"/.test(l.text)), stance[0].layers.map((l) => l.text).join(" "));
 });
 
 test("option names differ within a set, and Regenerate tries what other options don't show", () => {
@@ -235,10 +253,10 @@ test("purple typed in Visuals to avoid leaves no purple anywhere", () => {
   noneOf(purplish, {}, { avoidOther: "hospitals, purple, stock photos" });
 });
 
-test("\"no purple\" in the color direction rules purple out, \"deep purple\" still asks for it", () => {
-  noneOf(purplish, {}, { colorDir: "no purple" });
-  noneOf(purplish, {}, { colorDir: "warm earthy tones, nothing pink or purple" });
-  generateDirections(brief({ colorDir: "deep purple" }), () => null).directions.forEach((d) => assert.ok(purplish(d.palettes[0][0][1]), d.palettes[0][0][1]));
+test("\"no purple\" in the look and feel details rules purple out, \"deep purple\" still asks for it", () => {
+  noneOf(purplish, {}, { lookNote: "no purple" });
+  noneOf(purplish, {}, { lookNote: "warm earthy tones, nothing pink or purple" });
+  generateDirections(brief({ lookNote: "deep purple" }), () => null).directions.forEach((d) => assert.ok(purplish(d.palettes[0][0][1]), d.palettes[0][0][1]));
 });
 
 test("a color both kept and avoided is left out, and the explanation says so", () => {
@@ -247,8 +265,8 @@ test("a color both kept and avoided is left out, and the explanation says so", (
     assert.deepEqual(hexes.filter(purplish), [], hexes.join(" "));
     assert.match(d.layers.find((l) => l.layer === "Avoid").text, /Left out your kept color #6B3FA0 because it is on your avoid list\./);
   }
-  const named = generateDirections({ ...brief({ colorDir: "deep purple", avoidOther: "purple" }) }, () => null).directions[0];
-  assert.match(named.layers.find((l) => l.layer === "Avoid").text, /Left out "deep purple" from your color direction because purple is on your avoid list\./);
+  const named = generateDirections({ ...brief({ lookNote: "deep purple", avoidOther: "purple" }) }, () => null).directions[0];
+  assert.match(named.layers.find((l) => l.layer === "Avoid").text, /Left out "deep purple" from your look and feel details because purple is on your avoid list\./);
 });
 
 test("no neon, as a chip or a word, holds every color, the primary too, under the neon chroma", () => {
@@ -256,7 +274,7 @@ test("no neon, as a chip or a word, holds every color, the primary too, under th
   assert.ok(spread.some(([, s]) => colorsOf(s).some(neon)), "no brief is vivid to begin with");
   noneOf(neon, { avoidT: ["Neon"] });
   noneOf(neon, {}, { avoidOther: "neon" });
-  noneOf(neon, { keepC: ["#FF00FF"] }, { colorDir: "nothing fluorescent" });
+  noneOf(neon, { keepC: ["#FF00FF"] }, { lookNote: "nothing fluorescent" });
 });
 
 test("an entry that isn't a color changes nothing", () => {

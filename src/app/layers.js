@@ -42,17 +42,11 @@ const FIELD = /\b(field|crew|crews|site|sites|driver|drivers|technician|technici
 const TECH = /\b(engineer|engineers|engineering|developer|developers|devops|analyst|analysts|data|it|admin|admins|scientist|scientists)\b/;
 const EXEC = /\b(ceo|cfo|coo|cto|vp|director|head of|procurement|purchasing|owner|executive|partner|principal|buyer|controller)\b/;
 
-export function audienceOf(f) {
-  const strip = (t) => (t || "").replace(/\[[^\]]*\]/g, " ").toLowerCase();
-  const op = strip(`${f.opRole} ${f.opTeam} ${f.opCares}`);
-  const buyer = strip(`${f.buyerRole} ${f.mot}`);
-  const end = strip(`${f.endWho} ${f.endCares}`);
-  // An operator description that matches no keyword says nothing about the audience, so no profile.
-  if (f.who === "operator") return FIELD.test(op) ? "field" : TECH.test(op) ? "technical" : null;
-  if (f.who === "end") return FIELD.test(end) ? "field" : TECH.test(end) ? "technical" : end.trim() ? "broad" : null;
-  // A buyer described without an executive word ("parents, gift buyers") isn't an executive buyer.
-  if (f.who === "buyer") return EXEC.test(buyer) ? "executive" : null;
-  return null;
+// Read from each Audience user's "Who is the user" only: a free description says "it" too often for TECH.
+// Field users win, as they need the most contrast; a role that matches no keyword ("parents") sets no profile.
+export function audienceOf(users) {
+  const who = (users || []).map((u) => u.who || "").join(" ").replace(/\[[^\]]*\]/g, " ").toLowerCase();
+  return FIELD.test(who) ? "field" : TECH.test(who) ? "technical" : EXEC.test(who) ? "executive" : null;
 }
 
 // Words in the name or its meaning that carry a color, imagery and a wordmark cue.
@@ -89,8 +83,9 @@ export function nameCuesOf(f) {
 // Wording that signals the founder is positioning against how things are done today.
 const STANCE = /\b(outdated|broken|legacy|clunky|finally|unlike|old-school|slow|manual|fax|paper-based|spreadsheets?|antiquated|archaic|frustrat\w*|painful)\b/g;
 
-export function stanceOf(f) {
-  const text = ["short", "diff", "diffWhy", "problem", "switchTo", "diffFeel"].map((k) => f[k] || "").join(" ").replace(/\[[^\]]*\]/g, " ").toLowerCase();
+// Read from what should feel different, each user's problem and why today's solutions fall short, and the competitor notes.
+export function stanceOf(f, users = [], comps = []) {
+  const text = [f.diffFeel, ...users.flatMap((u) => [u.problem, u.short]), ...comps.map((c) => c.why)].map((t) => t || "").join(" ").replace(/\[[^\]]*\]/g, " ").toLowerCase();
   return [...new Set(text.match(STANCE) || [])];
 }
 

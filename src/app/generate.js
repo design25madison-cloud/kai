@@ -14,7 +14,7 @@ import { ARCHETYPES, ARCHETYPE_BY_ID, TONE_CHIPS } from "./archetypes.js";
 import { avoidCheck, contrast, fitFor, hexToOklch, hueTurn, oklchToHex } from "./color.js";
 import { SERIFS } from "./fonts.js";
 import { imageColors } from "./imageColors.js";
-import { curatedImage } from "./referenceImages.js";
+import { curatedImage, splitLabel } from "./referenceImages.js";
 
 export { contrast, hexToOklch, oklchToHex };
 import { restrictedHits } from "./language.js";
@@ -111,7 +111,7 @@ const NOT = /\b(no|not|avoid|never|nothing|without|don'?t|less|too)\b/;
 const NEON = /\b(neon|fluorescent)\b/;
 const NEON_C = 0.12; // Chroma above this reads as neon; the same cap the accents always had.
 
-// Reads the color direction. Each phrase between commas, "and" or "with" that names colors is one
+// Reads the brief's look and feel details (f.lookNote) as a color direction. Each phrase between commas, "and" or "with" that names colors is one
 // color: its color words are blended ("red-orange", "ink blue") and its other words go to adjust as
 // modifiers ("deep teal"). Phrases without a color word ("warmer", "muted") are the rest, which
 // adjust applies to the whole palette. Phrases that rule something out go to avoid (their color
@@ -147,7 +147,7 @@ const refAvoid = (state, label) => (state.refTags && state.refTags[label] !== un
 const vividOf = (label) => (imageColors(label) || []).filter((c) => c.lch[1] > 0.06 && c.lch[0] > 0.25 && c.lch[0] < 0.9).slice(0, 1);
 function avoidList(state) {
   const hexes = (state.avoidC || []).concat((state.refs || []).filter((l) => refAvoid(state, l)).flatMap((l) => vividOf(l).map((c) => c.hex)));
-  return hexes.map((hex) => ({ hex, name: hex.toUpperCase() })).concat(avoidedColorsIn((state.f.avoidOther || "").toLowerCase()), readColorDirection(state.f.colorDir).avoid);
+  return hexes.map((hex) => ({ hex, name: hex.toUpperCase() })).concat(avoidedColorsIn((state.f.avoidOther || "").toLowerCase()), readColorDirection(state.f.lookNote).avoid);
 }
 
 // The color nearest to c (OKLab distance) that passes ok, from a grid of hue, lightness and chroma
@@ -170,22 +170,31 @@ const darkNeutral = (s) => s.lch[0] <= 0.32 && s.lch[1] < 0.06;
 
 // The founder's colors that made it into a palette: the lead (perhaps darkened) and any kept exactly.
 const seedsIn = (ctx, rows) => (ctx.seeds || []).filter((s) => s === ctx.leadSeed || rows.some((r) => r[1] === s.hex));
-const seedText = (s, what) => (s.kind === "text" ? `${s.label} from your color direction ${what}` : `Your color ${s.label} ${what}`);
+const FROM_NOTE = "from your look and feel details";
+const seedText = (s, what) => (s.kind === "text" ? `${s.label} ${FROM_NOTE} ${what}` : `Your color ${s.label} ${what}`);
 
 // ---------- 1. Scoring ----------
 
-const BRIEF_TEXT_KEYS = ["desc", "meaning", "toneIn", "lookNote", "mot", "success", "opCares", "endCares", "problem", "short", "diff", "diffWhy", "outcomes", "switchTo", "value", "emo", "wedge", "wedgeWhy", "feel", "diffFeel", "wfAha", "wfSuccess", "sigReact", "sigEasier"];
+const BRIEF_TEXT_KEYS = ["desc", "meaning", "lookNote", "brandFeel", "diffFeel"];
 
-function briefText(f) {
+// The brief's own words: its text answers, taglines, each user, and why brands are admired.
+function briefText({ f, taglines = [], users = [], brandsA = [] }) {
+  const said = BRIEF_TEXT_KEYS.map((k) => f[k]).concat(taglines, users.flatMap((u) => [u.describe, u.problem, u.short]), brandsA.map((b) => b.why));
   // Placeholders like "[Why this matters]" are prompts, not answers, so they don't count.
-  return BRIEF_TEXT_KEYS.map((k) => f[k] || "").join(" \n ").replace(/\[[^\]]*\]/g, " ").toLowerCase();
+  return said.map((x) => x || "").join(" \n ").replace(/\[[^\]]*\]/g, " ").toLowerCase();
 }
+
+// Brand names compare without case, spaces, punctuation or a web address around them ("patagonia.com").
+const brandKey = (s) => (s || "").toLowerCase().replace(/^https?:\/\/(www\.)?/, "").replace(/\.[a-z]{2,}(\/.*)?$/, "").replace(/[^a-z0-9]/g, "");
+// A look slider pushed to either end (stop 0 or 4) asks strongly; older projects have only looks, which count as mild.
+const strongLook = (lookSl, k) => !!lookSl && (lookSl[k] === 0 || lookSl[k] === 4);
 
 const hasWord = (text, w) => new RegExp(`(^|[^a-z])${w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}([^a-z]|$)`).test(text);
 
 export function score(input) {
-  const { f, tone = [], sl = {}, looks = {} } = input;
-  const text = briefText(f);
+  const { f, tone = [], sl = {}, looks = {}, lookSl = {}, brandsA = [], brandsD = [] } = input;
+  const text = briefText(input);
+  const liked = brandsA.map((b) => brandKey(b.name)).filter(Boolean), disliked = brandsD.map((b) => brandKey(b.name)).filter(Boolean);
   const slidersMoved = ["warmth", "energy", "serious"].some((k) => sl[k] != null && sl[k] !== 50);
   return ARCHETYPES.map((a) => {
     const why = [];
@@ -210,12 +219,17 @@ export function score(input) {
     });
     pts += near;
     if (slidersMoved && near / 3 > 0.82) why.push("Your tone sliders");
-    // Look pairs: a match adds, a clash subtracts.
+    // Look pairs: a match adds, a clash subtracts; a strong pick counts half as much again.
     let lookHits = 0;
     [0, 1, 2, 3].forEach((k) => {
-      const pick = looks[k], want = a.looks[k];
+      const pick = looks[k], want = a.looks[k], w = strongLook(lookSl, k) ? 1.5 : 1;
       if (!pick || want === "?") return;
-      if (pick === want) { pts += 0.75; lookHits++; } else pts -= 0.5;
+      if (pick === want) { pts += 0.75 * w; lookHits++; } else pts -= 0.5 * w;
+    });
+    // Brands: one the founder admires that the archetype is known for adds, a disliked one subtracts.
+    a.brands.forEach((b) => {
+      if (liked.includes(brandKey(b))) { pts += 1; why.push(b); }
+      if (disliked.includes(brandKey(b))) pts -= 1;
     });
     if (lookHits >= 2) why.push("Your look picks");
     // Category: archetypes common in the industry get a nudge, not a takeover.
@@ -557,7 +571,11 @@ function buildVoice(mix, v, ctx) {
     : [pick(leadPairs, v * 3), pick(leadPairs, v * 3 + 1), pick(leadPairs, v * 3 + 2)];
   // Audience: the last tone pair speaks to who has to trust it.
   if (ctx.layers.profile) tone[2] = ctx.layers.profile.pair;
-  return { tone: tone.map((t) => t.slice()), headline: pick(lead.voice.headlines, v), micro: pick(lead.voice.micro, v) };
+  // The Comprehensive–Simple slider: a clear lean opens on the shortest (or fullest) lines and sets the middle pair.
+  const detail = ctx.sl && ctx.sl.detail != null ? ctx.sl.detail : 50, lean = detail > 60 ? 1 : detail < 40 ? -1 : 0;
+  const byLength = (xs) => (lean ? xs.slice().sort((a, b) => lean * (a.length - b.length)) : xs);
+  if (lean) tone[1] = lean > 0 ? ["Simple", "simplistic"] : ["Thorough", "wordy"];
+  return { tone: tone.map((t) => t.slice()), headline: pick(byLength(lead.voice.headlines), v), micro: pick(byLength(lead.voice.micro), v) };
 }
 
 function buildImages(mix, offset, shown, ctx, rank) {
@@ -599,6 +617,9 @@ function buildImages(mix, offset, shown, ctx, rank) {
     seen.add(label);
   };
   place(3, L.cue && L.cue.images.filter((l) => !isLiteral(l)));
+  // The brief's imagery answer opens the moodboard: each option searches one of its phrases, then a later result of one.
+  const asked = ctx.imageryAsked || [];
+  if (asked.length) place(0, [rank < asked.length ? asked[rank] : `${asked[rank % asked.length]} · ${Math.floor(rank / asked.length) + 1}`]);
   const pool = [...new Set(queues.flat())].filter((l) => !seen.has(l));
   images.slice(0, 4).forEach((l) => shown.add(l));
   const src = (label) => [label, curatedImage(label) ? "Wikimedia Commons" : "Search"];
@@ -706,13 +727,13 @@ function explain(mix, rank, ctx, firstLead) {
   if (seeds.length) {
     // Name only the colors really in the palette, and say how many were left out.
     const used = seedsIn(ctx, ctx.rows), own = used.filter((x) => x.kind !== "text"), said = used.filter((x) => x.kind === "text"), left = seeds.length - used.length;
-    const parts = [own.length && `your color${own.length > 1 ? "s" : ""} ${listOf(own.map((x) => x.label))}`, said.length && `${listOf(said.map((x) => x.label))} from your color direction`].filter(Boolean);
+    const parts = [own.length && `your color${own.length > 1 ? "s" : ""} ${listOf(own.map((x) => x.label))}`, said.length && `${listOf(said.map((x) => x.label))} ${FROM_NOTE}`].filter(Boolean);
     const out = left ? `${left} of your ${seeds.length} colors ${left === 1 ? "was" : "were"} left out to keep the palette focused.` : "";
     layers.push({ layer: "Seeds", text: parts.length ? `Built around ${listOf(parts)}.${out && " " + out}` : out });
   }
   // What the avoid list left out, once: the founder's own colors by name, then anything else.
   const because = (s, n) => (/^#/.test(n) ? (n === s.hex ? "it is on your avoid list" : `it's close to ${n} on your avoid list`) : `${n} is on your avoid list`);
-  const dropped = (ctx.leftOut || []).map(({ s, n }) => `Left out ${s.kind === "keep" ? `your kept color ${s.label}` : s.kind === "text" ? `${s.label} from your color direction` : s.label} because ${because(s, n)}.`);
+  const dropped = (ctx.leftOut || []).map(({ s, n }) => `Left out ${s.kind === "keep" ? `your kept color ${s.label}` : s.kind === "text" ? `${s.label} ${FROM_NOTE}` : s.label} because ${because(s, n)}.`);
   const clear = (ctx.avoided || []).filter((n) => !(ctx.leftOut || []).some((x) => x.n === n));
   if (clear.length) dropped.push(`Keeps clear of ${listOf(clear)}, close shades included, as your brief asks.`);
   if (dropped.length) layers.push({ layer: "Avoid", text: dropped.join(" ") });
@@ -726,17 +747,17 @@ function explain(mix, rank, ctx, firstLead) {
   const into = [ctx.cueInPalette && "palette", ctx.cueInImagery && "imagery"].filter(Boolean);
   if (L.cue) layers.push({ layer: "Name", text: `"${L.cue.word}" in the name ${into.length ? `brings ${L.cue.gist} into the ${into.join(" and ")}, and ` : ""}suggests ${L.cue.wordmark} for the wordmark.` });
   if (L.industry) match.unshift(L.industry.label.split(" and ")[0]);
-  return { reasonBody: `${opening} ${evidence} ${design}`, match: match.slice(0, 8), tradeoff, layers };
+  return { reasonBody: `${opening} ${evidence} ${design}`, match: [...new Set(match)].slice(0, 8), tradeoff, layers };
 }
 
 // Tone, as three color dials from the system map (each -1…1):
 //   temperature: warm (+) or cool (−)       ← the Warm–Professional slider, Warm and Industrial chips
 //   loudness:    vivid (+) or quiet (−)     ← the Calm–Energetic slider, Bold, Calm, Minimal chips
 //   sharpness:   serious (+) or playful (−) ← the Playful–Serious slider, Precise, Sturdy, Playful chips
-function toneDials(sl = {}, chips = [], looks = {}) {
+function toneDials(sl = {}, chips = [], looks = {}, lookSl = {}) {
   const v = (k) => (sl[k] == null ? 50 : sl[k]);
   const d = { temperature: (50 - v("warmth")) / 50, loudness: (v("energy") - 50) / 50, sharpness: (v("serious") - 50) / 50, minimal: false };
-  d.temperature += looks[0] === "a" ? 0.5 : looks[0] === "b" ? -0.5 : 0; // The Warm or Cool look pick.
+  d.temperature += (looks[0] === "a" ? 0.5 : looks[0] === "b" ? -0.5 : 0) * (strongLook(lookSl, 0) ? 1.5 : 1); // The Warm or Cool look pick.
   const nudge = { Warm: ["temperature", 0.3], Industrial: ["temperature", -0.15], Bold: ["loudness", 0.3], Calm: ["loudness", -0.3], Minimal: ["loudness", -0.15], Playful: ["sharpness", -0.3], Precise: ["sharpness", 0.2], Sturdy: ["sharpness", 0.15] };
   chips.forEach((c) => { if (nudge[c]) d[nudge[c][0]] += nudge[c][1]; });
   d.minimal = chips.includes("Minimal");
@@ -766,7 +787,7 @@ function toneShown(d, rows) {
 function photoPalette(labels, peek) {
   // The fourth slot is the name's cue photo: it counts, but at half weight, so one photo placed
   // for the name doesn't set the color for the whole moodboard.
-  const read = labels.map((label, k) => ({ label, colors: imageColors(label, peek), slot: k === 3 ? 0.5 : 1 })).filter((x) => x.colors && x.colors.length);
+  const read = labels.map((label, k) => ({ label: splitLabel(label)[0], colors: imageColors(label, peek), slot: k === 3 ? 0.5 : 1 })).filter((x) => x.colors && x.colors.length);
   if (!read.length) return null;
   const vivid = [];
   let castA = 0, castB = 0, castW = 0;
@@ -982,22 +1003,44 @@ function standingFor(d, k, rec, dirs) {
 // Changing colors or wording alone doesn't need it: saved projects then keep what they had.
 export const GEN_VERSION = 1;
 
+// Every answer the brief form asks for, by where it lives in the app's state ("users.who" is each user's
+// "who"). Each one is sent to the AI (modelBrief; legal name and domains are handoff facts, so only
+// exported), exported (claudeMd in exports.js), and part of BrandApp.genInputs. A test checks all three,
+// so a new question goes here first.
+export const FORM_ANSWERS = [
+  "f.name", "f.legal", "f.desc", "f.industry", "f.industryOther", "domains",
+  "f.meaning", "taglines", "f.imagery", "looks", "lookSl", "f.lookNote", "keepC", "avoidC", "avoidT", "f.avoidOther",
+  "brandsA.name", "brandsA.why", "brandsD.name", "brandsD.why", "comps.name", "comps.why",
+  "users.who", "users.describe", "users.problem", "users.short",
+  "tone", "sl.warmth", "sl.energy", "sl.serious", "sl.detail", "banned", "f.brandFeel", "f.diffFeel",
+];
+
+// The voice sliders, stored 0 to 100 in five stops, as [key, left word, right word].
+export const SLIDERS = [["warmth", "Warm", "Professional"], ["energy", "Calm", "Energetic"], ["serious", "Playful", "Serious"], ["detail", "Comprehensive", "Simple"]];
+// Each slider in words, as the form shows its stops ("Warm to Professional: strongly Warm").
+export const sliderWords = (sl = {}) => SLIDERS.map(([k, a, b]) => `${a} to ${b}: ${["strongly " + a, a, "no preference", b, "strongly " + b][Math.round((sl[k] == null ? 50 : sl[k]) / 25)]}`);
+// The look picks in words, "Strongly Warm" for a slider at its end.
+export const lookWords = (looks = {}, lookSl = {}) => LOOK_PAIRS.flatMap((pair, k) => (looks[k] ? [(strongLook(lookSl, k) ? "Strongly " : "") + pair[looks[k] === "a" ? 0 : 1]] : []));
+
 // What the server's AI is told about the brief (FIELDS in server/directions.js; keep the two in step),
 // and the avoid list its checks use. Placeholders like "[Why this matters]" are prompts, not answers.
 export function modelBrief(state) {
   const f = state.f, t = (v) => (v || "").replace(/\[[^\]]*\]/g, " ").replace(/\s+/g, " ").trim(), industry = industryOf(f);
-  const sl = state.sl || {}, looks = state.looks || {};
+  const sl = state.sl || {};
+  const named = (list) => (list || []).map((x) => [t(x.name || x.url), t(x.why)].filter(Boolean).join(": ")).filter(Boolean);
+  const said = (pairs) => pairs.filter(([, v]) => t(v)).map(([label, v]) => `${label}: ${t(v)}`).join(". ");
   return {
     brief: {
       name: t(f.name), description: t(f.desc), industry: industry ? industry.label : f.industry === "other" ? t(f.industryOther) : "", meaning: t(f.meaning),
+      taglines: (state.taglines || []).map(t).filter(Boolean), imagery: t(f.imagery),
       tone: state.tone || [],
-      sliders: [["warmth", "Warm", "Professional"], ["energy", "Calm", "Energetic"], ["serious", "Playful", "Serious"]].map(([k, a, b]) => `${a} 0 to ${b} 100: ${sl[k] == null ? 50 : sl[k]}`),
-      looks: LOOK_PAIRS.flatMap((pair, k) => (looks[k] ? [pair[looks[k] === "a" ? 0 : 1]] : [])),
-      lookNote: t(f.lookNote), colorDirection: t(f.colorDir), keep: state.keepC || [], avoidColors: state.avoidC || [], avoidTreatments: state.avoidT || [], avoidVisuals: t(f.avoidOther),
-      competitors: (state.comps || []).map((c) => [t(c.name), c.color].filter(Boolean).join(" ")).filter(Boolean),
-      buyer: t(f.buyerRole), buyerMotive: t(f.mot), buyerSuccess: t(f.success), buyerCares: state.buyerCares || [],
-      user: [t(f.opRole), t(f.opTeam)].filter(Boolean).join(", "), userCares: t(f.opCares), end: t(f.endWho), endCares: t(f.endCares),
-      problem: t(f.problem), difference: t(f.diff), differenceWhy: t(f.diffWhy),
+      sliders: SLIDERS.map(([k, a, b]) => `${a} 0 to ${b} 100: ${sl[k] == null ? 50 : sl[k]}`),
+      looks: lookWords(state.looks, state.lookSl),
+      lookNote: t(f.lookNote), keep: state.keepC || [], avoidColors: state.avoidC || [], avoidTreatments: state.avoidT || [], avoidVisuals: t(f.avoidOther),
+      competitors: (state.comps || []).map((c) => [[t(c.name || c.url), c.color].filter(Boolean).join(" "), t(c.why)].filter(Boolean).join(": ")).filter(Boolean),
+      brandsAdmired: named(state.brandsA), brandsDisliked: named(state.brandsD),
+      users: (state.users || []).map((u) => said([["Who", u.who], ["Description", u.describe], ["Problem it solves for them", u.problem], ["Why existing solutions fall short", u.short]])).filter(Boolean),
+      brandFeel: t(f.brandFeel), diffFeel: t(f.diffFeel), banned: state.banned || [],
     },
     avoid: avoidList(state),
   };
@@ -1005,7 +1048,7 @@ export function modelBrief(state) {
 
 // The server AI's colors and type (checkAnswer in server/directions.js) put into the directions the
 // rules built, so every screen, edit, export and the stored copy read the same shape. The AI's palette
-// and pairing come first; the rules' variants stay behind them for when Regenerate can't reach the AI.
+// and pairing come first; the rules' variants stay behind them for a locked color the AI has no role for.
 const MODEL_ROLES = [["Primary", "Primary"], ["Background", "Surface"], ["Dark neutral", "Neutral dark"], ["Light neutral", "Neutral light"], ["Mid neutral", "Neutral mid"], ["Highlight", "Accent"]];
 // Rows follow the rules' role order, as the screens find the surface and neutrals by position.
 export const modelRows = (p) => MODEL_ROLES.flatMap(([from, role]) => p.colors.filter((c) => c.role === from).map((c) => [c.name, c.hex, role, c.share]));
@@ -1029,6 +1072,9 @@ export function withModel(gen, options) {
   return { ...gen, directions };
 }
 
+// The imagery answer's phrases as photo searches: short ones only, and never a picture of the business.
+const imageryPhrases = (text) => (text || "").replace(/\[[^\]]*\]/g, " ").split(/[,;\n.]+/).map((p) => p.trim()).filter((p) => p && p.split(/\s+/).length <= 6 && !isLiteral(p)).slice(0, 3);
+
 // peek: the rules' photos aren't on screen (the AI's options show their own), so their colors are read
 // only from photos already found or hand-picked, and no search is started for them.
 export function generateDirections(state, adjust, peek = false) {
@@ -1039,10 +1085,11 @@ export function generateDirections(state, adjust, peek = false) {
     banned: state.banned || [],
     tone: state.tone || [],
     looks: state.looks || {},
-    toneDials: toneDials(state.sl, state.tone || [], state.looks || {}),
+    toneDials: toneDials(state.sl, state.tone || [], state.looks || {}, state.lookSl),
+    imageryAsked: imageryPhrases(state.f.imagery),
   };
-  // The color direction: named colors become seeds; the other words shift the whole palette.
-  const dir = readColorDirection(state.f.colorDir, adjust);
+  // The look and feel details as a color direction: named colors become seeds; the other words shift the whole palette.
+  const dir = readColorDirection(state.f.lookNote, adjust);
   ctx.adjust = dir.rest ? (hex) => adjust(hex, dir.rest) : null;
   // Seeds: colors to keep, then colors named in the color direction, then the vivid colors of
   // admired references. Avoided references add their vivid colors to the avoid list.
@@ -1060,7 +1107,7 @@ export function generateDirections(state, adjust, peek = false) {
   });
   // The first kept color leads as typed; otherwise the first seed that isn't a pale or dark neutral.
   ctx.leadSeed = ctx.seeds[0] && ctx.seeds[0].kind === "keep" ? ctx.seeds[0] : ctx.seeds.find((x) => !paleNeutral(x) && !darkNeutral(x)) || null;
-  const audience = audienceOf(state.f);
+  const audience = audienceOf(state.users);
   ctx.layers = {
     industry: industryOf(state.f),
     industryOther: state.f.industry === "other" ? (state.f.industryOther || "").trim() || "your industry" : "",
@@ -1068,7 +1115,7 @@ export function generateDirections(state, adjust, peek = false) {
     profile: audience ? AUDIENCES[audience] : null,
     cue: nameCuesOf(state.f)[0] || null,
     competitors: competitorColorsOf(state.comps),
-    stance: stanceOf(state.f),
+    stance: stanceOf(state.f, state.users, state.comps),
   };
   const ranked = score(state);
   const picked = blends(ranked, ctx.layers.profile ? ctx.layers.profile.noLead : []);

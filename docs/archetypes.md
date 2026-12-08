@@ -790,9 +790,9 @@ Archetypes alone decide too much: two different companies that both land on Buil
 
 ### 2. Positioning vs competitors
 - **Inputs:**
-  - Competitors and alternatives
-  - Why current solutions fall short
-  - What makes you different
+  - Competitors and how you want to differ from them
+  - Each Audience user's problem and why existing solutions fall short
+  - What should feel different from existing solutions
   - How strong the stance is: Rebel or Transformer scores, wording like "outdated" or "broken"
 - **Output, a distinctiveness dial from 0 to 1:**
   - **0, conform:** a trusted alternative that looks like the category, done better.
@@ -807,7 +807,7 @@ Archetypes alone decide too much: two different companies that both land on Buil
   - The positioning sentence in the recommendation
 
 ### 3. Audience
-- **Inputs:** who feels it most (buyer or operator), buyer and operator roles, what they care about, their motivation.
+- **Inputs:** "Who is the user" for each Audience user. Field roles win over technical ones, then executive buyers; a role that matches none sets no profile.
 - **Profiles (rule table):**
   - **Field and operational users:** high contrast, larger type, sturdy shapes, less subtlety.
   - **Executive and procurement buyers:** conservative. The dial is capped at 0.6, and proof and clarity get prioritized in the voice.

@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import { after, before, test } from "node:test";
 import pg from "pg";
 import { createApp, SCHEMA } from "./app.js";
+import { sanitizeFill } from "./fill.js";
 
 const pool = new pg.Pool();
 const run = randomUUID();
@@ -209,20 +210,20 @@ test("a fill sends the material to the model and returns only checked answers", 
 
   await upload(ana, id, "Kickoff.pptx", PPTX);
   modelAnswer = {
-    name: " Ferra ", desc: "Not known", industry: "made-up", who: "buyer", hacked: "<script>",
-    tone: ["sturdy", "quirky", "sturdy"], keepC: ["#2a6f4d", "red"], buyerCares: ["roi", "Vibes"],
-    comps: [{ name: "Acme", url: "acme.com" }, { url: "no-name.com" }],
+    name: " Ferra ", desc: "Not known", industry: "made-up", hacked: "<script>",
+    tone: ["sturdy", "quirky", "sturdy"], keepC: ["#2a6f4d", "red"],
+    comps: [{ name: "Acme", url: "acme.com", why: "We admire their pricing." }, { url: "no-name.com" }],
     looks: { temperature: "Warm", shape: "Round" }, sliders: { warmth: 140, energy: "high" },
   };
   const { status, body } = await call(ana, "POST", `/projects/${id}/fill`, { text: "We sell steel." });
   assert.equal(status, 200);
   assert.deepEqual(body.fill, {
-    f: { name: "Ferra", who: "buyer" },
-    tone: ["Sturdy", "Quirky"], buyerCares: ["ROI"], keepC: ["#2A6F4D"],
-    comps: [{ name: "Acme", url: "acme.com" }],
+    f: { name: "Ferra" },
+    tone: ["Sturdy", "Quirky"], keepC: ["#2A6F4D"],
+    comps: [{ name: "Acme", url: "acme.com", why: "We admire their pricing." }],
     looks: { 0: "a" }, sl: { warmth: 100 },
   });
-  assert.equal(body.count, 8);
+  assert.equal(body.count, 6);
 
   // The model was pointed at the converted PDF, not the PowerPoint, and got the pasted notes.
   const request = asked.at(-1);
@@ -231,6 +232,30 @@ test("a fill sends the material to the model and returns only checked answers", 
   assert.equal(request.files[0].mimeType, "application/pdf");
 
   assert.equal((await call(ben, "POST", `/projects/${id}/fill`, { text: "mine now" })).status, 404);
+});
+
+test("a fill keeps the form's new answers and drops questions the form no longer asks", () => {
+  const { fill, count } = sanitizeFill({
+    imagery: " Mills  at dawn. ", brandFeel: "Steady.", diffFeel: "Not provided.",
+    brandsD: [{ name: "Loud Co", why: "Shouty." }, { why: "no name" }],
+    users: [
+      { who: "Site foremen", describe: "On site all day.", problem: "Late steel.", short: "x".repeat(900) },
+      { who: "", describe: "Buyers at HQ.", problem: null, short: 3 },
+      { who: " ", describe: "n/a" },
+      { who: "Three" }, { who: "Four" }, { who: "Five" },
+    ],
+    sliders: { warmth: 12, energy: 13, serious: 88, detail: 62.4 },
+    colorDir: "Warm earth", buyerRole: "CFO", who: "buyer", problem: "Slow", site: "ferra.com", votes: ["Fera"], alts: ["Excel"], buyerCares: ["ROI"],
+  });
+  assert.deepEqual(fill.f, { imagery: "Mills at dawn.", brandFeel: "Steady." });
+  assert.deepEqual(fill.brandsD, [{ name: "Loud Co", why: "Shouty." }]);
+  assert.equal(fill.users.length, 4);
+  assert.deepEqual(fill.users[0], { who: "Site foremen", describe: "On site all day.", problem: "Late steel.", short: "x".repeat(800) });
+  assert.deepEqual(fill.users[1], { who: "", describe: "Buyers at HQ.", problem: "", short: "" });
+  assert.deepEqual(fill.users.slice(2).map((u) => u.who), ["Three", "Four"]);
+  assert.deepEqual(fill.sl, { warmth: 0, energy: 25, serious: 100, detail: 50 });
+  assert.deepEqual(Object.keys(fill).sort(), ["brandsD", "f", "sl", "users"]);
+  assert.equal(count, 5);
 });
 
 test("fills stop at the daily limit", async () => {
@@ -246,13 +271,14 @@ test("gap suggestions send the answers so far and need a description", async () 
   assert.equal((await call(ana, "POST", `/projects/${id}/fill`, { text: "", brief: { name: "Ferra" } })).status, 400);
 
   modelAnswer = { meaning: "Fe, iron.", domains: ["made-up.com"] };
-  const { status, body } = await call(ana, "POST", `/projects/${id}/fill`, { text: "", brief: { name: "Ferra", desc: "Steel for builders.", tone: ["Sturdy"], hacked: "x".repeat(5000) } });
+  const { status, body } = await call(ana, "POST", `/projects/${id}/fill`, { text: "", brief: { name: "Ferra", desc: "Steel for builders.", tone: ["Sturdy"], users: [{ who: "Foremen" }], buyerRole: "CFO", hacked: "x".repeat(5000) } });
   assert.equal(status, 200);
   assert.equal(body.fill.f.meaning, "Fe, iron.");
   // The model got the cleaned answers, and was asked to draft the rest.
   const request = asked.at(-1);
   assert.match(request.ask, /"desc":"Steel for builders\."/);
-  assert.doesNotMatch(request.ask, /xxxxx/);
+  assert.match(request.ask, /"who":"Foremen"/);
+  assert.doesNotMatch(request.ask, /xxxxx|CFO/);
   assert.match(request.system, /draft answers for the rest/i);
 });
 

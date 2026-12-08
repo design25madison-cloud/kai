@@ -10,7 +10,7 @@ const TRANSIENT = new Set([
 ]);
 // Where you were. It's saved so a project reopens in place, but moving around isn't editing: a save of
 // only these doesn't change the project's edited time (which is also its version, see saveNow).
-const PLACE = new Set(["screen", "step", "option", "view", "path", "darkPrev", "legalOpen", "sigOpen", "mixPick", "handoffFile", "exportSel", "exportFormat"]);
+const PLACE = new Set(["screen", "step", "option", "view", "path", "darkPrev", "mixPick", "handoffFile", "exportSel", "exportFormat"]);
 // A project reopens on one of these. Generation is a moment, so it reopens on the brief's last step.
 const RESUMABLE = new Set(["start", "brief", "out", "meet", "handoff"]);
 const SAVE_DELAY = 700;
@@ -47,6 +47,15 @@ function summary(app, data) {
   // Left out elsewhere, so the card keeps the last palette it showed.
   if (cur) out.swatches = cur.colors.map((c) => c.show);
   return out;
+}
+
+// A project saved before the brief's Audience step: what it said about the user becomes its first user,
+// and answers the brief has added since start empty.
+export function upgradeProject(data) {
+  const f = data.f || {}, t = (k) => (typeof f[k] === "string" ? f[k].trim() : "");
+  const old = ["problem", "short", "opRole", "opCares", "endWho"].some(t);
+  const users = data.users && data.users.length ? data.users : old ? [{ who: t("opRole") || t("endWho"), describe: [t("opCares"), t("opTeam")].filter(Boolean).join(". "), problem: t("problem"), short: t("short") }] : [];
+  return { ...data, users, brandsD: data.brandsD || [], lookSl: data.lookSl || {}, ...(data.sl && { sl: { detail: 50, ...data.sl } }) };
 }
 
 // Fresh interface state, keeping who's signed in.
@@ -177,7 +186,7 @@ export function projectVals(app) {
       .then((p) => {
         app._version = p.updatedAt;
         // Projects saved on the old "welcome" choice screen open on the start screen that replaced it.
-        const state = fresh(app, { ...p.data, ...(p.data.screen === "welcome" && { screen: "start" }), projectId: p.id, saveStatus: "saved" });
+        const state = fresh(app, { ...upgradeProject(p.data), ...(p.data.screen === "welcome" && { screen: "start" }), projectId: p.id, saveStatus: "saved" });
         // It opens where it would reopen (see snapshot), and that is what's saved, so opening isn't a change.
         app._saved = snapshot(app, state);
         app.setState(Object.assign(state, { screen: app._saved.screen, step: app._saved.step }));

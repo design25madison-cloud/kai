@@ -31,14 +31,16 @@ ${TYPE_RULES}
 ${IMAGE_RULES}`;
 
 // The brief's answers the instruction files speak of, under the names the brief uses. The browser sends
-// each as text or a list of text (modelBrief in src/app/generate.js); keep the two in step.
+// each as text or a list of text (modelBrief in src/app/generate.js); keep the two in step. The third value
+// is how long each item of a list may be, for lists of longer answers (200 otherwise).
 const FIELDS = [
   ["name", "Working name"], ["description", "Company description"], ["industry", "Industry"], ["meaning", "Name meaning, metaphor, or origin"],
+  ["taglines", "Taglines or keywords"], ["imagery", "Imagery the brand should represent"],
   ["tone", "Tone of name"], ["sliders", "Emotional tone"], ["looks", "Look and feel"], ["lookNote", "Anything else about the look"],
-  ["colorDirection", "Color direction"], ["keep", "Colors to keep"], ["avoidColors", "Colors to avoid"], ["avoidTreatments", "Treatments to avoid"], ["avoidVisuals", "Visuals to avoid"],
-  ["competitors", "Competitors"], ["buyer", "Who decides to buy"], ["buyerMotive", "What motivates them to purchase"], ["buyerSuccess", "How they define success"], ["buyerCares", "What the buyer cares about"],
-  ["user", "Who uses it day to day"], ["userCares", "What the day-to-day user ultimately cares about"], ["end", "Who it is ultimately for"], ["endCares", "What they ultimately care about"],
-  ["problem", "What problem exists today?"], ["difference", "What makes you different"], ["differenceWhy", "Why this matters"],
+  ["keep", "Colors to keep"], ["avoidColors", "Colors to avoid"], ["avoidTreatments", "Treatments to avoid"], ["avoidVisuals", "Visuals to avoid"],
+  ["competitors", "Competitors, and how to differ from them", 800], ["brandsAdmired", "Brands admired, and why", 800], ["brandsDisliked", "Brands disliked, and why", 800],
+  ["users", "Who it is for, each user: who, a description, the problem it solves for them, and why existing solutions fall short", 3000],
+  ["brandFeel", "Feeling the brand should convey"], ["diffFeel", "What should feel different from existing solutions"], ["banned", "Words to avoid"],
 ];
 
 const clip = (v, max) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max) : "");
@@ -51,8 +53,8 @@ export function readBrief(body) {
   const b = body && body.brief && typeof body.brief === "object" ? body.brief : null;
   if (!b) throw fail(400, "There's no brief to generate from.");
   const brief = {};
-  FIELDS.forEach(([key]) => {
-    brief[key] = key === "keep" || key === "avoidColors" ? hexes(b[key]) : Array.isArray(b[key]) ? texts(b[key], 20, 200) : clip(b[key], 1500);
+  FIELDS.forEach(([key, , len]) => {
+    brief[key] = key === "keep" || key === "avoidColors" ? hexes(b[key]) : Array.isArray(b[key]) ? texts(b[key], 20, len || 200) : clip(b[key], 1500);
   });
   const avoid = list(body.avoid).filter((x) => x && HEX.test(clip(x.hex, 7).toUpperCase())).slice(0, 40).map((x) => ({ hex: x.hex.toUpperCase(), name: clip(x.name, 40) || x.hex.toUpperCase() }));
   return { brief, avoid };

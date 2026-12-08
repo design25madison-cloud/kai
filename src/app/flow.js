@@ -143,7 +143,8 @@ function exportVals(app) {
     run: () => {
       if (!usable(current)) return;
       if (current.id === "pdf" || current.id === "pptx") return exportDeck(app, shown, current.id);
-      const content = current.build({ d: app.current(), f: s.f, avoidC: s.avoidC, avoidT: s.avoidT, banned: s.banned, domains: s.domains, agreedRound: s.meeting.agreedRound, sections: sel, tone: s.tone, comps: s.comps, alts: s.alts, taglines: s.taglines });
+      // The whole state carries every brief answer; claudeMd picks out what it lists.
+      const content = current.build({ ...s, d: app.current(), agreedRound: s.meeting.agreedRound, sections: sel });
       downloadFile(current.name, content, current.mime);
       set({ allMenu: false });
       app.showToast(current.name + " downloaded.");
@@ -265,7 +266,7 @@ export function flowVals(app) {
   });
 
   if (isHandoff) {
-    const files = handoffFiles({ d, f: s.f, avoidC: s.avoidC, avoidT: s.avoidT, banned: s.banned, domains: s.domains, agreedRound: meeting.agreedRound, tone: s.tone, comps: s.comps, alts: s.alts, taglines: s.taglines });
+    const files = handoffFiles({ ...s, d, agreedRound: meeting.agreedRound });
     const sel = files.find((x) => x.id === s.handoffFile) || files[0];
     vals.handoff = {
       name: s.f.name || "Your brand",

@@ -64,7 +64,7 @@ let first; // The project from the first test, saved, as later visits load it.
 const brief = (make) => {
   const app = make();
   const smp = app.sampleState();
-  return Object.assign(smp, { f: Object.assign(app.blankF(), smp.f, { problem: "Slow audits", diff: "Faster" }), domains: ["ferra.example"] });
+  return Object.assign(smp, { f: Object.assign(app.blankF(), smp.f, { diffFeel: "Faster" }), users: [{ who: "Auditors", describe: "Auditors", problem: "Slow audits", short: "Slow audits" }], domains: ["ferra.example"] });
 };
 
 test("directions are stored once the photos they read have landed, and another visit shows them as stored", async () => {
@@ -277,6 +277,33 @@ test("removing an accent gives its share to the Surface, renders everywhere, is 
   }
 });
 
+test("every form answer reaches the AI ask, the exported brief and the answers-changed check", async () => {
+  const a = await boot();
+  const app = a.make(Object.assign({}, first, { screen: "out" }));
+  const base = JSON.parse(JSON.stringify(app.state)), d = app.current();
+  const ask = (s) => JSON.stringify(a.gen.modelBrief(s)), brief = (s) => a.exports.claudeMd({ ...s, d }).toLowerCase(), inputs = (s) => app.genInputs.call({ state: s });
+  // Every text field on the brief steps is one of the answers (toneIn and bannedIn are add boxes).
+  const steps = ["StepGeneral", "StepBranding", "StepCustomer", "StepTone"].map((n) => readFileSync(`${ROOT}src/screens/${n}.jsx`, "utf8")).join("");
+  for (const [, k] of steps.matchAll(/name="(\w+)"/g)) if (!["toneIn", "bannedIn"].includes(k)) assert.ok(a.gen.FORM_ANSWERS.includes("f." + k), `f.${k} isn't in FORM_ANSWERS`);
+  a.gen.FORM_ANSWERS.forEach((path, n) => {
+    const s = JSON.parse(JSON.stringify(base)), [key, field] = path.split("."), mark = `mark${n}q`;
+    // Text gets a marker to find (a color, a hex code); a pick or a slider moves to another value, which must show.
+    const moved = path === "f.industry" || ["sl", "looks", "lookSl"].includes(key), hex = { keepC: "#1a2b3c", avoidC: "#3c2b1a" }[key];
+    if (path === "f.industry") s.f.industry = s.f.industry === "food" ? "software" : "food";
+    else if (key === "sl") s.sl[field] = (s.sl[field] ?? 50) < 50 ? 100 : 0;
+    else if (key === "looks") s.looks = { ...s.looks, 0: s.looks[0] === "a" ? "b" : "a" };
+    else if (key === "lookSl") s.lookSl = { 0: s.looks[0] === "b" ? 4 : 0 };
+    else if (hex) s[key] = [hex.toUpperCase()];
+    else if (key === "f") s.f[field] = mark;
+    else if (field) s[key] = [{ name: "", why: "", who: "", describe: "", problem: "", short: "", [field]: mark }];
+    else s[key] = [mark];
+    const shows = (text, was) => (moved ? text !== was : text.toLowerCase().includes(hex || mark));
+    if (path !== "f.legal" && key !== "domains") assert.ok(shows(ask(s), ask(base)), `${path} isn't sent to the AI`);
+    assert.ok(shows(brief(s), brief(base)), `${path} isn't in the exported brief`);
+    assert.notEqual(inputs(s), inputs(base), `${path} doesn't count as a changed answer`);
+  });
+});
+
 test("PowerPoint shows every section ticked and locked, and keeps the person's own ticks for other formats", async () => {
   const a = await boot();
   const app = a.make(Object.assign({}, first, { screen: "out", allMenu: true, exportSel: ["palette"], exportFormat: "css" }));
@@ -359,8 +386,8 @@ const aiOptions = ["#1F4E79", "#5B3A8C", "#7A3B1C"].map((primary, k) => ({
 const deferred = () => { let resolve, reject; const promise = new Promise((y, n) => { resolve = y; reject = n; }); return { promise, resolve, reject }; };
 const flush = async () => { for (let k = 0; k < 5; k++) await Promise.resolve(); };
 // Presses Generate and runs the generating screen's steps, with the AI's answer from `post` (none in local mode).
-async function generateWith(a, post) {
-  const app = a.make(Object.assign({}, first, { screen: "brief", step: 5, dirs: null }));
+async function generateWith(a, post, dirs = null) {
+  const app = a.make(Object.assign({}, first, { screen: "brief", step: 5, dirs }));
   const calls = [];
   if (post) app.postDirections = (body, signal) => { calls.push(body); return post(signal); };
   let tick;
@@ -483,22 +510,23 @@ test("Regenerate on an AI palette or pairing asks the AI, keeps locks in place, 
   }
 });
 
-test("when Regenerate can't reach the AI, it steps through the rules' variants as before", async () => {
+test("when Regenerate can't reach the AI, it says so and changes nothing", async () => {
   const a = await boot();
   mock.timers.enable({ apis: ["setTimeout"] });
   try {
     const { app, tick } = await generateWith(a, () => Promise.resolve({ options: aiOptions }));
     await flush();
     for (let k = 0; k < 6; k++) tick();
-    const i = app.state.option, base = app.opts()[i];
+    const i = app.state.option, before = app.current().colors.map((c) => c.show);
     for (const fail of [() => Promise.reject(Object.assign(new Error("The AI service didn't answer."), { status: 502 })), () => new Promise(() => {})]) {
       app.setState({ toast: "", ov: Object.assign([], app.state.ov, { [i]: { lock: {} } }) });
       app.postRegen = fail;
       app.vm.sec.palette.regen();
       await flush();
       if (!app.vm.toast) mock.timers.tick(90000); // The time limit, for the request that never answers.
-      assert.deepEqual(app.current().colors.map((c) => c.show), base.palettes[1].map((c) => c[1]), "the rules' first palette for this option");
-      assert.equal(app.vm.toast, `New palette within ${base.name}.`);
+      assert.deepEqual(app.current().colors.map((c) => c.show), before, "no rules palette in its place");
+      assert.equal(app.vm.toast, "The AI isn't answering right now, so nothing changed. Try again in a few minutes.");
+      assert.equal(app.vm.sec.palette.busy, false);
     }
   } finally {
     mock.timers.reset();
@@ -551,23 +579,32 @@ test("an AI palette with no highlight renders on an option with a gradient, ligh
   }
 });
 
-test("when the AI fails or takes too long, Generate shows the rule-built directions and says so once; local mode says nothing", async () => {
+test("when the AI fails, takes too long or hits the day's limit, Generate makes no directions and goes back to Review; local mode uses the rules", async () => {
   const a = await boot();
   mock.timers.enable({ apis: ["setTimeout"] });
   try {
-    for (const post of [() => Promise.reject(new Error("The AI service didn't answer.")), () => new Promise(() => {}), null]) {
-      const { app, tick } = await generateWith(a, post);
+    const down = "The AI isn't answering right now, so no directions were made. Your answers are saved. Try again in a few minutes.";
+    const limit = "You've reached today's limit of 60 AI generations. Try again tomorrow.";
+    const fails = [[() => Promise.reject(new Error("The AI service didn't answer.")), down], [() => new Promise(() => {}), down], [() => Promise.reject(Object.assign(new Error(limit), { status: 429 })), limit]];
+    for (const [post, toast] of fails) for (const dirs of [null, first.dirs]) {
+      const { app, tick } = await generateWith(a, post, dirs);
       for (let k = 0; k < 5; k++) tick();
       await flush();
       mock.timers.tick(90000); // The time limit; a failed request has already ended the wait.
       tick();
-      assert.equal(app.state.screen, "out");
-      assert.equal(app.vm.toast, post ? "The AI was unavailable, so these are the standard directions." : "");
-      const rules = a.gen.generateDirections(app.state, (h, t) => app.adjust(h, t));
-      assert.deepEqual(app.opts().map((d) => d.palettes), rules.directions.map((d) => d.palettes));
-      assert.equal(app.vm.matchLabel, "Matches your brief on");
-      assert.equal(app.current().pairing, "");
+      assert.deepEqual([app.state.screen, app.state.step, app.vm.toast], ["brief", 5, toast]);
+      assert.equal(app.state.dirs, dirs, "no directions are made, and the ones from before are kept");
+      // Back to results only reaches directions stored before, never the rules' ones built while waiting.
+      assert.equal(app.vm.canReturn, !!dirs);
+      mock.timers.tick(8000);
     }
+    const { app, tick } = await generateWith(a, null);
+    for (let k = 0; k < 5; k++) tick();
+    assert.deepEqual([app.state.screen, app.vm.toast], ["out", ""], "local mode has no AI, so the rules make the directions");
+    const rules = a.gen.generateDirections(app.state, (h, t) => app.adjust(h, t));
+    assert.deepEqual(app.opts().map((d) => d.palettes), rules.directions.map((d) => d.palettes));
+    assert.equal(app.vm.matchLabel, "Matches your brief on");
+    assert.equal(app.current().pairing, "");
     // A project saved before the AI (no model data in its stored directions) shows as it did.
     const old = a.make(Object.assign({}, first, { screen: "out" }));
     assert.deepEqual([old.current().pairing, old.vm.matchLabel, old.current().colors.map((c) => c.show)], ["", "Matches your brief on", first.dirs.directions[first.option].palettes[0].map((c) => c[1])]);
