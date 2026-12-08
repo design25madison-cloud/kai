@@ -17,7 +17,7 @@ export default function OutputScreen({ vm }) {
   const [askStart, setAskStart] = useState(false);
   const projectRef = useDismiss(projectMenu, () => { setProjectMenu(false); setAskStart(false); });
   const exportRef = useDismiss(vm.allMenu, vm.toggleAll);
-  // Once the option cards scroll up out of view, a condensed bar takes over at the top.
+  // Once the option cards scroll up out of view, the sticky top row condenses.
   const tabsRef = useRef(null);
   const [condensed, setCondensed] = useState(false);
   useEffect(() => {
@@ -36,43 +36,57 @@ export default function OutputScreen({ vm }) {
   const showRail = vm.isDir && !vm.cmode;
   return (
     <div style={{ paddingRight: vm.panelPad }}>
-      <header className="results-header">
-        <div className="results-header__inner">
-          <div className="results-header__row">
-            <div className="results-header__crumb">
-              <HomeLogo vm={vm} size="sm" />
-              <span className="c-muted t-14px">/</span>
-              <div className="relative" ref={projectRef}>
-                <button className="crumb-btn" type="button" onClick={() => { setProjectMenu(!projectMenu); setAskStart(false); }} aria-expanded={projectMenu} aria-haspopup="menu">{vm.projectName}</button>
-                {projectMenu && (
-                  <div className={askStart ? "menu menu--start project-menu" : "menu menu--start"}>
-                    {askStart ? (
-                      <div className="project-menu__confirm">
-                        <span className="t-13px">Start over? This clears every answer and direction in this project. It can't be undone.</span>
-                        <div className="flex gap-8px">
-                          <button className="btn btn--danger" type="button" onClick={vm.startOver}>Start over</button>
-                          <button className="btn" type="button" onClick={() => { setAskStart(false); setProjectMenu(false); }}>Cancel</button>
-                        </div>
-                      </div>
-                    ) : (
-                      <>
-                        <button className="menu__item" type="button" onClick={vm.backToBrief}>Edit answers</button>
-                        <button className="menu__item" type="button" onClick={() => setAskStart(true)}>Start over</button>
-                      </>
-                    )}
+      {/* The top row stays at the top of the screen. Once the option cards scroll past, it picks
+          up a compact copy of them and a divider. */}
+      <div className="results-topbar" data-condensed={condensed || undefined}>
+        <div className="results-header__crumb">
+          <HomeLogo vm={vm} size="sm" />
+          <span className="c-muted t-14px">/</span>
+          <div className="relative" ref={projectRef}>
+            <button className="crumb-btn" type="button" onClick={() => { setProjectMenu(!projectMenu); setAskStart(false); }} aria-expanded={projectMenu} aria-haspopup="menu">{vm.projectName}</button>
+            {projectMenu && (
+              <div className={askStart ? "menu menu--start project-menu" : "menu menu--start"}>
+                {askStart ? (
+                  <div className="project-menu__confirm">
+                    <span className="t-13px">Start over? This clears every answer and direction in this project. It can't be undone.</span>
+                    <div className="flex gap-8px">
+                      <button className="btn btn--danger" type="button" onClick={vm.startOver}>Start over</button>
+                      <button className="btn" type="button" onClick={() => { setAskStart(false); setProjectMenu(false); }}>Cancel</button>
+                    </div>
                   </div>
+                ) : (
+                  <>
+                    <button className="menu__item" type="button" onClick={vm.backToBrief}>Edit answers</button>
+                    <button className="menu__item" type="button" onClick={() => setAskStart(true)}>Start over</button>
+                  </>
                 )}
               </div>
-              <SaveStatus vm={vm} />
-            </div>
-            <div className="results-header__actions">
-              <div className="relative" ref={condensed ? undefined : exportRef}>
-                <button className="icon-btn" type="button" onClick={vm.toggleAll} aria-expanded={vm.allMenu} aria-label="Export page"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 15V4" /><path d="M7 9l5-5 5 5" /><path d="M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4" /></svg></button>
-                {vm.allMenu && !condensed && <ExportMenu menu={vm.exportMenu} />}
-              </div>
-              <AccountMenu vm={vm} />
-            </div>
+            )}
           </div>
+          <SaveStatus vm={vm} />
+        </div>
+        {vm.isDir && (
+          <div className="results-topbar__tabs" role="tablist" aria-label="Directions" aria-hidden={!condensed} inert={condensed ? undefined : ""}>
+            {vm.optTabs.map((t) => (
+              <button key={t.label} className="results-topbar__tab" type="button" role="tab" onClick={t.pick} aria-selected={t.on} title={t.name}>{t.label}</button>
+            ))}
+          </div>
+        )}
+        <div className="results-header__actions">
+          <div className="relative" ref={exportRef}>
+            <button className="mb-action-btn" type="button" onClick={vm.toggleAll} aria-expanded={vm.allMenu}>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 15V4" /><path d="M7 9l5-5 5 5" /><path d="M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4" /></svg>
+              Export
+            </button>
+            {vm.allMenu && <ExportMenu menu={vm.exportMenu} />}
+          </div>
+          <div className="results-topbar__account">
+            <AccountMenu vm={vm} />
+          </div>
+        </div>
+      </div>
+      <header className="results-header">
+        <div className="results-header__inner">
           <div className="results-header__row">
             <div className="view-toggle" role="group" aria-label="View">
               <button className="view-toggle__btn" type="button" onClick={vm.viewDir} aria-pressed={vm.isDir} style={{ background: vm.vDirBg, color: vm.vDirFg }}>Direct</button>
@@ -98,28 +112,6 @@ export default function OutputScreen({ vm }) {
           </div>
           )}
       </header>
-      {vm.isDir && (
-        <div className="sticky-nav" data-shown={condensed || undefined} aria-hidden={!condensed} inert={condensed ? undefined : ""} style={{ right: vm.panelPad }}>
-          <div className="sticky-nav__crumb">
-            <HomeLogo vm={vm} size="sm" />
-            <span className="t-14px">/</span>
-            <span className="sticky-nav__project">{vm.projectName}</span>
-            <SaveStatus vm={vm} />
-          </div>
-          <div className="sticky-nav__tabs" role="tablist" aria-label="Directions">
-            {vm.optTabs.map((t) => (
-              <button key={t.label} className="sticky-nav__tab" type="button" role="tab" onClick={t.pick} aria-selected={t.on} title={t.name}>{t.label}</button>
-            ))}
-          </div>
-          <div className="sticky-nav__actions relative" ref={condensed ? exportRef : undefined}>
-            <button className="mb-action-btn" type="button" onClick={vm.toggleAll} aria-expanded={condensed && vm.allMenu}>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 15V4" /><path d="M7 9l5-5 5 5" /><path d="M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4" /></svg>
-              Export
-            </button>
-            {vm.allMenu && condensed && <ExportMenu menu={vm.exportMenu} />}
-          </div>
-        </div>
-      )}
       {vm.roundNotice && (
         <div className="round-notice" role="status">
           <div className="round-notice__inner">

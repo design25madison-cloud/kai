@@ -211,47 +211,37 @@
   color: var(--color-bg);
 }
 
-/* Condensed nav: slides in once the option cards scroll out of view (Figma 454:5555). The full
-   header stays in place at the top of the page. */
-.sticky-nav {
-  position: fixed;
+/* Top row: sticks to the top of the screen. Once the option cards scroll past it condenses
+   (Figma 454:5555): the options appear in the middle and a divider shows. It sits on the page
+   color rather than Figma's white, so it reads as part of the page until it condenses. */
+.results-topbar {
+  position: sticky;
   top: 0;
-  left: 0;
-  right: 0;
   z-index: 20;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
   gap: 16px;
   padding: 24px var(--page-gutter);
-  border-bottom: 1px solid var(--color-divider);
-  background: var(--color-bg-white);
-  transform: translateY(-100%);
-  opacity: 0;
-  visibility: hidden;
-  transition: transform 200ms ease-out, opacity 200ms ease-out, visibility 0s linear 200ms;
+  border-bottom: 1px solid transparent;
+  background: var(--color-bg);
+  transition: border-color 200ms ease-out;
 }
-.sticky-nav[data-shown] {
-  transform: none;
-  opacity: 1;
-  visibility: visible;
-  transition: transform 200ms ease-out, opacity 200ms ease-out;
+.results-topbar[data-condensed] {
+  border-bottom-color: var(--color-divider);
 }
-.sticky-nav__crumb {
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  gap: 8px;
+.results-topbar > .results-header__crumb {
+  grid-column: 1;
+}
+.results-topbar > .results-header__actions {
+  grid-column: 3;
+  flex-wrap: nowrap;
+}
+.results-topbar .crumb-btn {
   color: var(--color-text-primary);
 }
-.sticky-nav__project {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: var(--text-14);
-}
-.sticky-nav .save-status[data-state="saved"] {
+/* Saved shows as the same green badge whether or not the row is condensed. */
+.results-topbar .save-status[data-state="saved"] {
   gap: 2px;
   padding: 2px 8px 2px 6px;
   border: 1px solid var(--color-success-border);
@@ -261,15 +251,26 @@
   font-weight: 500;
   line-height: 18px;
 }
-.sticky-nav__tabs {
+.results-topbar__tabs {
+  grid-column: 2;
   display: flex;
   gap: 4px;
   padding: 4px;
   border: 1px solid var(--color-border-secondary);
   border-radius: var(--radius-lg);
   background: var(--color-bg);
+  opacity: 0;
+  transform: translateY(-6px);
+  visibility: hidden;
+  transition: opacity 200ms ease-out, transform 200ms ease-out, visibility 0s linear 200ms;
 }
-.sticky-nav__tab {
+.results-topbar[data-condensed] .results-topbar__tabs {
+  opacity: 1;
+  transform: none;
+  visibility: visible;
+  transition: opacity 200ms ease-out, transform 200ms ease-out;
+}
+.results-topbar__tab {
   height: 36px;
   padding: 8px 12px;
   border: 0;
@@ -281,39 +282,49 @@
   white-space: nowrap;
   color: var(--color-text-quaternary);
 }
-.sticky-nav__tab:hover {
+.results-topbar__tab:hover {
   color: var(--color-text-secondary);
 }
-.sticky-nav__tab[aria-selected="true"] {
+.results-topbar__tab[aria-selected="true"] {
   background: var(--color-bg-white);
   color: var(--color-text-secondary);
   box-shadow: 0 1px 3px rgba(0,0,0,0.1), 0 1px 2px -1px rgba(0,0,0,0.1);
 }
-.sticky-nav__actions {
-  display: flex;
-  justify-content: flex-end;
-}
-/* Section jumps land below the bar, not under it. */
+
+/* Section jumps land below the sticky row, not under it. */
 .results-body [id^="sec-"] {
   scroll-margin-top: 110px;
 }
+/* Narrow screens: no room for the name and the options together, so the condensed row swaps the
+   project name and account for the options. */
 @media (max-width: 760px) {
-  .sticky-nav {
+  .results-topbar {
     grid-template-columns: minmax(0, 1fr) auto;
-    padding-block: 12px;
+    padding: 12px 24px;
   }
-  .sticky-nav__crumb {
+  .results-topbar > .results-header__actions {
+    grid-column: 2;
+  }
+  .results-topbar__tabs {
     display: none;
   }
-  .sticky-nav__tabs {
-    justify-self: start;
+  .results-topbar[data-condensed] {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .results-topbar[data-condensed] .results-header__crumb,
+  .results-topbar[data-condensed] .results-topbar__account {
+    display: none;
+  }
+  .results-topbar[data-condensed] .results-topbar__tabs {
+    grid-column: 1;
+    display: flex;
   }
   .results-body [id^="sec-"] {
     scroll-margin-top: 80px;
   }
 }
 @media (max-width: 560px) {
-  .sticky-nav .mb-action-btn {
+  .results-topbar .mb-action-btn {
     width: 36px;
     padding: 0;
     justify-content: center;
@@ -321,8 +332,9 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .sticky-nav,
-  .sticky-nav[data-shown] {
+  .results-topbar,
+  .results-topbar__tabs,
+  .results-topbar[data-condensed] .results-topbar__tabs {
     transition: none;
   }
 }
@@ -576,7 +588,7 @@
 
 @media (max-width: 760px) {
   .results-header__inner {
-    padding: 12px 24px 8px;
+    padding: 0 24px 8px;
     gap: 8px;
   }
 }
