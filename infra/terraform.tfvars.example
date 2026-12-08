@@ -5,6 +5,9 @@ project_id = "REPLACE_WITH_PROJECT_ID"
 # iap_domains = ["example.com"]
 # iap_users   = ["person@example.edu"]
 
+# People who may run KAI locally with the real AI (README, "Running the hosted version locally"):
+# local_dev_users = ["person@example.com"]
+
 # After adding a version to the kai-unsplash-access-key secret:
 # unsplash_key_set = true
 

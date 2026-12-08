@@ -1,13 +1,21 @@
 // The three Google Cloud services the materials feature uses: the uploads bucket, Gemini, and the
 // converter service. All calls sign in as the service the app runs as, so there is no API key.
 // Tests pass a fake of this object instead (see app.test.js).
-import { GoogleAuth } from "google-auth-library";
+import { GoogleAuth, Impersonated } from "google-auth-library";
 
-export function createCloud({ project, bucket, converterUrl, model = "gemini-3.7-flash" }) {
-  const auth = new GoogleAuth({ scopes: ["https://www.googleapis.com/auth/cloud-platform"] });
+// impersonate: local runs only. The developer's own Google sign-in is used to act as that service
+// account, so a local run can do exactly what that account may do and nothing more (infra/local.tf).
+export function createCloud({ project, bucket, converterUrl, model = "gemini-3.7-flash", impersonate }) {
+  const scopes = ["https://www.googleapis.com/auth/cloud-platform"];
+  const auth = new GoogleAuth({ scopes });
+  let actor;
+  // A failed start (no Google sign-in yet) is forgotten, so signing in fixes it without a restart.
+  const acting = () => (actor ||= auth.getClient().then((sourceClient) => new Impersonated({ sourceClient, targetPrincipal: impersonate, targetScopes: scopes })).catch((err) => { actor = null; throw err; }));
+  const accessToken = async () => (impersonate ? (await (await acting()).getAccessToken()).token : auth.getAccessToken());
+  const idToken = async (audience) => (impersonate ? (await acting()).fetchIdToken(audience) : (await auth.getIdTokenClient(audience)).idTokenProvider.fetchIdToken(audience));
 
   async function call(url, options = {}, token) {
-    const res = await fetch(url, { ...options, headers: { ...options.headers, Authorization: `Bearer ${token || (await auth.getAccessToken())}` } });
+    const res = await fetch(url, { ...options, headers: { ...options.headers, Authorization: `Bearer ${token || (await accessToken())}` } });
     if (!res.ok && !(options.method === "DELETE" && res.status === 404)) {
       throw new Error(`${options.method || "GET"} ${new URL(url).pathname} failed: ${res.status} ${(await res.text()).slice(0, 300)}`);
     }
@@ -33,8 +41,7 @@ export function createCloud({ project, bucket, converterUrl, model = "gemini-3.7
 
     // PowerPoint or Word bytes in, PDF bytes out. Only this app's service account may call the converter.
     async toPdf(bytes, ext) {
-      const client = await auth.getIdTokenClient(converterUrl);
-      const token = await client.idTokenProvider.fetchIdToken(converterUrl);
+      const token = await idToken(converterUrl);
       const res = await call(`${converterUrl}/convert?ext=${ext}`, { method: "POST", headers: { "Content-Type": "application/octet-stream" }, body: bytes }, token);
       return Buffer.from(await res.arrayBuffer());
     },

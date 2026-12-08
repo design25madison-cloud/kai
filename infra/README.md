@@ -15,6 +15,7 @@ Terraform for the hosted version. It follows the Richard project's infra (`25Mad
 - **Gemini access:** the app's service account may call Gemini through Agent Platform. There is no API key.
 - **Artifact Registry `kai`:** container images.
 - **Three service accounts:** the app, the converter, and Cloud Build.
+- **For local runs** (only if `local_dev_users` is set): a fourth service account and its own uploads bucket, so a developer can run KAI with the real AI without touching what the hosted app stores (`local.tf`). Files in that bucket are deleted after 30 days.
 - **A manual Cloud Build trigger** (optional): pick a branch, press Run. Nothing deploys on push.
 
 ## First-time setup

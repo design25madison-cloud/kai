@@ -32,6 +32,12 @@ variable "iap_users" {
   default     = []
 }
 
+variable "local_dev_users" {
+  description = "Google accounts that may run KAI on their own machine with the real AI (local.tf). Empty creates nothing."
+  type        = list(string)
+  default     = []
+}
+
 variable "image" {
   description = "Bootstrap image only. Cloud Build replaces it on every deploy."
   type        = string

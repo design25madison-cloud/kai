@@ -7,6 +7,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
+    "local": "VITE_API=1 vite build && NODE_ENV=production REQUIRE_AI=1 npm start",
     "start": "node --env-file-if-exists=.env.local server/index.js",
     "test": "node --env-file-if-exists=.env.local --test server/*.test.js src/app/*.test.js"
   },

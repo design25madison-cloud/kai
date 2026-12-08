@@ -21,6 +21,7 @@ locals {
     "cloudbuild.googleapis.com",
     "compute.googleapis.com",
     "iam.googleapis.com",
+    "iamcredentials.googleapis.com", # Local runs act as their service account through it (local.tf).
     "iap.googleapis.com",
     "run.googleapis.com",
     "secretmanager.googleapis.com",
