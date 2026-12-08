@@ -1161,7 +1161,8 @@
   line-height: 24px;
   color: var(--color-text-secondary);
 }
-.copy-id__lock {
+/* Square icon-only lock button in each section header. */
+.section-lock {
   width: 36px;
   padding: 0;
   justify-content: center;

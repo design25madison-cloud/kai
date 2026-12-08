@@ -8,7 +8,7 @@ export default function VoiceSection({ vm }) {
       <div className="copy-id__head">
         <h2 className="copy-id__title" id="h-voice">3. Copy identity{vm.sec.voice.locked && (<span className="t-12px w-500 p-2px-10px r-9px bg-ink c-bg">Locked</span>)}</h2>
         <div className="flex gap-8px relative wrap">
-          <button className="mb-action-btn copy-id__lock" type="button" onClick={vm.sec.voice.toggleLock} aria-pressed={vm.sec.voice.locked} aria-label={vm.sec.voice.lockAria}>
+          <button className="mb-action-btn section-lock" type="button" onClick={vm.sec.voice.toggleLock} aria-pressed={vm.sec.voice.locked} aria-label={vm.sec.voice.lockAria}>
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <rect x="5" y="11" width="14" height="10" rx="2" />
               <path d={vm.sec.voice.shackle} />
