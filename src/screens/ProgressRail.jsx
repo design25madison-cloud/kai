@@ -4,7 +4,6 @@ const SECTIONS = [
   ["sec-mood", "Moodboard"],
   ["sec-word", "Wordmark"],
   ["sec-palette", "Palette"],
-  ["sec-ui", "UI primary"],
   ["sec-type", "Typography"],
   ["sec-refs", "Imagery"],
   ["sec-preview", "Visualization"],

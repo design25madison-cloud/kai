@@ -5,7 +5,7 @@ export default function TypographySection({ vm }) {
   return (
     <section aria-labelledby="h-type" className="flex col gap-14px smt-16px" id="sec-type">
       <div className="flex justify-space-between items-center gap-12px wrap bd-t-1px-solid-line pt-16px">
-        <h2 className="m-0 t-20px w-600 flex gap-10px items-center" id="h-type">4. Typography{vm.sec.type.locked && (<span className="t-12px w-500 p-2px-10px r-9px bg-ink c-bg">Locked</span>)}</h2>
+        <h2 className="m-0 t-20px w-600 flex gap-10px items-center" id="h-type">3. Typography{vm.sec.type.locked && (<span className="t-12px w-500 p-2px-10px r-9px bg-ink c-bg">Locked</span>)}</h2>
         <div className="flex gap-8px relative wrap">
           <button className="w-px-36px h-36px r-50pct bd-1px-solid-grey-1 p-0 flex items-center justify-center" type="button" onClick={vm.sec.type.toggleLock} aria-pressed={vm.sec.type.locked} aria-label={vm.sec.type.lockAria} style={{ background: vm.sec.type.lockBg }}>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={vm.sec.type.lockFg} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

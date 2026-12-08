@@ -26,7 +26,7 @@ export default function VisualizationSection({ vm, printing = false }) {
   return (
     <section aria-labelledby="h-preview" className="flex col gap-14px smt-16px" id="sec-preview">
       <div className="flex justify-space-between items-center gap-12px wrap bd-t-1px-solid-line pt-16px minh-53px">
-        <h2 className="m-0 t-20px w-600 flex gap-10px items-center" id="h-preview">6. Visualization{vm.sec.preview.locked && (<span className="t-12px w-500 p-2px-10px r-9px bg-ink c-bg">Locked</span>)}</h2>
+        <h2 className="m-0 t-20px w-600 flex gap-10px items-center" id="h-preview">5. Visualization{vm.sec.preview.locked && (<span className="t-12px w-500 p-2px-10px r-9px bg-ink c-bg">Locked</span>)}</h2>
       </div>
       {hits.length > 0 && <span className="language-flag">Sample copy uses a restricted word: {hits.join(", ")}</span>}
 

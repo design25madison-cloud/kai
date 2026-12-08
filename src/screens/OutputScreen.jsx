@@ -7,7 +7,6 @@ import Moodboard from "./Moodboard.jsx";
 import PaletteSection from "./PaletteSection.jsx";
 import ProgressRail from "./ProgressRail.jsx";
 import TypographySection from "./TypographySection.jsx";
-import UiPrimarySection from "./UiPrimarySection.jsx";
 import VisualizationSection from "./VisualizationSection.jsx";
 import VoiceSection from "./VoiceSection.jsx";
 import WordmarkSection from "./WordmarkSection.jsx";
@@ -130,7 +129,6 @@ export default function OutputScreen({ vm }) {
           <Moodboard vm={vm} />
           <WordmarkSection vm={vm} />
           <PaletteSection vm={vm} />
-          <UiPrimarySection vm={vm} />
           <TypographySection vm={vm} />
           <ImagerySection vm={vm} />
           <VisualizationSection vm={vm} />
