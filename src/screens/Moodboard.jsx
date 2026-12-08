@@ -36,7 +36,7 @@ export default function Moodboard({ vm }) {
           </div>
         </div>
         {vm.cur.reason && (
-          <div className="flex col gap-4px">
+          <div className="flex col gap-8px">
             <p className="m-0 t-16px lh-1_5">{vm.cur.reason}</p>
             {vm.cur.match?.length > 0 && (
               <div className="flex gap-8px items-center wrap">
