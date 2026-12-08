@@ -1,14 +1,8 @@
 /* Direction page: header, toolbar, section progress rail. */
 
-/* Two widths: global nav at the page margin, tabs on the same column as the content below. */
-.results-header {
-  border-bottom: 1px solid var(--color-divider);
-}
+/* Direct / Compare is hidden for now. */
 .results-header__inner {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 16px var(--page-gutter) 10px;
+  display: none;
 }
 .results-header__row {
   display: flex;
@@ -1090,7 +1084,6 @@
   font-weight: 600;
   color: var(--color-ink-2);
   box-shadow: 0 1px 2px rgba(0,0,0,0.05),
-    inset 0 0 0 1px rgba(0,0,0,0.18),
     inset 0 -2px 0 rgba(0,0,0,0.05);
 }
 .mb-action-btn:hover {
@@ -1103,8 +1096,8 @@
 }
 .mb-match-pill {
   padding: 2px 9px;
-  background: var(--color-bg);
-  border: 1px solid var(--color-border-secondary);
+  background: var(--color-bg-tertiary);
+  border: 0;
   border-radius: var(--radius-pill);
   font-size: var(--text-14);
   color: var(--color-ink-2);
