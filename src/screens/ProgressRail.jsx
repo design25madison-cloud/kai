@@ -8,7 +8,7 @@ const SECTIONS = [
   ["sec-type", "Typography"],
   ["sec-refs", "Imagery"],
   ["sec-preview", "Visualization"],
-  ["sec-voice", "Voice"],
+  ["sec-voice", "Copy identity"],
 ];
 const ROW_HEIGHT = 28;
 // A section counts as current once its top passes this line in the viewport.

@@ -381,9 +381,9 @@ export default class BrandApp extends Component {
     ensureFonts([wordFont, display, body]);
     const toneArr = ov.tone || vv.tone, headline = ov.headline || vv.headline;
     const tone = toneArr.map((t, k) => ({
-      yes: t[0], no: t[1], editing: s.edit === 'voice' && s.option === i,
-      setYes: (e) => { const tt = toneArr.map(x => x.slice()); tt[k][0] = e.target.value; this.handEdit(i, 'voice', 'Voice', { tone: tt, lock: Object.assign({}, lock, { voice: true }) }); },
-      setNo: (e) => { const tt = toneArr.map(x => x.slice()); tt[k][1] = e.target.value; this.handEdit(i, 'voice', 'Voice', { tone: tt, lock: Object.assign({}, lock, { voice: true }) }); }
+      yes: t[0], no: t[1], how: t[2] || '', editing: s.edit === 'voice' && s.option === i,
+      setYes: (e) => { const tt = toneArr.map(x => x.slice()); tt[k][0] = e.target.value; tt[k].length = 2; this.handEdit(i, 'voice', 'Voice', { tone: tt, lock: Object.assign({}, lock, { voice: true }) }); },
+      setNo: (e) => { const tt = toneArr.map(x => x.slice()); tt[k][1] = e.target.value; tt[k].length = 2; this.handEdit(i, 'voice', 'Voice', { tone: tt, lock: Object.assign({}, lock, { voice: true }) }); }
     }));
     const imgs = ov.images || base.images.map(x => [x[0], x[1], false]);
     const imageCards = imgs.map((im, k) => ({

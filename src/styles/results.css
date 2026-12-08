@@ -1131,3 +1131,62 @@
   font-size: var(--text-14);
   color: var(--color-ink-2);
 }
+
+/* Copy identity (Figma 423:16730) */
+.copy-id__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding-top: 18px;
+  border-top: 1px solid var(--color-border-secondary);
+}
+.copy-id__title {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-display);
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 38px;
+  color: var(--color-text-primary);
+}
+.copy-id__intro {
+  max-width: 72ch;
+  margin: -12px 0 0;
+  font-size: var(--text-16);
+  line-height: 24px;
+  color: var(--color-text-secondary);
+}
+.copy-id__lock {
+  width: 36px;
+  padding: 0;
+  justify-content: center;
+}
+.mb-action-btn[aria-disabled="true"] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.copy-id__card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px;
+  border: 1px solid var(--color-border-secondary);
+  border-radius: var(--radius-2xl);
+  background: var(--color-bg);
+  box-shadow: 0 1px 1px rgba(0,0,0,0.05);
+}
+.copy-id__trait {
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 32px;
+  color: var(--color-text-primary);
+}
+.copy-id__how {
+  font-size: var(--text-16);
+  line-height: 24px;
+  color: var(--color-text-secondary);
+}
