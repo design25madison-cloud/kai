@@ -386,9 +386,9 @@ export default class BrandApp extends Component {
     ensureFonts([wordFont, display, body]);
     const toneArr = ov.tone || vv.tone, headline = ov.headline || vv.headline;
     const tone = toneArr.map((t, k) => ({
-      yes: t[0], no: t[1], editing: s.edit === 'voice' && s.option === i,
-      setYes: (e) => { const tt = toneArr.map(x => x.slice()); tt[k][0] = e.target.value; this.handEdit(i, 'voice', 'Voice', { tone: tt, lock: Object.assign({}, lock, { voice: true }) }); },
-      setNo: (e) => { const tt = toneArr.map(x => x.slice()); tt[k][1] = e.target.value; this.handEdit(i, 'voice', 'Voice', { tone: tt, lock: Object.assign({}, lock, { voice: true }) }); }
+      yes: t[0], no: t[1], how: t[2] || '', editing: s.edit === 'voice' && s.option === i,
+      setYes: (e) => { const tt = toneArr.map(x => x.slice()); tt[k][0] = e.target.value; tt[k].length = 2; this.handEdit(i, 'voice', 'Copy identity', { tone: tt, lock: Object.assign({}, lock, { voice: true }) }); },
+      setNo: (e) => { const tt = toneArr.map(x => x.slice()); tt[k][1] = e.target.value; tt[k].length = 2; this.handEdit(i, 'voice', 'Copy identity', { tone: tt, lock: Object.assign({}, lock, { voice: true }) }); }
     }));
     const imgs = ov.images || base.images.map(x => [x[0], x[1], false]);
     const imageCards = imgs.map((im, k) => ({
@@ -436,7 +436,7 @@ export default class BrandApp extends Component {
       uiWarn: uiR < 4.5 ? 'White text on this button is ' + two(uiR) + ':1, below the 4.5:1 that AA needs for text.' : '',
       uiDarkWarn: uiDR < 3 ? 'In dark mode the button is ' + two(uiDR) + ':1 against ' + names[darkIdx] + ', below the 3:1 that AA needs for a button edge.' : '',
       darkRoles: [{ role: 'Background', name: names[darkIdx] }, { role: 'Text', name: lightName }, { role: 'Wordmark and headings', name: surfName }, { role: 'Buttons', name: 'UI primary' }],
-      tone, toneArr, headline, setHeadline: (e) => this.handEdit(i, 'voice', 'Voice', { headline: e.target.value, lock: Object.assign({}, lock, { voice: true }) }), micro: vv.micro, hits: restrictedHits(s.banned, { tone: toneArr, headline, micro: vv.micro }), reason: base.reason, match: base.match, tradeoff: base.tradeoff,
+      tone, toneArr, headline, setHeadline: (e) => this.handEdit(i, 'voice', 'Copy identity', { headline: e.target.value, lock: Object.assign({}, lock, { voice: true }) }), micro: vv.micro, hits: restrictedHits(s.banned, { tone: toneArr, headline, micro: vv.micro }), reason: base.reason, match: base.match, tradeoff: base.tradeoff,
       imgs, imageCards, img0: imgs[0][0], img1: imgs[1][0], img2: imgs[2][0], img3: imgs[3][0], word: (this.state.f.name || 'Name').toUpperCase(),
       locks: { word: !!lock.word, palette: pal.every((_, k) => swLock[k]), ui: !!ov.uiFixed, type: !!lock.type, voice: !!lock.voice, refs: imgs.every(x => x[2]) },
       lk
@@ -707,7 +707,7 @@ export default class BrandApp extends Component {
     const optTabs = OPT.map((o, k) => ({ label: k === 3 ? 'Your mix' : 'Option ' + (k + 1), name: k === 3 ? 'Custom direction' : o.name, rec: !!o.recommended, on: s.option === k, bd: s.option === k ? 'var(--color-action)' : 'transparent', bg: 'transparent', fg: s.option === k ? 'var(--color-ink)' : 'var(--color-ink)', pick: () => set({ option: k, edit: null, draft: null, view: 'dir' }) }));
 
     const SECTION_IDS = ['word', 'palette', 'ui', 'type', 'refs', 'preview', 'voice'];
-    const secNames = { word: 'Wordmark', palette: 'Palette', ui: 'UI primary', type: 'Typography', refs: 'Reference imagery', preview: 'Visualization', voice: 'Voice and tone' };
+    const secNames = { word: 'Wordmark', palette: 'Palette', ui: 'UI primary', type: 'Typography', refs: 'Reference imagery', preview: 'Visualization', voice: 'Copy identity' };
     const sec = {};
     SECTION_IDS.forEach(id => {
       const editing = s.edit === id;

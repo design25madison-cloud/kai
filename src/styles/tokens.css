@@ -20,9 +20,16 @@
   --color-text-tertiary: #645c55;
   --color-placeholder: #827970;
   --color-brand-dark: #911315;
+  --color-brand-tint: #f7e6e4;
   --color-border-primary: #cec4b6;
   --color-border-secondary: #e3d8c9;
   --color-bg-surface: #fdfdfd;
+  --color-bg-white: #ffffff;
+  --color-bg-tertiary: #f2efe8;
+  --color-text-quaternary: #827970;
+  --color-success-bg: #f4faf7;
+  --color-success-border: #ccebd8;
+  --color-success-text: #1f7a3e;
 
   /* Roles */
   --color-brand: var(--color-coral);
@@ -98,6 +105,7 @@
   --radius-xl: 12px;
   --radius-2xl: 16px;
   --radius-3xl: 20px;
+  --radius-4xl: 28px;
 
   /* Design System v2 — spacing scale */
   --spacing-xxs: 2px;

@@ -1,14 +1,8 @@
 /* Direction page: header, toolbar, section progress rail. */
 
-/* Two widths: global nav at the page margin, tabs on the same column as the content below. */
-.results-header {
-  border-bottom: 1px solid var(--color-divider);
-}
+/* Direct / Compare is hidden for now. */
 .results-header__inner {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 16px var(--page-gutter) 10px;
+  display: none;
 }
 .results-header__row {
   display: flex;
@@ -186,20 +180,180 @@
 .results-tabs {
   max-width: calc(var(--results-width) + 2 * var(--page-gutter));
   margin: 0 auto;
-  padding: 0 var(--page-gutter);
+  padding: 0 var(--page-gutter) 12px;
   display: flex;
+  gap: 14px;
   overflow-x: auto;
 }
 .results-tab {
   flex: 1;
   min-width: 180px;
-  min-height: 60px;
+  min-height: 75px;
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  padding: 12px 18px 10px 0;
-  border: 0;
+  justify-content: center;
+  gap: 4px;
+  padding: 12px 24px;
+  border: 1px solid var(--color-border-secondary);
+  border-radius: var(--radius-2xl);
+  background: var(--color-bg);
   text-align: left;
+  overflow: hidden;
+  color: var(--color-ink);
+}
+.results-tab[aria-selected="true"] {
+  background: var(--color-brand-dark);
+  border-color: var(--color-brand);
+  color: var(--color-bg);
+}
+/* Label on the left, Recommended badge pinned to the right edge (Figma 471:5531). */
+.results-tab__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.tab-badge {
+  flex: none;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--color-brand-tint);
+  color: var(--color-brand-dark);
+  font-size: var(--text-12);
+  font-weight: 500;
+  line-height: 18px;
+}
+.results-tab[aria-selected="true"] .tab-badge {
+  background: rgba(255,255,255,0.15);
+  color: var(--color-bg);
+}
+
+/* Top row: sticks to the top of the screen. Once the option cards scroll past it condenses
+   (Figma 454:5555): the options appear in the middle and a divider shows. It sits on the page
+   color rather than Figma's white, so it reads as part of the page until it condenses. */
+.results-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 16px;
+  padding: 24px var(--page-gutter);
+  border-bottom: 1px solid transparent;
+  background: var(--color-bg);
+  transition: border-color 200ms var(--ease-out);
+}
+.results-topbar[data-condensed] {
+  border-bottom-color: var(--color-divider);
+}
+.results-topbar > .results-header__crumb {
+  grid-column: 1;
+}
+.results-topbar > .results-header__actions {
+  grid-column: 3;
+  flex-wrap: nowrap;
+}
+.results-topbar .crumb-btn {
+  color: var(--color-text-primary);
+}
+/* Saved shows as the same green badge whether or not the row is condensed. */
+.results-topbar .save-status[data-state="saved"] {
+  gap: 2px;
+  padding: 2px 8px 2px 6px;
+  border: 1px solid var(--color-success-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-success-bg);
+  color: var(--color-success-text);
+  font-weight: 500;
+  line-height: 18px;
+}
+.results-topbar__tabs {
+  grid-column: 2;
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--color-border-secondary);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg);
+  opacity: 0;
+  transform: translateY(-6px);
+  visibility: hidden;
+  transition: opacity 200ms var(--ease-out), transform 200ms var(--ease-out), visibility 0s linear 200ms;
+}
+.results-topbar[data-condensed] .results-topbar__tabs {
+  opacity: 1;
+  transform: none;
+  visibility: visible;
+  transition: opacity 200ms var(--ease-out), transform 200ms var(--ease-out);
+}
+.results-topbar__tab {
+  height: 36px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  font-size: var(--text-14);
+  font-weight: 600;
+  line-height: 20px;
+  white-space: nowrap;
+  color: var(--color-text-quaternary);
+}
+.results-topbar__tab:hover {
+  color: var(--color-text-secondary);
+}
+.results-topbar__tab[aria-selected="true"] {
+  background: var(--color-bg-white);
+  color: var(--color-text-secondary);
+  box-shadow: 0 1px 3px rgba(0,0,0,0.1), 0 1px 2px -1px rgba(0,0,0,0.1);
+}
+
+/* Section jumps land below the sticky row, not under it. */
+.results-body [id^="sec-"] {
+  scroll-margin-top: 110px;
+}
+/* Narrow screens: no room for the name and the options together, so the condensed row swaps the
+   project name and account for the options. */
+@media (max-width: 760px) {
+  .results-topbar {
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding: 12px 24px;
+  }
+  .results-topbar > .results-header__actions {
+    grid-column: 2;
+  }
+  .results-topbar__tabs {
+    display: none;
+  }
+  .results-topbar[data-condensed] {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .results-topbar[data-condensed] .results-header__crumb,
+  .results-topbar[data-condensed] .results-topbar__account {
+    display: none;
+  }
+  .results-topbar[data-condensed] .results-topbar__tabs {
+    grid-column: 1;
+    display: flex;
+  }
+  .results-body [id^="sec-"] {
+    scroll-margin-top: 80px;
+  }
+}
+@media (max-width: 560px) {
+  .results-topbar .mb-action-btn {
+    width: 36px;
+    padding: 0;
+    justify-content: center;
+    font-size: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .results-topbar,
+  .results-topbar__tabs,
+  .results-topbar[data-condensed] .results-topbar__tabs {
+    transition: none;
+  }
 }
 
 /* Rail sits in the left gutter. Below 1420px the body keeps clear of it; from there up the
@@ -451,7 +605,7 @@
 
 @media (max-width: 760px) {
   .results-header__inner {
-    padding: 12px 24px 8px;
+    padding: 0 24px 8px;
     gap: 8px;
   }
 }
@@ -584,219 +738,6 @@
   .swatch__hex {
     display: none;
   }
-}
-
-/* Moodboard (Figma "Results · Direction (Hi-fi)", first section): title row with the page tools,
-   the direction's reasoning, then a 4-column bento of 175px rows with 14px gaps and 28px corners. */
-.mood {
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-  margin-top: 16px;
-}
-.mood__head {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-.mood__rec {
-  display: inline-flex;
-  align-self: flex-start;
-  align-items: center;
-  gap: 2px;
-  padding: 2px 9px 2px 7px;
-  border: 1px solid #76d198;
-  border-radius: var(--radius-pill);
-  background: #e6f4ec;
-  font-size: 14px;
-  font-weight: 500;
-  line-height: 21px;
-  color: #1f7a3e;
-}
-.mood__title-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-}
-.mood__title {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: 36px;
-  font-weight: 700;
-  line-height: 44px;
-  letter-spacing: -0.02em;
-  color: var(--color-text-primary);
-}
-.mood__tools {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--spacing-lg);
-}
-.mood-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--spacing-xs);
-  padding: var(--spacing-md) var(--spacing-lg);
-  border: 1px solid var(--color-border-primary);
-  border-radius: var(--radius-md);
-  background: #fff;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05), inset 0 -2px 0 rgba(0, 0, 0, 0.05);
-  font-size: var(--text-14);
-  font-weight: 600;
-  line-height: 20px;
-  color: var(--color-text-secondary);
-  cursor: pointer;
-}
-.mood-btn:hover { background: var(--color-bg); }
-/* AI editing and Dark preview are toggles: on, they take the brand tint used for active states. */
-.mood-btn[aria-pressed="true"] {
-  border-color: #bb2220;
-  background: #fbf5f4;
-  color: var(--color-brand);
-}
-.mood-btn:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 2px var(--color-bg), 0 0 0 4px #bb2220;
-}
-.mood__why {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-.mood__reason {
-  margin: 0;
-  font-size: 16px;
-  line-height: 24px;
-  color: var(--color-text-primary);
-}
-.mood__match {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 7px;
-  font-size: var(--text-14);
-  line-height: 20px;
-  color: var(--color-text-tertiary);
-}
-.mood__chip {
-  padding: 2px 9px;
-  border: 1px solid var(--color-border-secondary);
-  border-radius: var(--radius-pill);
-  background: var(--color-bg);
-  line-height: 21px;
-  color: var(--color-text-secondary);
-}
-@media (max-width: 560px) {
-  .mood__title { font-size: 28px; line-height: 36px; }
-  .mood-btn { width: 38px; padding: 0; height: 38px; justify-content: center; font-size: 0; gap: 0; }
-}
-
-.mood-grid {
-  grid-auto-rows: minmax(175px, auto);
-  gap: 14px;
-  border-radius: 28px;
-}
-.mood-grid > .tile { border-radius: 28px; }
-.mood-word {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  padding: 21px;
-}
-.mood-word__font { font-size: 14px; }
-.mood-word__mark { line-height: 1; }
-.mood-img {
-  display: flex;
-  align-items: flex-end;
-  padding: 16px;
-  font-size: var(--text-12);
-  color: var(--color-ink-2);
-}
-.mood-type {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 26px;
-}
-.mood-type__group {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-}
-.mood-type__label {
-  font-size: 13px;
-  letter-spacing: 0.06em;
-}
-.mood-type__display {
-  font-size: 35px;
-  font-weight: 600;
-}
-.mood-type__sample { font-size: 20px; }
-.mood-dash {
-  display: flex;
-  gap: 12px;
-  padding: 16px;
-}
-.mood-dash__nav {
-  flex: none;
-  width: 82px;
-  border-radius: 7px;
-}
-.mood-dash__main {
-  display: flex;
-  flex: 1 1 auto;
-  flex-direction: column;
-  gap: 9px;
-  min-width: 0;
-}
-.mood-dash__top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-.mood-dash__title {
-  font-size: 15px;
-  font-weight: 600;
-}
-.mood-dash__cta {
-  padding: 5px 9px;
-  border-radius: 6px;
-  font-size: 13px;
-  color: #fff;
-}
-.mood-dash__stats {
-  display: flex;
-  gap: 7px;
-}
-.mood-dash__stats > span {
-  flex: 1 1 0;
-  height: 51px;
-  border-radius: 6px;
-}
-.mood-dash__chart {
-  display: flex;
-  flex: 1 1 auto;
-  align-items: flex-end;
-  gap: 7px;
-  padding: 9px;
-  border-radius: 7px;
-}
-.mood-dash__chart > span {
-  flex: 1 1 0;
-  border-radius: 2px;
-}
-.mood-swatches { gap: 12px; }
-.mood-swatches .swatch {
-  flex: 1 1 0;
-  align-items: center;
-  justify-content: center;
-  border-radius: 28px;
-  font-size: 13px;
 }
 
 .full-row {
@@ -1026,4 +967,228 @@
 /* A box whose wordmark sizes itself to the box's width (see wordFit in BrandApp.jsx). */
 .word-box {
   container-type: inline-size;
+}
+
+/* Moodboard section: bento tile overrides. Matches the hi-fi Figma template: four columns,
+   175px rows (the type and dashboard tiles span two), so the grid reads as three bands. */
+.moodboard-bento {
+  gap: 14px;
+  grid-auto-rows: minmax(175px, auto);
+}
+.moodboard-bento .tile {
+  border-radius: var(--radius-4xl);
+}
+
+/* Wordmark tiles (light and on the deep color) */
+.mb-word {
+  gap: 4px;
+  padding: 21px;
+}
+.mb-word__label {
+  font-size: var(--text-14);
+}
+.mb-word__mark {
+  line-height: 1;
+}
+
+/* Type specimen tile */
+.mb-type {
+  padding: 26px;
+}
+.mb-type__label {
+  font-size: var(--text-13);
+  letter-spacing: 0.06em;
+}
+.mb-type__display {
+  font-size: 35px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.mb-type__sample {
+  font-size: 20px;
+  line-height: 1.25;
+}
+
+/* Sample dashboard tile */
+.mb-dash {
+  gap: 12px;
+  padding: 16px;
+}
+.mb-dash__nav {
+  flex: none;
+  width: 82px;
+  border-radius: 7px;
+}
+.mb-dash__main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+.mb-dash__title {
+  font-size: 15px;
+  font-weight: 600;
+}
+.mb-dash__btn {
+  padding: 5px 9px;
+  border-radius: 6px;
+  color: var(--color-bg);
+  font-size: var(--text-13);
+}
+.mb-dash__stats {
+  display: flex;
+  gap: 7px;
+}
+.mb-dash__stats > span {
+  flex: 1;
+  height: 51px;
+  border-radius: 6px;
+}
+.mb-dash__chart {
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+  gap: 7px;
+  padding: 9px;
+  border-radius: 7px;
+}
+.mb-dash__chart > span {
+  flex: 1;
+  border-radius: 2px;
+}
+@media (max-width: 560px) {
+  .mb-dash__nav {
+    width: 40px;
+  }
+}
+
+/* Palette swatches in the moodboard: equal pills with the hex centered. The 1px edge stays so a
+   swatch matching the Dark preview background keeps its outline. */
+.moodboard-bento .swatches {
+  gap: 12px;
+}
+.moodboard-bento .swatch {
+  flex: 1;
+  min-width: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-4xl);
+  font-size: var(--text-13);
+}
+
+/* Moodboard section header */
+.mb-heading {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 36px;
+  font-weight: 700;
+  line-height: 44px;
+  letter-spacing: -0.02em;
+  color: var(--color-text-primary);
+}
+.mb-badge-rec {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  align-self: flex-start;
+  padding: 2px 9px 2px 7px;
+  background: var(--color-brand-tint);
+  border-radius: var(--radius-pill);
+  font-size: var(--text-14);
+  font-weight: 500;
+  line-height: 21px;
+  color: var(--color-brand-dark);
+  white-space: nowrap;
+}
+.mb-badge-rec svg { flex: none; display: block; }
+.mb-action-btn {
+  height: 36px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border: 1px solid var(--color-border-primary);
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+  font-size: var(--text-14);
+  font-weight: 600;
+  color: var(--color-ink-2);
+  box-shadow: 0 1px 2px rgba(0,0,0,0.05),
+    inset 0 -2px 0 rgba(0,0,0,0.05);
+}
+.mb-action-btn:hover {
+  background: var(--color-fill);
+}
+.mb-action-btn[aria-pressed="true"] {
+  background: var(--color-tint);
+  border-color: var(--color-action);
+  color: var(--color-action);
+}
+.mb-match-pill {
+  padding: 2px 9px;
+  background: var(--color-bg-tertiary);
+  border: 0;
+  border-radius: var(--radius-pill);
+  font-size: var(--text-14);
+  color: var(--color-ink-2);
+}
+
+/* Copy identity (Figma 423:16730) */
+.copy-id__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding-top: 16px;
+  border-top: 1px solid var(--color-border-secondary);
+}
+/* Matches the other section headings (20px, 600, UI font). */
+.copy-id__title {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+.copy-id__intro {
+  max-width: 72ch;
+  margin: -12px 0 0;
+  font-size: var(--text-16);
+  line-height: 24px;
+  color: var(--color-text-secondary);
+}
+/* Square icon-only lock button in each section header. */
+.section-lock {
+  width: 36px;
+  padding: 0;
+  justify-content: center;
+}
+.mb-action-btn[aria-disabled="true"] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.copy-id__card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px;
+  border: 1px solid var(--color-border-secondary);
+  border-radius: var(--radius-2xl);
+  background: var(--color-bg);
+  box-shadow: 0 1px 1px rgba(0,0,0,0.05);
+}
+.copy-id__trait {
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 32px;
+  color: var(--color-text-primary);
+}
+.copy-id__how {
+  font-size: var(--text-16);
+  line-height: 24px;
+  color: var(--color-text-secondary);
 }

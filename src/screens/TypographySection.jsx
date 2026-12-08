@@ -5,16 +5,16 @@ export default function TypographySection({ vm }) {
   return (
     <section aria-labelledby="h-type" className="flex col gap-14px smt-16px" id="sec-type">
       <div className="flex justify-space-between items-center gap-12px wrap bd-t-1px-solid-line pt-16px">
-        <h2 className="m-0 t-20px w-600 flex gap-10px items-center" id="h-type">4. Typography{vm.sec.type.locked && (<span className="t-12px w-500 p-2px-10px r-9px bg-ink c-bg">Locked</span>)}</h2>
+        <h2 className="m-0 t-20px w-600 flex gap-10px items-center" id="h-type">5. Typography{vm.sec.type.locked && (<span className="t-12px w-500 p-2px-10px r-9px bg-ink c-bg">Locked</span>)}</h2>
         <div className="flex gap-8px relative wrap">
-          <button className="w-px-36px h-36px r-50pct bd-1px-solid-grey-1 p-0 flex items-center justify-center" type="button" onClick={vm.sec.type.toggleLock} aria-pressed={vm.sec.type.locked} aria-label={vm.sec.type.lockAria} style={{ background: vm.sec.type.lockBg }}>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={vm.sec.type.lockFg} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <button className="mb-action-btn section-lock" type="button" onClick={vm.sec.type.toggleLock} aria-pressed={vm.sec.type.locked} aria-label={vm.sec.type.lockAria}>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <rect x="5" y="11" width="14" height="10" rx="2" />
               <path d={vm.sec.type.shackle} />
             </svg>
           </button>
-          <button className="p-8px-14px r-pill bg-bg t-13px flex gap-6px items-center" type="button" onClick={vm.sec.type.regen} disabled={vm.sec.type.busy} aria-disabled={vm.sec.type.locked || vm.sec.type.busy} style={{ border: `1px solid ${vm.sec.type.regenBd}`, color: vm.sec.type.regenFg }}><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke={vm.sec.type.regenFg} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7" /><path d="M20 4v7h-7" /></svg>{vm.sec.type.regenLabel}</button>
-          <button className="p-8px-14px r-pill bd-1px-solid-grey-1 t-13px" type="button" onClick={vm.sec.type.toggleEdit} aria-pressed={vm.sec.type.editing} style={{ background: vm.sec.type.editBg, color: vm.sec.type.editFg }}>{vm.sec.type.editLabel}</button>
+          <button className="mb-action-btn" type="button" onClick={vm.sec.type.regen} disabled={vm.sec.type.busy} aria-disabled={vm.sec.type.locked || vm.sec.type.busy}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7" /><path d="M20 4v7h-7" /></svg>{vm.sec.type.regenLabel}</button>
+          <button className="mb-action-btn" type="button" onClick={vm.sec.type.toggleEdit} aria-pressed={vm.sec.type.editing}>{vm.sec.type.editLabel}</button>
         </div>
       </div>
       <MixStale vm={vm} part="type" />
