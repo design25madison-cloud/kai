@@ -1,4 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { preloadLookHelp } from "./lookHelp.js";
+import SnapRange from "./SnapRange.jsx";
 import Label from "./FieldLabel.jsx";
 import { useDismiss } from "./ProjectChrome.jsx";
 import plusIcon from "../assets/plus.svg";
@@ -14,6 +16,7 @@ const X = ({ size = 12 }) => (
 export default function StepBranding({ vm }) {
   // Which look-and-feel word's example modal is open, if any.
   const [helpWord, setHelpWord] = useState(null);
+  useEffect(preloadLookHelp, []);
   return (
     <div className="gen" onBlur={vm.trimField}>
       {helpWord && <LookHelpModal word={helpWord} onClose={() => setHelpWord(null)} />}
@@ -43,18 +46,12 @@ export default function StepBranding({ vm }) {
           <div className="look-sliders">
             {vm.lookSliders.map((ls) => (
               <div className="look-slider" key={ls.k}>
-                <input
-                  className="look-slider__range"
+                <SnapRange
                   id={ls.id}
-                  type="range"
-                  min="0"
-                  max="4"
-                  step="1"
-                  value={ls.val}
-                  onChange={ls.set}
-                  style={{ "--pct": `${ls.val * 25}%` }}
+                  val={ls.val}
+                  set={ls.set}
                   aria-label={`${ls.left} to ${ls.right}`}
-                  aria-valuetext={["Strongly " + ls.left, ls.left, "No preference", ls.right, "Strongly " + ls.right][ls.val]}
+                  words={["Strongly " + ls.left, ls.left, "No preference", ls.right, "Strongly " + ls.right]}
                 />
                 <div className="look-slider__ends">
                   <span className="look-slider__end">{ls.left}<Help label={ls.left} onOpen={setHelpWord} /></span>

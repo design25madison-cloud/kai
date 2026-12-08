@@ -193,7 +193,8 @@ export function createApp({ pool, identify, unsplashKey, staticDir, cloud }) {
   api.use((req, res) => res.status(404).json({ error: "Not found." }));
 
   app.use("/api", api);
-  if (staticDir) app.use(express.static(staticDir));
+  // Vite names built assets by their content, so a browser can keep them for good; index.html is still checked each time.
+  if (staticDir) app.use(express.static(staticDir, { setHeaders: (res, file) => { if (/[\\/]assets[\\/]/.test(file)) res.setHeader("Cache-Control", "private, max-age=31536000, immutable"); } }));
 
   app.use((err, req, res, next) => {
     const status = err.status || err.statusCode || 500;

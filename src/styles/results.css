@@ -359,7 +359,7 @@
   background: var(--color-bg);
   opacity: 0;
   pointer-events: none;
-  transition: opacity 120ms ease-out;
+  transition: opacity 120ms var(--ease-out);
 }
 .piece-action {
   height: 26px;
@@ -535,7 +535,7 @@
   transform: translateX(-50%);
   opacity: 0;
   pointer-events: none;
-  transition: opacity 120ms ease-out;
+  transition: opacity 120ms var(--ease-out);
 }
 /* The outer two stay inside the tile rather than centering past its edge. */
 .swatch:first-child .swatch__panel {
@@ -837,7 +837,7 @@
 }
 .bento .ref-caption {
   opacity: 0;
-  transition: opacity 120ms ease-out;
+  transition: opacity 120ms var(--ease-out);
 }
 .bento .tile:hover .ref-caption,
 .bento .tile:focus-within .ref-caption {

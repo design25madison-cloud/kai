@@ -1,6 +1,7 @@
 import { useState } from "react";
 import Label from "./FieldLabel.jsx";
 import LookHelpModal, { HelpButton } from "./LookHelpModal.jsx";
+import SnapRange from "./SnapRange.jsx";
 import plusIcon from "../assets/plus-sm.svg";
 import xIcon from "../assets/x-close-sm.svg";
 
@@ -38,18 +39,12 @@ export default function StepTone({ vm }) {
           <div className="look-sliders look-sliders--roomy">
             {vm.voiceSliders.map((sl) => (
               <div className="look-slider" key={sl.key}>
-                <input
-                  className="look-slider__range"
+                <SnapRange
                   id={sl.id}
-                  type="range"
-                  min="0"
-                  max="4"
-                  step="1"
-                  value={sl.val}
-                  onChange={sl.set}
-                  style={{ "--pct": `${sl.val * 25}%` }}
+                  val={sl.val}
+                  set={sl.set}
                   aria-label={`${sl.left} to ${sl.right}`}
-                  aria-valuetext={["Strongly " + sl.left, sl.left, "No preference", sl.right, "Strongly " + sl.right][sl.val]}
+                  words={["Strongly " + sl.left, sl.left, "No preference", sl.right, "Strongly " + sl.right]}
                 />
                 <div className="look-slider__ends">
                   {[sl.left, sl.right].map((word) => (

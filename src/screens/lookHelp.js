@@ -7,6 +7,8 @@
 
 const imgs = import.meta.glob("../assets/look-help/*.jpg", { eager: true, import: "default" });
 const src = (name) => imgs[`../assets/look-help/${name}.jpg`];
+// Fetches every example photo ahead of time, so a help modal opens with its pictures already there.
+export const preloadLookHelp = () => Object.values(imgs).forEach((url) => { new Image().src = url; });
 
 // Tile sizes in the Figma mosaic (px). Column 1 splits evenly; columns 2 and 3 have one fixed tile.
 export const TILE_SIZES = [

@@ -268,7 +268,7 @@
   border-radius: 8px;
   background: var(--color-bg);
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
-  transition: border-color 120ms;
+  transition: border-color 120ms var(--ease-out);
 }
 
 .auth-input-wrap:focus-within {
@@ -366,7 +366,7 @@
   font-size: 16px;
   font-weight: 500;
   line-height: normal;
-  transition: background 160ms;
+  transition: background 160ms var(--ease-out);
 }
 
 .auth-submit:hover:not(:disabled) {
