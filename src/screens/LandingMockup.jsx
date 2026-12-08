@@ -39,13 +39,11 @@ function Photo({ label }) {
 
 const STAR = "M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9-4.3-4.1 5.9-.8z";
 
-export default function LandingMockup({ vm, expanded = true }) {
-  const c = vm.cur;
-  const copy = mockCopy(vm.f.industry).landing;
+// The direction's corners, weight and hero colors as --m-* and --h-* values. The copy banner in
+// Copy identity wears the same hero as the landing page.
+export function heroStyle(c) {
   const look = c.look || LOOKS[c.name] || DEFAULT_LOOK;
-  const photo = (k) => c.imgs[k % c.imgs.length][0];
-  const eyebrow = c.tone.map((t) => `${t.yes}.`).join(" ");
-  const style = {
+  return {
     "--m-radius": look.radius,
     "--m-card-radius": look.cardRadius,
     "--m-weight": look.weight,
@@ -53,6 +51,15 @@ export default function LandingMockup({ vm, expanded = true }) {
     ...HERO_COLORS[look.hero],
     ...(c.gradientCss ? { "--h-bg": c.gradientCss } : {}),
   };
+}
+
+export default function LandingMockup({ vm, expanded = true }) {
+  const c = vm.cur;
+  const copy = mockCopy(vm.f.industry).landing;
+  const look = c.look || LOOKS[c.name] || DEFAULT_LOOK;
+  const photo = (k) => c.imgs[k % c.imgs.length][0];
+  const eyebrow = c.tone.map((t) => `${t.yes}.`).join(" ");
+  const style = heroStyle(c);
   // Alternates photos with the brand's own colors, so the fan shows the system at a glance.
   const fan = [
     { angle: -60, image: 1 },

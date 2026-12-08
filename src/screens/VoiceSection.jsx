@@ -1,5 +1,6 @@
 import { Fragment } from "react";
-import PieceActions, { MixStale } from "./PieceActions.jsx";
+import CopyBanner from "./CopyBanner.jsx";
+import { MixStale } from "./PieceActions.jsx";
 
 export default function VoiceSection({ vm }) {
   return (
@@ -41,26 +42,11 @@ export default function VoiceSection({ vm }) {
           </Fragment>
         ))}
       </div>
-      <div className="two">
-        <div className="copy-id__card relative">
-          {vm.cmode && (
-            <button className="pick" type="button" onClick={vm.pins.voiceHead} aria-pressed={vm.pinSel.voiceHead} aria-label="Add the sample headline to the AI edit" />
-          )}<PieceActions vm={vm} piece={vm.pieces.voiceHead} />
-          <span className="t-12px c-muted">Sample headline</span>
-          {/* The headline is its own text: editing the words above doesn't rewrite it. */}
-          {vm.sec.voice.editing && (
-            <input className="p-8px r-pill bd-1px-solid-grey-2 t-14px" value={vm.cur.headline} onChange={vm.cur.setHeadline} aria-label="Sample headline" placeholder=" " />
-          )}
-          <span className="t-24px w-600 pr-36px" style={{ fontFamily: `'${vm.cur.display}', sans-serif` }}>{vm.cur.headline}</span>
-        </div>
-        <div className="copy-id__card relative">
-          {vm.cmode && (
-            <button className="pick" type="button" onClick={vm.pins.voiceTone} aria-pressed={vm.pinSel.voiceTone} aria-label="Add the interface line to the AI edit" />
-          )}<PieceActions vm={vm} piece={vm.pieces.voiceTone} />
-          <span className="t-12px c-muted">Sample interface line</span>
-          <span className="t-18px pr-36px" style={{ fontFamily: `'${vm.cur.body}', sans-serif` }}>{vm.cur.micro}</span>
-        </div>
-      </div>
+      {/* The headline is its own text: editing the words above doesn't rewrite it. */}
+      {vm.sec.voice.editing && (
+        <input className="p-8px r-pill bd-1px-solid-grey-2 t-14px" value={vm.cur.headline} onChange={vm.cur.setHeadline} aria-label="Sample headline" placeholder=" " />
+      )}
+      <CopyBanner vm={vm} />
     </section>
   );
 }

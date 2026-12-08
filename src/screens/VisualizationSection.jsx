@@ -3,6 +3,7 @@ import { copyHits } from "../app/language.js";
 import { mockCopy } from "../app/mockCopy.js";
 import DashboardMockup from "./DashboardMockup.jsx";
 import LandingMockup from "./LandingMockup.jsx";
+import { mockTheme } from "./mockTheme.js";
 import PieceActions from "./PieceActions.jsx";
 
 // Every string in a nested copy object, for the restricted word check.
@@ -20,26 +21,7 @@ export default function VisualizationSection({ vm, printing = false }) {
   const copy = mockCopy(vm.f.industry);
   const hits = copyHits(vm.banned, strings(copy));
   // Everything inside the mockups reads from these, so each direction restyles them completely.
-  const theme = {
-    "--m-ui": c.ui,
-    "--m-ui-hover": c.uiHover,
-    "--m-primary": c.primary,
-    "--m-on-primary": c.onPrimary,
-    "--m-accent": c.accent,
-    "--m-on-accent": c.onAccent,
-    "--m-accent-text": c.accentText,
-    "--m-surface": c.surface,
-    "--m-light": c.light,
-    "--m-card": c.card,
-    "--m-ink": c.ink,
-    "--m-deep": c.deep,
-    "--m-on-deep": c.onDeep,
-    "--m-link": c.linkColor,
-    "--m-display": `'${c.display}', sans-serif`,
-    "--m-body": `'${c.body}', sans-serif`,
-    "--m-word": `'${c.wordFont}', sans-serif`,
-    "--m-track": c.trackPx,
-  };
+  const theme = mockTheme(c);
 
   return (
     <section aria-labelledby="h-preview" className="flex col gap-14px smt-16px" id="sec-preview">

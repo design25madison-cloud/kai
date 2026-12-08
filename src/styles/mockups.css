@@ -1186,3 +1186,152 @@
     margin-inline: 20px;
   }
 }
+
+/* Copy banner in Copy identity: the sample headline and interface line on the direction's hero. */
+.copy-banner {
+  container-type: inline-size;
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 20px 20px 20px 40px;
+  border-radius: var(--m-card-radius);
+  background: var(--h-bg);
+  color: var(--h-fg);
+  font-family: var(--m-body);
+  overflow: hidden;
+}
+.copy-banner__text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.copy-banner__headline {
+  margin: 0;
+  font-family: var(--m-display);
+  font-size: clamp(28px, 4.2cqi, 44px);
+  font-weight: var(--m-weight);
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  text-wrap: pretty;
+}
+.copy-banner__line {
+  margin: 0;
+  max-width: 40ch;
+  font-size: 15px;
+  line-height: 1.5;
+  opacity: 0.85;
+}
+.copy-banner__form {
+  display: flex;
+  gap: 10px;
+  max-width: 380px;
+  margin-top: 12px;
+}
+.copy-banner__input {
+  flex: 1;
+  min-width: 0;
+  padding: 9px 12px;
+  border: 1px solid color-mix(in srgb, var(--m-ink) 20%, transparent);
+  border-radius: var(--m-radius);
+  background: var(--m-card);
+  color: color-mix(in srgb, var(--m-ink) 55%, transparent);
+  font-size: 13px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.copy-banner__btn {
+  flex: none;
+  padding: 9px 14px;
+  border-radius: var(--m-radius);
+  background: var(--m-ui);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.copy-banner__visual {
+  position: relative;
+  flex: none;
+  width: min(48%, 560px);
+  padding: 36px 0 36px 44px;
+}
+.copy-banner__chart {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 18px 20px 14px;
+  border-radius: var(--m-radius);
+  background: var(--m-card);
+  color: var(--m-ink);
+  box-shadow: 0 14px 28px -8px rgba(0,0,0,0.18), 0 2px 2px -1px rgba(0,0,0,0.04);
+}
+.copy-banner__chart-title {
+  font-size: 12px;
+  font-weight: 600;
+}
+.copy-banner__chart svg {
+  width: 100%;
+  height: 170px;
+  display: block;
+}
+.copy-banner__months {
+  display: flex;
+  justify-content: space-between;
+  font-size: 9px;
+  color: color-mix(in srgb, var(--m-ink) 60%, transparent);
+}
+.copy-banner__gauge {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 150px;
+  height: 150px;
+  padding: 10px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--m-card) 92%, transparent);
+  transform: translateY(-30%);
+}
+.copy-banner__gauge svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.copy-banner__kpi {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: var(--m-ink);
+  text-align: center;
+}
+.copy-banner__kpi span {
+  max-width: 64px;
+  font-size: 9px;
+  line-height: 1.2;
+  opacity: 0.7;
+}
+.copy-banner__kpi strong {
+  font-family: var(--m-display);
+  font-size: 19px;
+  font-weight: 600;
+}
+/* Narrow: the words come first; the product picture is decoration, so it goes. */
+@media (max-width: 900px) {
+  .copy-banner {
+    padding: 28px 24px;
+  }
+  .copy-banner__visual {
+    display: none;
+  }
+}
+/* Where the lock and AI edit controls always show, the words sit below them, as on the moodboard. */
+@media (hover: none), (max-width: 560px) {
+  .copy-banner__text > :has(> .piece-actions) {
+    padding-top: 36px;
+  }
+}
