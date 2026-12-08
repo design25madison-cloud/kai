@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import CompareView from "./CompareView.jsx";
 import ExportMenu from "./ExportMenu.jsx";
 import ImagerySection from "./ImagerySection.jsx";
@@ -17,6 +17,21 @@ export default function OutputScreen({ vm }) {
   const [askStart, setAskStart] = useState(false);
   const projectRef = useDismiss(projectMenu, () => { setProjectMenu(false); setAskStart(false); });
   const exportRef = useDismiss(vm.allMenu, vm.toggleAll);
+  // Once the option cards scroll up out of view, a condensed bar takes over at the top.
+  const tabsRef = useRef(null);
+  const [condensed, setCondensed] = useState(false);
+  useEffect(() => {
+    const tabs = tabsRef.current;
+    if (!tabs) {
+      setCondensed(false);
+      return undefined;
+    }
+    const watch = new IntersectionObserver(([entry]) => {
+      setCondensed(!entry.isIntersecting && entry.boundingClientRect.bottom <= 0);
+    });
+    watch.observe(tabs);
+    return () => watch.disconnect();
+  }, [vm.isDir]);
   // The rail gives way to the AI chat, which takes over the side of the screen.
   const showRail = vm.isDir && !vm.cmode;
   return (
@@ -51,9 +66,9 @@ export default function OutputScreen({ vm }) {
               <SaveStatus vm={vm} />
             </div>
             <div className="results-header__actions">
-              <div className="relative" ref={exportRef}>
+              <div className="relative" ref={condensed ? undefined : exportRef}>
                 <button className="icon-btn" type="button" onClick={vm.toggleAll} aria-expanded={vm.allMenu} aria-label="Export page"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 15V4" /><path d="M7 9l5-5 5 5" /><path d="M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4" /></svg></button>
-                {vm.allMenu && <ExportMenu menu={vm.exportMenu} />}
+                {vm.allMenu && !condensed && <ExportMenu menu={vm.exportMenu} />}
               </div>
               <AccountMenu vm={vm} />
             </div>
@@ -67,7 +82,7 @@ export default function OutputScreen({ vm }) {
         </div>
           {vm.isDir && (
           <div className={showRail ? "results-body-wrap--rail" : undefined}>
-            <div className="results-tabs" role="tablist" aria-label="Directions">
+            <div className="results-tabs" role="tablist" aria-label="Directions" ref={tabsRef}>
               {vm.optTabs.map((t) => (
                 <button key={t.label} className="results-tab" type="button" role="tab" onClick={t.pick} aria-selected={t.on}>
                   <span className="flex gap-8px items-center">
@@ -83,6 +98,28 @@ export default function OutputScreen({ vm }) {
           </div>
           )}
       </header>
+      {vm.isDir && (
+        <div className="sticky-nav" data-shown={condensed || undefined} aria-hidden={!condensed} inert={condensed ? undefined : ""} style={{ right: vm.panelPad }}>
+          <div className="sticky-nav__crumb">
+            <HomeLogo vm={vm} size="sm" />
+            <span className="t-14px">/</span>
+            <span className="sticky-nav__project">{vm.projectName}</span>
+            <SaveStatus vm={vm} />
+          </div>
+          <div className="sticky-nav__tabs" role="tablist" aria-label="Directions">
+            {vm.optTabs.map((t) => (
+              <button key={t.label} className="sticky-nav__tab" type="button" role="tab" onClick={t.pick} aria-selected={t.on} title={t.name}>{t.label}</button>
+            ))}
+          </div>
+          <div className="sticky-nav__actions relative" ref={condensed ? exportRef : undefined}>
+            <button className="mb-action-btn" type="button" onClick={vm.toggleAll} aria-expanded={condensed && vm.allMenu}>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 15V4" /><path d="M7 9l5-5 5 5" /><path d="M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4" /></svg>
+              Export
+            </button>
+            {vm.allMenu && condensed && <ExportMenu menu={vm.exportMenu} />}
+          </div>
+        </div>
+      )}
       {vm.roundNotice && (
         <div className="round-notice" role="status">
           <div className="round-notice__inner">

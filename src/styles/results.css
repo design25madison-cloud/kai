@@ -217,6 +217,122 @@
   color: var(--color-bg);
 }
 
+/* Condensed nav: slides in once the option cards scroll out of view (Figma 454:5555). The full
+   header stays in place at the top of the page. */
+.sticky-nav {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 20;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 16px;
+  padding: 24px var(--page-gutter);
+  border-bottom: 1px solid var(--color-divider);
+  background: var(--color-bg-white);
+  transform: translateY(-100%);
+  opacity: 0;
+  visibility: hidden;
+  transition: transform 200ms ease-out, opacity 200ms ease-out, visibility 0s linear 200ms;
+}
+.sticky-nav[data-shown] {
+  transform: none;
+  opacity: 1;
+  visibility: visible;
+  transition: transform 200ms ease-out, opacity 200ms ease-out;
+}
+.sticky-nav__crumb {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--color-text-primary);
+}
+.sticky-nav__project {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--text-14);
+}
+.sticky-nav .save-status[data-state="saved"] {
+  gap: 2px;
+  padding: 2px 8px 2px 6px;
+  border: 1px solid var(--color-success-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-success-bg);
+  color: var(--color-success-text);
+  font-weight: 500;
+  line-height: 18px;
+}
+.sticky-nav__tabs {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--color-border-secondary);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg);
+}
+.sticky-nav__tab {
+  height: 36px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  font-size: var(--text-14);
+  font-weight: 600;
+  line-height: 20px;
+  white-space: nowrap;
+  color: var(--color-text-quaternary);
+}
+.sticky-nav__tab:hover {
+  color: var(--color-text-secondary);
+}
+.sticky-nav__tab[aria-selected="true"] {
+  background: var(--color-bg-white);
+  color: var(--color-text-secondary);
+  box-shadow: 0 1px 3px rgba(0,0,0,0.1), 0 1px 2px -1px rgba(0,0,0,0.1);
+}
+.sticky-nav__actions {
+  display: flex;
+  justify-content: flex-end;
+}
+/* Section jumps land below the bar, not under it. */
+.results-body [id^="sec-"] {
+  scroll-margin-top: 110px;
+}
+@media (max-width: 760px) {
+  .sticky-nav {
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding-block: 12px;
+  }
+  .sticky-nav__crumb {
+    display: none;
+  }
+  .sticky-nav__tabs {
+    justify-self: start;
+  }
+  .results-body [id^="sec-"] {
+    scroll-margin-top: 80px;
+  }
+}
+@media (max-width: 560px) {
+  .sticky-nav .mb-action-btn {
+    width: 36px;
+    padding: 0;
+    justify-content: center;
+    font-size: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sticky-nav,
+  .sticky-nav[data-shown] {
+    transition: none;
+  }
+}
+
 /* Rail sits in the left gutter. Below 1420px the body keeps clear of it; from there up the
    content sits on the design's centered column. */
 .results-body {

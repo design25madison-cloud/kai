@@ -34,7 +34,7 @@ export function HomeLogo({ vm, size = "md", className = "" }) {
 export function SaveStatus({ vm }) {
   if (!vm.inProject || !vm.saveLabel) return null;
   return (
-    <span className="save-status" role="status" title={vm.saveError || undefined} data-state={vm.saveError ? "error" : undefined}>
+    <span className="save-status" role="status" title={vm.saveError || undefined} data-state={vm.saveError ? "error" : vm.saveLabel === "Saved" ? "saved" : undefined}>
       {vm.saveLabel === "Saved" && (
         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <path d="M5 12.5l4.5 4.5L19 7.5" />
