@@ -10,7 +10,7 @@ export default function Moodboard({ vm }) {
       <div className="flex col gap-12px">
         {vm.cur.recommended && (
           <span className="mb-badge-rec">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3l1.8 4.6L18.5 9l-4.7 1.6L12 15l-1.8-4.4L5.5 9l4.7-1.4z" /></svg>
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.33" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M7 1.17 6.24 4.2c-.15.6-.22.89-.38 1.13a1.75 1.75 0 0 1-.53.53c-.24.16-.54.23-1.13.38L1.17 7l3.03.76c.6.15.89.22 1.13.38.21.13.4.32.53.53.16.24.23.54.38 1.13L7 12.83l.76-3.03c.15-.6.22-.89.38-1.13.13-.21.32-.4.53-.53.24-.16.54-.23 1.13-.38L12.83 7 9.8 6.24c-.6-.15-.89-.22-1.13-.38a1.75 1.75 0 0 1-.53-.53c-.16-.24-.23-.54-.38-1.13z" /></svg>
             AI Recommended
           </span>
         )}

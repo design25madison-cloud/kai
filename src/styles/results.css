@@ -1090,16 +1090,18 @@
 .mb-badge-rec {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 2px;
   align-self: flex-start;
-  padding: 2px 10px 2px 7px;
-  background: #e6f4ec;
-  border: 1px solid #76d198;
+  padding: 2px 9px 2px 7px;
+  background: var(--color-brand-tint);
   border-radius: var(--radius-pill);
   font-size: var(--text-14);
   font-weight: 500;
-  color: #1f7a3e;
+  line-height: 21px;
+  color: var(--color-brand-dark);
+  white-space: nowrap;
 }
+.mb-badge-rec svg { flex: none; display: block; }
 .mb-action-btn {
   height: 36px;
   display: flex;
