@@ -19,13 +19,16 @@ const SETTLE_MS = 30000;
 const AI_MS = 90000;
 const AI_DOWN = 'The AI was unavailable, so these are the standard directions.';
 
+// The four answers each Audience user has (Figma "Audience" frame).
+const USER_FIELDS = ['who', 'describe', 'problem', 'short'];
+
 export default class BrandApp extends Component {
   constructor(props) {
     super(props);
     this.state = {
       screen: 'splash', step: 1, dirs: null,
-      f: this.blankF(), tone: [], looks: {}, sl: { warmth: 50, energy: 50, serious: 50 },
-      avoidC: [], keepC: [], avoidT: [], banned: [], brandsA: [], deliv: [], domains: [], votes: [], taglines: [], buyerCares: [], comps: [], alts: [],
+      f: this.blankF(), tone: [], looks: {}, lookSl: {}, sl: { warmth: 50, energy: 50, serious: 50, detail: 50 },
+      avoidC: [], keepC: [], avoidT: [], banned: [], brandsA: [], brandsD: [], deliv: [], domains: [], votes: [], taglines: [], buyerCares: [], comps: [], alts: [], users: [],
       refs: [], refTags: {}, legalOpen: false, endOn: false, sigOpen: false,
       pk: { open: false, mode: 'avoid', h: 280, s: 70, l: 30, text: null },
       genStep: 0, aiAnswer: null, regenBusy: {}, option: 0, edit: null, allMenu: false, toast: '', undo: null, ov: [{}, {}, {}],
@@ -49,23 +52,24 @@ export default class BrandApp extends Component {
     this.storeDirs();
   }
   blankF() {
-    const keys = ['name', 'legal', 'desc', 'domainIn', 'voteIn', 'meaning', 'toneIn', 'lookNote', 'colorDir', 'avoidOther', 'bannedIn', 'brandAIn', 'buyerRole', 'mot', 'success', 'opRole', 'opTeam', 'opCares', 'endWho', 'endCares',
+    const keys = ['name', 'legal', 'desc', 'domainIn', 'voteIn', 'meaning', 'imagery', 'toneIn', 'brandFeel', 'lookNote', 'colorDir', 'avoidOther', 'bannedIn', 'brandAIn', 'buyerRole', 'mot', 'success', 'opRole', 'opTeam', 'opCares', 'endWho', 'endCares',
       'problem', 'short', 'altIn', 'diff', 'diffWhy', 'outcomes', 'switchTo', 'value', 'emo', 'wedge', 'wedgeWhy', 'feel', 'diffFeel', 'wfStart', 'wfAha', 'wfSuccess', 'sigReact', 'sigEasier', 'site', 'industry', 'industryOther'];
     const o = { who: 'operator' }; keys.forEach(k => { o[k] = ''; }); return o;
   }
   sampleState() {
     const f = Object.assign(this.blankF(), {
-      name: 'Ferra', desc: '[Company description from your brief: what it does and for whom]', meaning: 'Fe, iron: strength that holds under load.',
+      imagery: '[Imagery the brand should use]', name: 'Ferra', legal: '[Legal name]', industry: 'other', industryOther: '[Your industry]', desc: '[Company description from your brief: what it does and for whom]', meaning: 'Fe, iron: strength that holds under load.',
       buyerRole: '[Buyer role]', mot: '[What motivates them to purchase]', success: '[How they define success]', opRole: '[Operator role]', opTeam: '[Function or team]', opCares: '[What they care about]',
       problem: '[The problem your brief describes]', short: '[Why current solutions fall short]', diff: '[What makes you different]', diffWhy: '[Why this matters]',
       outcomes: '[Outcomes users want]', switchTo: '[What would make them switch]', value: '[Primary value]', emo: '[Secondary or emotional value]'
     });
     return {
-      f, tone: ['Sturdy', 'Industrial', 'Precise'], looks: { 0: 'a', 1: 'b', 2: 'b', 3: 'b' }, sl: { warmth: 35, energy: 45, serious: 70 },
-      avoidC: ['#5A136A'], avoidT: ['Gradients', 'Neon'],
+      f, tone: ['Sturdy', 'Industrial', 'Precise'], looks: { 0: 'a', 1: 'b', 2: 'b', 3: 'b' }, sl: { warmth: 35, energy: 45, serious: 70, detail: 50 },
+      avoidC: ['#5A136A'], avoidT: ['Gradients', 'Neon'], banned: ['[Word to avoid]'],
       brandsA: [{ name: '[Brand you admire]', why: '[Why]' }],
       deliv: [{ type: 'Logo' }, { type: 'Website' }], domains: ['ferra.example'], votes: ['Ferra', '[Alternate name]'],
-      taglines: ['[Working tagline]'], buyerCares: ['ROI', 'Reliability'], comps: [{ name: '[Competitor]', url: '' }], alts: ['[Current workaround]']
+      taglines: ['[Working tagline]'], buyerCares: ['ROI', 'Reliability'], comps: [{ name: '[Competitor]', url: '' }], alts: ['[Current workaround]'],
+      users: [{ who: '[Who the user is]', describe: '[Describe the user]', problem: '[The problem it solves for them]', short: '[Why existing solutions fall short]' }]
     };
   }
   componentDidMount() {
@@ -579,8 +583,15 @@ export default class BrandApp extends Component {
     const set = (patch) => this.setState(patch);
     const toggleIn = (key, v) => () => { const a = s[key]; set({ [key]: a.includes(v) ? a.filter(x => x !== v) : a.concat([v]) }); };
     const on = (b) => b ? { bg: 'var(--color-action)', fg: '#FFFFFF' } : { bg: '#FFFFFF', fg: 'var(--color-ink)' };
-    // Moving between brief steps drops competitor rows left blank.
-    const goStep = (n, then) => { const comps = s.comps.filter(c => !blank([c.name, c.url, c.color].join(''))); this.setState(Object.assign({ step: n }, comps.length < s.comps.length ? { comps } : {}), then); };
+    // Moving between brief steps drops blank competitor, domain, tagline, brand and user rows.
+    const goStep = (n, then) => {
+      const keep = (key, ok) => { const a = s[key].filter(ok); return a.length < s[key].length ? { [key]: a } : {}; };
+      const brandOk = b => !blank((b.name || '') + (b.why || ''));
+      this.setState(Object.assign({ step: n },
+        keep('comps', c => !blank([c.name, c.url, c.color, c.why].join(''))), keep('domains', d => !blank(d)),
+        keep('taglines', t => !blank(t)), keep('brandsA', brandOk), keep('brandsD', brandOk),
+        keep('users', u => !blank(USER_FIELDS.map(k => u[k] || '').join('')))), then);
+    };
 
     const stepNames = ['General', 'Branding', 'Customer', 'Tone', 'Review'];
     const steps = stepNames.map((label, k) => {
@@ -596,7 +607,34 @@ export default class BrandApp extends Component {
       a, b, onA: s.looks[k] === 'a', onB: s.looks[k] === 'b', bdA: s.looks[k] === 'a' ? 'var(--color-action)' : 'var(--color-grey-1)', bdB: s.looks[k] === 'b' ? 'var(--color-action)' : 'var(--color-grey-1)',
       pickA: () => set({ looks: Object.assign({}, s.looks, { [k]: 'a' }) }), pickB: () => set({ looks: Object.assign({}, s.looks, { [k]: 'b' }) })
     }));
-    const sliders = [['warmth', 'Warm', 'Professional'], ['energy', 'Calm', 'Energetic'], ['serious', 'Playful', 'Serious']].map(([key, l, r]) => ({ key, l, r, val: s.sl[key], aria: l + ' to ' + r }));
+    // Look and feel sliders, in the Figma's order. Each has 5 stops (0-4); the saved looks keep
+    // generation's 'a' / 'b' / unset per pair: left of centre picks the left word, right picks the right.
+    // Minimalist/Maximalist runs the other way round to the stored Ornate ('a') / Minimal ('b') pair.
+    const LOOK_SLIDERS = [
+      { k: 0, left: 'Warm', right: 'Cool', l: 'a', r: 'b' },
+      { k: 1, left: 'Serif', right: 'Sans Serif', l: 'a', r: 'b' },
+      { k: 2, left: 'Minimalist', right: 'Maximalist', l: 'b', r: 'a' },
+      { k: 3, left: 'Soft', right: 'Geometric', l: 'a', r: 'b' }
+    ];
+    const lookSliders = LOOK_SLIDERS.map(d => {
+      const pick = s.looks[d.k];
+      const val = s.lookSl[d.k] !== undefined ? s.lookSl[d.k] : pick === d.l ? 1 : pick === d.r ? 3 : 2;
+      return Object.assign({}, d, { val, id: 'f-look-' + d.k, set: (e) => {
+        const v = Number(e.target.value), looks = Object.assign({}, s.looks);
+        if (v < 2) looks[d.k] = d.l; else if (v > 2) looks[d.k] = d.r; else delete looks[d.k];
+        set({ looks, lookSl: Object.assign({}, s.lookSl, { [d.k]: v }) });
+      } });
+    });
+    // Rows of plain fields; with nothing saved yet there's still one empty row to type in.
+    const rowsOf = (key, empty) => (s[key].length ? s[key] : [empty]);
+    const rowSet = (key, empty, i, field) => (e) => { const a = rowsOf(key, empty).map(x => Object.assign({}, x)); a[i][field] = e.target.value; set({ [key]: a }); };
+    const brandRows = (key) => rowsOf(key, { name: '', why: '' }).map((b, i, all) => ({ name: b.name || '', why: b.why || '', setName: rowSet(key, { name: '', why: '' }, i, 'name'), setWhy: rowSet(key, { name: '', why: '' }, i, 'why'), canRemove: all.length > 1, remove: listRm(key, i) }));
+    const compRows = () => rowsOf('comps', { name: '', url: '' }).map((c, i, all) => ({ name: c.name || c.url || '', why: c.why || '', setName: rowSet('comps', { name: '', url: '' }, i, 'name'), setWhy: rowSet('comps', { name: '', url: '' }, i, 'why'), canRemove: all.length > 1, remove: listRm('comps', i) }));
+    // Voice tone sliders: five snap points stored as 0/25/50/75/100, so generate.js's <40 / >60 reads still hold.
+    // "detail" (Comprehensive to Simple) is new and nothing downstream reads it yet.
+    const voiceSliders = [['warmth', 'Warm', 'Professional', true], ['energy', 'Calm', 'Energetic', true], ['serious', 'Playful', 'Serious', true], ['detail', 'Comprehensive', 'Simple', true]]
+      .map(([key, left, right, help]) => ({ key, left, right, help, id: 'f-sl-' + key, val: Math.round((s.sl[key] === undefined ? 50 : s.sl[key]) / 25),
+        set: (e) => set({ sl: Object.assign({}, s.sl, { [key]: Number(e.target.value) * 25 }) }) }));
     const avoidColors = s.avoidC.map(hex => ({ hex, aria: 'Remove ' + hex + ' from the avoid list', remove: () => set({ avoidC: s.avoidC.filter(x => x !== hex) }) }));
     const keepColors = (s.keepC || []).map(hex => ({ hex, aria: 'Remove ' + hex + ' from the keep list', remove: () => set({ keepC: s.keepC.filter(x => x !== hex) }) }));
     const p = s.pk, pHex = hslToHex([p.h, p.s, p.l]), rad = p.h * Math.PI / 180;
@@ -605,11 +643,19 @@ export default class BrandApp extends Component {
     const setPk = (patch) => set({ pk: Object.assign({}, s.pk, patch) });
     const listUpd = (key, i, field) => (e) => { const a = s[key].map(x => (typeof x === 'object' ? Object.assign({}, x) : x)); if (field) a[i][field] = e.target.value; else a[i] = e.target.value; set({ [key]: a }); };
     const listRm = (key, i) => () => set({ [key]: s[key].filter((_, j) => j !== i) });
+    // Audience users. Generation, exports and the server fill don't read these yet (they still read
+    // the older problem/short/opRole fields); an engineer needs to wire them in.
+    const blankUser = { who: '', describe: '', problem: '', short: '' };
+    const userList = rowsOf('users', blankUser);
+    const userRows = userList.map((u, i, all) => Object.assign({ n: i + 1, canRemove: all.length > 1, remove: listRm('users', i) },
+      ...USER_FIELDS.map(k => ({ [k]: u[k] || '', ['set' + k[0].toUpperCase() + k.slice(1)]: rowSet('users', blankUser, i, k) }))));
     const fromField = (field, key, make) => () => { const v = (s.f[field] || '').trim(); if (!v) return; set({ [key]: s[key].concat([make ? make(v) : v]), f: Object.assign({}, s.f, { [field]: '' }) }); };
     const onEnter = (fn) => (e) => { if (e.key === 'Enter') { e.preventDefault(); fn(); } };
     const deliv = s.deliv.map((d, i) => ({ type: d.type, otherText: d.otherText || '', setType: listUpd('deliv', i, 'type'), setOtherText: listUpd('deliv', i, 'otherText'), remove: listRm('deliv', i) }));
-    const domains = s.domains.map((d, i) => ({ label: d, aria: 'Remove ' + d, remove: listRm('domains', i) }));
-    const addDomain = fromField('domainIn', 'domains');
+    // Domains are a stack of plain fields; with none saved yet there's still one empty field to type in.
+    const domainRows = s.domains.length ? s.domains : [''];
+    const domains = domainRows.map((d, i) => ({ value: d, set: listUpd('domains', i), canRemove: domainRows.length > 1, aria: 'Remove domain ' + (i + 1), remove: listRm('domains', i) }));
+    const addDomain = () => set({ domains: domainRows.concat(['']) });
     // Visuals to avoid stay one comma-separated answer in f.avoidOther, which the server fill and exports read.
     const avoidList = (f.avoidOther || '').split(',').map(x => x.trim()).filter(Boolean);
     const setAvoid = (list, extra) => set({ f: Object.assign({}, s.f, { avoidOther: list.join(', ') }, extra) });
@@ -618,11 +664,10 @@ export default class BrandApp extends Component {
     const swap = (i, j) => () => { if (j < 0 || j >= s.votes.length) return; const a = s.votes.slice(); const t = a[i]; a[i] = a[j]; a[j] = t; set({ votes: a }); };
     const votes = s.votes.map((v, i) => ({ rank: (i + 1) + '.', label: v, up: swap(i, i - 1), down: swap(i, i + 1), upAria: 'Move ' + v + ' up', downAria: 'Move ' + v + ' down', aria: 'Remove ' + v, remove: listRm('votes', i) }));
     const taglines = s.taglines.map((t, i) => ({ text: t, set: listUpd('taglines', i), remove: listRm('taglines', i) }));
-    const careChips = s.buyerCares.filter(c => !copy.cares.includes(c)).concat(copy.cares).map(label => Object.assign({ label, on: s.buyerCares.includes(label), toggle: toggleIn('buyerCares', label) }, on(s.buyerCares.includes(label))));
     const comps = s.comps.map((c, i) => ({ name: c.name, url: c.url, color: c.color || '', setName: listUpd('comps', i, 'name'), setUrl: listUpd('comps', i, 'url'), setColor: (e) => listUpd('comps', i, 'color')({ target: { value: e.target.value.toUpperCase() } }), remove: listRm('comps', i) }));
     const bannedChips = s.banned.map((w, i) => ({ label: w, aria: 'Remove ' + w, remove: listRm('banned', i) }));
     const addBanned = fromField('bannedIn', 'banned');
-    const alts = s.alts.map((a, i) => ({ label: a, aria: 'Remove ' + a, remove: listRm('alts', i) }));
+    const addTone = fromField('toneIn', 'tone');
     const SUGG = ['Patagonia', 'Caterpillar', 'Teenage Engineering', 'Braun', 'Leica', 'Carhartt', 'Muji', 'Stripe'];
     const brandGroup = (key, field, title, inputId) => {
       const q = (s.f[field] || '').trim().toLowerCase();
@@ -636,21 +681,26 @@ export default class BrandApp extends Component {
       return Object.assign({ label, avoid, tag: avoid ? 'Avoid' : 'Admire', removeAria: 'Remove ' + label, toggle: () => set({ refTags: Object.assign({}, s.refTags, { [label]: !avoid }) }), remove: () => set({ refs: s.refs.filter(x => x !== label) }) }, on(avoid));
     });
 
+    // Audience counts each user's four fields on their own (2 users = 8 fields).
+    const userFields = userList.flatMap((u, i) => USER_FIELDS.map(k => [`User ${i + 1} ${k}`, u[k] || '', 3, `f-user-${i}-${k}`]));
     // [label, the answer as text, its step, the field to focus there]
     const core = [
-      ['Working name', f.name, 1, 'f-name'], ['Company description', f.desc, 1, 'f-desc'], ['Domains secured', s.domains.join(', '), 1, 'f-domainIn'], ['Name meaning', f.meaning, 2, 'f-meaning'], ['Tone of the name', s.tone.join(', '), 4, 'f-toneIn'],
-      ['Look and feel', Object.keys(s.looks).sort().map(k => lookPairs[k][s.looks[k]]).join(', '), 2], ['Colors or treatments to avoid', s.avoidC.concat(s.avoidT).join(', '), 2],
-      ['Brands admired', s.brandsA.map(b => b.name).join(', '), 2, 'f-ba'], ['Core problem', f.problem, 3, 'f-problem'], ['Differentiation', f.diff, 3, 'f-diff']
-    ];
+      ['Incubation name', f.name, 1, 'f-name'], ['Legal name', f.legal, 1, 'f-legal'], ['Company description', f.desc, 1, 'f-desc'],
+      ['Industry', f.industry === 'other' ? f.industryOther : f.industry, 1, 'f-industry'], ['Name meaning', f.meaning, 2, 'f-meaning'], ['Taglines or keywords', s.taglines.join(', '), 2, 'f-taglines'],
+      ['Imagery', f.imagery, 2, 'f-imagery'], ['Look and feel', Object.keys(s.looks).sort().map(k => lookPairs[k][s.looks[k]]).join(', '), 2],
+      ['Main competitor', s.comps.map(c => c.name || c.url).join(', '), 2, 'f-comp-0'], ['Tones', s.tone.join(', '), 4, 'f-toneIn'], ['Words to avoid', s.banned.join(', '), 4, 'f-banned']
+    ].concat(userFields);
     const missing = core.filter(c => blank(c[1])).length;
     // Refinements Generate would discard; followOv() itself only sets an empty lock and voiceV.
     const refined = s.comments.length > 0 || !!s.mixBase || s.ov.some(o => o && (Object.keys(o).some(k => k !== 'lock' && k !== 'voiceV') || Object.values(o.lock || {}).some(Boolean)));
-    const checkRow = ([label, val, st, id], optional) => {
-      const ok = !blank(val), quiet = ok || optional;
-      return { label, preview: ok ? this.short(val, 60) : '', status: ok ? 'Answered' : optional ? 'Optional' : 'Missing', bg: quiet ? 'var(--color-grey-1)' : 'var(--color-ink)', fg: quiet ? 'var(--color-ink)' : '#FFFFFF',
-        action: ok ? 'Edit' : 'Add', aria: (ok ? 'Edit ' : 'Add ') + label.toLowerCase(), go: () => goStep(st, () => { const el = id && document.getElementById(id); if (el) el.focus(); }) };
-    };
-    const coreChecks = core.map(c => checkRow(c)).concat([checkRow(['Visuals to avoid', f.avoidOther, 2, 'f-avoidIn'], true)]);
+    // Review: one row per step, counting its required fields. The button opens that step at its first empty field.
+    const reviewSteps = [[1, 'General'], [2, 'Branding'], [3, 'Audience'], [4, 'Voice']].map(([st, name]) => {
+      const fields = core.filter(c => c[2] === st), gaps = fields.filter(c => blank(c[1])), first = gaps[0];
+      const ok = gaps.length === 0, n = gaps.length;
+      return { name, ok, label: ok ? `${fields.length}/${fields.length} Complete` : `Missing ${n} ${n === 1 ? 'Field' : 'Fields'}`,
+        aria: ok ? `Edit ${name}, all ${fields.length} required fields complete` : `Go to ${name}, ${n} required ${n === 1 ? 'field' : 'fields'} missing`,
+        go: () => goStep(st, () => { const el = first && first[3] && document.getElementById(first[3]); if (el) el.focus(); }) };
+    });
 
     const genLabels = ['Reading your answers', 'Locking what is decided', 'Generating three directions', 'Checking contrast and fonts', 'Pulling reference images'];
     const genSteps = genLabels.map((label, k) => ({ label, dot: k < s.genStep ? 'var(--color-action)' : (k === s.genStep ? 'var(--color-grey-2)' : 'var(--color-grey-1)'), fg: k <= s.genStep ? 'var(--color-ink)' : 'var(--color-grey-2)' }));
@@ -749,6 +799,8 @@ export default class BrandApp extends Component {
       ...projectVals(this),
       isStart: s.screen === 'start', isBrief: s.screen === 'brief', isGen: s.screen === 'gen', isOut: s.screen === 'out',
       toBrief: () => set({ screen: 'brief', step: 1 }),
+      // Back from General: the same cleanup as moving between steps, then the onboarding screen.
+      toStart: () => goStep(s.step, () => this.setState({ screen: 'start' })),
       steps, stepNow: s.step, stepPct: (s.step / stepNames.length * 100) + '%', isS1: s.step === 1, isS2: s.step === 2, isS3: s.step === 3, isS4: s.step === 4, isS5: s.step === 5, notLast: s.step < 5,
       nextStep: () => goStep(Math.min(5, s.step + 1)),
       mockIntro: /^\[.*\]$/.test((f.desc || '').trim()) ? '' : this.short(f.desc, 180),
@@ -759,16 +811,18 @@ export default class BrandApp extends Component {
       // On each brief step's wrapper: a text answer loses its outer spaces when focus leaves it.
       trimField: (e) => { const k = e.target.name, v = s.f[k]; if (typeof v === 'string' && v !== v.trim()) set({ f: Object.assign({}, s.f, { [k]: v.trim() }) }); },
       avoidVisuals, avoidKey: onEnter(addAvoid),
-      onSlider: (e) => { const k = e.target.name; set({ sl: Object.assign({}, s.sl, { [k]: Number(e.target.value) }) }); },
       deliv, addDeliv: () => set({ deliv: s.deliv.concat([{ type: 'Logo' }]) }),
-      domains, domainKey: onEnter(addDomain), votes, addVote: fromField('voteIn', 'votes'),
+      domains, addDomain, votes, addVote: fromField('voteIn', 'votes'),
       legalOpen: s.legalOpen, toggleLegal: () => set({ legalOpen: !s.legalOpen }), legalLabel: s.legalOpen ? 'Hide legal name' : 'Different legal name?',
-      addTone: fromField('toneIn', 'tone'), toneHint: s.tone.length > 5 ? 'Three to five words give the clearest direction. More tend to cancel out.' : '', taglines, addTagline: () => set({ taglines: s.taglines.concat(['']) }),
-      brandGroups, careChips, briefWords: copy, comps, compHint: s.comps.length > 5 ? 'Five main competitors are enough. Each one with a color narrows the palette.' : '', industries: INDUSTRIES, addComp: () => set({ comps: s.comps.concat([{ name: '', url: '' }]) }), alts, altKey: onEnter(fromField('altIn', 'alts')),
-      endOn: s.endOn, endOff: !s.endOn, toggleEnd: () => set({ endOn: !s.endOn }), endLabel: s.endOn ? 'Included' : 'Add', endBg: s.endOn ? 'var(--color-action)' : '#FFFFFF', endFg: s.endOn ? '#FFFFFF' : 'var(--color-ink)',
-      sigOpen: s.sigOpen, toggleSig: () => set({ sigOpen: !s.sigOpen }), sigLabel: s.sigOpen ? 'Hide early signals' : 'Add early signals of success (optional)',
+      addTone, toneKey: onEnter(addTone), toneHint: s.tone.length > 5 ? 'Three to five words give the clearest direction. More tend to cancel out.' : '', taglines, addTagline: () => set({ taglines: s.taglines.concat(['']) }),
+      brandGroups, comps, compHint: s.comps.length > 5 ? 'Five main competitors are enough. Each one with a color narrows the palette.' : '', industries: INDUSTRIES, addComp: () => set({ comps: s.comps.concat([{ name: '', url: '' }]) }),
       domainShown: s.domains[0] || 'yourname.com',
-      toneChips, treatChips, lookPairs, sliders, avoidColors, keepColors, pk,
+      toneChips, treatChips, lookPairs, lookSliders, voiceSliders,
+      taglinesText: s.taglines.join('\n'), setTaglines: (e) => set({ taglines: e.target.value.split('\n') }),
+      brandsAdmired: brandRows('brandsA'), addBrandA: () => set({ brandsA: rowsOf('brandsA', { name: '', why: '' }).concat([{ name: '', why: '' }]) }),
+      userRows, addUser: () => set({ users: userList.concat([Object.assign({}, blankUser)]) }),
+      brandsDisliked: brandRows('brandsD'), addBrandD: () => set({ brandsD: rowsOf('brandsD', { name: '', why: '' }).concat([{ name: '', why: '' }]) }),
+      compRows: compRows(), addCompRow: () => set({ comps: rowsOf('comps', { name: '', url: '' }).concat([{ name: '', url: '' }]) }), avoidColors, keepColors, pk,
       // The generator builds on the first three keep colors only (seeds in generate.js).
       // Opens on a neutral grey, not whatever was last picked.
       openPicker: (mode = 'avoid') => setPk({ open: !(p.open && (p.mode || 'avoid') === mode), mode, text: null, h: 0, s: 0, l: 50 }), closePicker: () => setPk({ open: false }),
@@ -787,8 +841,7 @@ export default class BrandApp extends Component {
       },
       // The hosted build hides the four sample photos until real uploads exist; local demo keeps them.
       refsAdded: s.refs.length > 0, addRefs: accounts.canFill ? null : () => set({ refs: ['Corten steel', 'Sand dune', 'Industrial stair', 'Neon sign'] }), refCards,
-      coreChecks, hasMissing: missing > 0, genBg: missing > 0 ? 'var(--color-grey-2)' : 'var(--color-action)',
-      readyText: missing > 0 ? (missing === 1 ? '1 required answer is missing' : missing + ' required answers are missing') + '. Generation unlocks when every required answer has something, even rough.' : 'Every required answer is filled. You are ready to generate.',
+      reviewSteps, hasMissing: missing > 0,
       fillSample: () => { const smp = this.sampleState(); const nf = Object.assign({}, smp.f); Object.keys(s.f).forEach(k => { if (s.f[k]) nf[k] = s.f[k]; }); const patch = { f: nf }; Object.keys(smp).forEach(k => { if (k === 'f') return; const cur = s[k]; const empty = Array.isArray(cur) ? cur.length === 0 : (cur && typeof cur === 'object' ? Object.keys(cur).length === 0 : !cur); if (empty) patch[k] = smp[k]; }); set(patch); },
       generate: () => {
         if (missing > 0) return;
@@ -843,7 +896,7 @@ export default class BrandApp extends Component {
       bentoBg: s.darkPrev && cur ? cur.light : 'transparent', bentoPad: s.darkPrev ? '14px' : '0',
       cmode: s.cmode, toggleCmode: () => set({ cmode: !s.cmode, draft: null }),
       cmBg: s.cmode ? 'var(--color-action)' : '#FFFFFF', cmFg: s.cmode ? '#FFFFFF' : 'var(--color-ink)',
-      cmodeLabel: 'AI edits' + (openN ? ' · ' + openN : ''),
+      cmodeLabel: 'AI editing' + (openN ? ' · ' + openN : ''),
       regenAll: () => this.doRegen(['word', 'palette', 'type', 'refs', 'voice']),
       cm, pins, pinSel, pieces, allCm, draftItems, hasDraftItems: dItems.length > 0, noDraftItems: dItems.length === 0,
       panelPad: s.cmode ? '380px' : '0', cmCount: myC.length === 1 ? '1 edit' : myC.length + ' edits',

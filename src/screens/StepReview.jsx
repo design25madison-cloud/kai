@@ -1,31 +1,29 @@
-import { Fragment } from "react";
+import checkIcon from "../assets/check-circle-success.svg";
+import alertIcon from "../assets/alert-circle-error.svg";
+import arrowIcon from "../assets/arrow-right.svg";
+import arrowWhiteIcon from "../assets/arrow-right-white.svg";
 
+// Layout follows the "review" frame in the KAI Branding Tool Figma file: one row per step,
+// each with a button that opens that step (at its first empty field when something is missing).
 export default function StepReview({ vm }) {
   return (
-    <div className="flex col gap-24px">
-      <div className="flex col gap-4px">
-        <h2 className="m-0 t-22px w-600">Review</h2>
-        <p className="m-0 t-14px c-muted">{vm.readyText}</p>
-      </div>
-      <div className="flex col r-10px bd-1px-solid-line of-hidden">
-        {vm.coreChecks.map((c, i_) => (
-          <Fragment key={i_}>
-            <div className="flex justify-space-between items-center gap-12px p-12px-16px bd-b-1px-solid-divider">
-              <span className="flex col gap-4px minw-0">
-                <span className="t-14px">{c.label}</span>
-                {c.preview && <span className="t-13px c-ink-2" style={{ overflowWrap: "anywhere" }}>{c.preview}</span>}
-              </span>
-              <span className="flex gap-12px items-center flex-none">
-                <span className="t-12px p-2px-10px r-9px" style={{ background: c.bg, color: c.fg }}>{c.status}</span>
-                <button className="bd-0 bg-none t-13px td-underline" type="button" onClick={c.go} aria-label={c.aria}>{c.action}</button>
-              </span>
-            </div>
-          </Fragment>
+    <div className="gen">
+      <h2 className="onboard-content__title">Review</h2>
+      <ul className="review-list">
+        {vm.reviewSteps.map((st) => (
+          <li className={`review-row${st.ok ? "" : " review-row--missing"}`} key={st.name}>
+            <span className={`review-row__icon${st.ok ? "" : " review-row__icon--missing"}`}>
+              <img src={st.ok ? checkIcon : alertIcon} width="16" height="16" alt="" />
+            </span>
+            <span className="review-row__name">{st.name}</span>
+            <button className={`review-row__btn${st.ok ? "" : " review-row__btn--missing"}`} type="button" onClick={st.go} aria-label={st.aria}>
+              {st.label}
+              <img src={st.ok ? arrowIcon : arrowWhiteIcon} width="16" height="16" alt="" />
+            </button>
+          </li>
         ))}
-      </div>
-      {vm.hasMissing && (
-        <button className="self-flex-start p-10px-16px r-pill bd-1px-solid-grey-1 bg-bg t-14px" type="button" onClick={vm.fillSample} disabled={vm.gapBusy}>{vm.gapLabel}</button>
-      )}
+      </ul>
+      {/* Upload and material-reading failures land here (not in Figma, which shows no error state). */}
       {vm.mat.error && <p className="upload__error" role="alert">{vm.mat.error}</p>}
     </div>
   );

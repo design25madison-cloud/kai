@@ -1,111 +1,74 @@
-import { Fragment } from "react";
+import Label from "./FieldLabel.jsx";
+
+// Layout follows the "General" frame in the KAI Branding Tool Figma file.
 
 export default function StepGeneral({ vm }) {
   return (
-    <div className="flex col gap-24px" onBlur={vm.trimField}>
-      <h2 className="m-0 t-22px w-600">General</h2>
+    <div className="gen" onBlur={vm.trimField}>
+      <div className="gen__head">
+        <h2 className="onboard-content__title">General Context</h2>
+        <p className="gen__sub">Describe all the necessary details about what the incubation is and what it does.</p>
+      </div>
+
       {vm.imported && (
         <div className="p-14px-16px flex col items-flex-start gap-12px bg-bg bd-1px-solid-grey-2 r-12px">
           <span className="t-14px"><strong>{vm.importName}</strong> · {vm.importText}</span>
           <button className="p-8px-14px r-pill bd-1px-solid-grey-1 bg-bg t-13px" type="button" onClick={vm.confirmAll}>{vm.confirmLabel}</button>
         </div>
       )}
-      <div className="flex col gap-8px">
-        <label className="t-13px flex gap-8px items-center" htmlFor="f-name">Working name<span className="t-12px c-ink-2">Required</span>{vm.sug.name && (<span className="status-pill">{vm.badgeText}</span>)}</label>
-        <input className="p-12px r-pill bd-1px-solid-grey-2 bg-bg" id="f-name" name="name" value={vm.f.name} onChange={vm.onField} placeholder="What are you calling it for now?" />
-        <button className="self-flex-start p-4px-0 bd-0 bg-none t-13px td-underline c-ink-2" type="button" onClick={vm.toggleLegal} aria-expanded={vm.legalOpen}>{vm.legalLabel}</button>
-        {vm.legalOpen && (
-          <>
-            <label className="t-13px" htmlFor="f-legal">Legal name</label>
-            <input className="p-12px r-pill bd-1px-solid-grey-2 bg-bg" id="f-legal" name="legal" value={vm.f.legal} onChange={vm.onField} placeholder=" " />
-          </>
-        )}
-      </div>
-      <div className="flex col gap-8px">
-        <div className="flex justify-space-between items-center">
-          <label className="t-13px flex gap-8px items-center" htmlFor="f-desc">Company description<span className="t-12px c-ink-2">Required</span>{vm.sug.desc && (<span className="status-pill">{vm.badgeText}</span>)}</label>
+
+      <div className="gen__fields">
+        <div className="gen-field">
+          <Label htmlFor="f-name" required suggested={vm.sug.name} badge={vm.badgeText}>Incubation name</Label>
+          <input className="gen-input" id="f-name" name="name" value={vm.f.name} onChange={vm.onField} placeholder="Enter a name" required />
         </div>
-        <textarea className="p-12px r-8px bd-1px-solid-grey-2 bg-bg resize-vertical" id="f-desc" name="desc" value={vm.f.desc} onChange={vm.onField} rows="2" placeholder="A short, plain-language description of what the company does and for whom." />
-      </div>
-      <div className="flex col gap-8px">
-        <label className="t-13px" htmlFor="f-industry">Industry</label>
-        <select className="p-12px r-pill bd-1px-solid-grey-2 bg-bg" id="f-industry" name="industry" value={vm.f.industry} onChange={vm.onField}>
-          <option value="">Choose an industry</option>
-          {vm.industries.map((x) => (
-            <option key={x.id} value={x.id}>{x.label}</option>
-          ))}
-          <option value="other">Other</option>
-        </select>
-        {vm.f.industry === "other" && (
-          <input className="p-12px r-pill bd-1px-solid-grey-2 bg-bg" id="f-industryOther" name="industryOther" value={vm.f.industryOther} onChange={vm.onField} aria-label="Your industry" placeholder="Your industry" />
-        )}
-      </div>
-      <div className="flex col gap-8px">
-        <span className="t-13px">Requested deliverables</span>
-        {vm.deliv.map((d, i_) => (
-          <Fragment key={i_}>
-            <div className="flex col gap-8px">
-              <div className="flex gap-8px items-center">
-                <select className="flex-1 p-11px r-pill bd-1px-solid-grey-2 bg-bg" value={d.type} onChange={d.setType} aria-label="Deliverable">
-                  <option value="Logo">Logo</option>
-                  <option value="Website">Website</option>
-                  <option value="Product UI">Product UI</option>
-                  <option value="Pitch deck">Pitch deck</option>
-                  <option value="Other">Other</option>
-                </select>
-                <button className="w-px-40px h-40px r-50pct bd-1px-solid-grey-1 bg-bg p-0 flex items-center justify-center" type="button" onClick={d.remove} aria-label="Remove deliverable">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+
+        <div className="gen-field">
+          <Label htmlFor="f-legal" required suggested={vm.sug.legal} badge={vm.badgeText}>Legal name</Label>
+          <input className="gen-input" id="f-legal" name="legal" value={vm.f.legal} onChange={vm.onField} placeholder="Enter a name" required />
+        </div>
+
+        <div className="gen-field gen-field--wide">
+          <Label htmlFor="f-desc" required suggested={vm.sug.desc} badge={vm.badgeText}>Company description</Label>
+          <textarea className="gen-input gen-textarea" id="f-desc" name="desc" value={vm.f.desc} onChange={vm.onField} placeholder="What the company does, what stage it is in, who is the company for, etc" required />
+        </div>
+
+        <div className="gen-field">
+          <Label htmlFor="f-industry" required>Industry</Label>
+          <select className="gen-input gen-select" id="f-industry" name="industry" value={vm.f.industry} onChange={vm.onField} required>
+            <option value="">Select industry</option>
+            {vm.industries.map((x) => (
+              <option key={x.id} value={x.id}>{x.label}</option>
+            ))}
+            <option value="other">Other</option>
+          </select>
+          {vm.f.industry === "other" && (
+            <input className="gen-input" id="f-industryOther" name="industryOther" value={vm.f.industryOther} onChange={vm.onField} aria-label="Your industry" placeholder="Your industry" />
+          )}
+        </div>
+
+        <div className="gen-field">
+          <Label htmlFor="f-domain-0">Domains secured</Label>
+          {vm.domains.map((d, i) => (
+            <div className="gen-domain" key={i}>
+              <input
+                className="gen-input"
+                id={`f-domain-${i}`}
+                value={d.value}
+                onChange={d.set}
+                placeholder="Enter a domain"
+                aria-label={i > 0 ? `Domain ${i + 1}` : undefined}
+              />
+              {d.canRemove && (
+                <button className="gen-domain__remove" type="button" onClick={d.remove} aria-label={d.aria}>
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
                     <path d="M6 6l12 12M18 6L6 18" />
                   </svg>
                 </button>
-              </div>
-              {d.type === "Other" && (
-                <input className="p-11px r-pill bd-1px-solid-grey-2 bg-bg" value={d.otherText} onChange={d.setOtherText} placeholder="Describe the deliverable" aria-label="Other deliverable" />
               )}
             </div>
-          </Fragment>
-        ))}
-        <button className="self-flex-start p-8px-12px r-pill bd-1px-dashed-grey-2 bg-bg t-14px" type="button" onClick={vm.addDeliv}>Add deliverable</button>
-      </div>
-      <div className="flex col gap-8px">
-        <label className="t-13px flex gap-8px items-center" htmlFor="f-domainIn">Domains secured<span className="t-12px c-ink-2">Required</span></label>
-        <div className="flex gap-8px wrap items-center">
-          {vm.domains.map((c, i_) => (
-            <Fragment key={i_}>
-              <span className="flex items-center gap-6px p-6px-6px-6px-12px bg-bg t-14px r-pill bd-1px-solid-grey-1">{c.label}<button className="w-px-22px h-22px bd-0 r-4px bg-bg p-0 flex items-center justify-center" type="button" onClick={c.remove} aria-label={c.aria}><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg></button></span>
-            </Fragment>
           ))}
-          <input className="flex-1 minw-180px p-10px-12px r-pill bd-1px-solid-grey-2 bg-bg" id="f-domainIn" name="domainIn" value={vm.f.domainIn} onChange={vm.onField} onKeyDown={vm.domainKey} placeholder="yourname.com, then Enter" />
-        </div>
-      </div>
-      <div className="flex col gap-8px">
-        <span className="t-13px">Name preferences</span>
-        {vm.votes.map((v, i_) => (
-          <Fragment key={i_}>
-            <div className="flex gap-8px items-center p-8px-10px bg-bg bd-1px-solid-grey-2 r-12px">
-              <span className="w-px-22px t-13px c-muted">{v.rank}</span>
-              <span className="flex-1 t-14px">{v.label}</span>
-              <button className="w-px-32px h-32px bd-0 r-50pct bg-bg p-0" type="button" onClick={v.up} aria-label={v.upAria}>
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <path d="M6 15l6-6 6 6" />
-                </svg>
-              </button>
-              <button className="w-px-32px h-32px bd-0 r-50pct bg-bg p-0" type="button" onClick={v.down} aria-label={v.downAria}>
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <path d="M6 9l6 6 6-6" />
-                </svg>
-              </button>
-              <button className="w-px-32px h-32px bd-0 r-50pct bg-bg p-0" type="button" onClick={v.remove} aria-label={v.aria}>
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-                  <path d="M6 6l12 12M18 6L6 18" />
-                </svg>
-              </button>
-            </div>
-          </Fragment>
-        ))}
-        <div className="flex gap-8px">
-          <input className="flex-1 p-10px-12px r-pill bd-1px-solid-grey-2 bg-bg" name="voteIn" value={vm.f.voteIn} onChange={vm.onField} aria-label="Add a name option" placeholder="Add a name option" />
-          <button className="p-8px-14px r-pill bd-1px-solid-grey-1 bg-bg t-14px" type="button" onClick={vm.addVote}>Add</button>
+          <button className="gen-link" type="button" onClick={vm.addDomain}>Add another domain</button>
         </div>
       </div>
     </div>

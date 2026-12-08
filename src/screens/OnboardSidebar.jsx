@@ -1,37 +1,40 @@
 import logoMark from "../assets/welcome/logo-mark.svg";
-import stepIconCurrent from "../assets/welcome/step-icon-current.svg";
 import stepIconIncomplete from "../assets/welcome/step-base.svg";
 import reverseLeft from "../assets/welcome/reverse-left.svg";
+import stepCheck from "../assets/welcome/step-check.svg";
 
 const STEPS = [
   { label: "Onboarding", sub: "Fill in any existing context we might need" },
   { label: "General", sub: "Name, stage and what the company does" },
   { label: "Branding", sub: "Visual direction and references" },
-  { label: "Customer", sub: "Who you're building for" },
-  { label: "Tone", sub: "How the brand should sound and feel" },
+  { label: "Audience", sub: "Who you're building for" },
+  { label: "Voice", sub: "How the brand should sound and feel" },
   { label: "Review", sub: "Final review" },
 ];
 
-function Step({ label, sub, isCurrent, isLast, onClick }) {
+function Step({ label, sub, isCurrent, isComplete, isLast, onClick }) {
   const inner = (
     <>
       <div className="onboard-step__connector-wrap">
         <span className="onboard-step__icon-slot">
-          <img
-            className="onboard-step__icon"
-            src={isCurrent ? stepIconCurrent : stepIconIncomplete}
-            width="24"
-            height="24"
-            alt=""
-          />
+          {isComplete ? (
+            <span className="onboard-step__check">
+              <img src={stepCheck} width="12" height="12" alt="" />
+            </span>
+          ) : isCurrent ? (
+            <span className="onboard-step__current" />
+          ) : (
+            <img className="onboard-step__icon" src={stepIconIncomplete} width="24" height="24" alt="" />
+          )}
         </span>
-        {!isLast && <div className="onboard-step__connector-line" aria-hidden="true" />}
+        {!isLast && <div className={`onboard-step__connector-line${isComplete ? " onboard-step__connector-line--complete" : ""}`} aria-hidden="true" />}
       </div>
       <div className="onboard-step__text">
-        <span className={`onboard-step__label${isCurrent ? " onboard-step__label--current" : ""}`}>
+        <span className={`onboard-step__label${isCurrent ? " onboard-step__label--current" : ""}${isComplete ? " onboard-step__label--complete" : ""}`}>
           {label}
+          {isComplete && <span className="visually-hidden"> (done)</span>}
         </span>
-        <span className={`onboard-step__sub${isCurrent ? " onboard-step__sub--current" : ""}`}>
+        <span className={`onboard-step__sub${isCurrent ? " onboard-step__sub--current" : ""}${isComplete ? " onboard-step__sub--complete" : ""}`}>
           {sub}
         </span>
       </div>
@@ -77,6 +80,7 @@ export default function OnboardSidebar({ onLogoClick, currentStepIndex = 0, step
                 label={step.label}
                 sub={step.sub}
                 isCurrent={i === currentStepIndex}
+                isComplete={i < currentStepIndex}
                 isLast={i === STEPS.length - 1}
                 onClick={i > 0 ? steps?.[i - 1]?.pick : undefined}
               />

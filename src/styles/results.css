@@ -586,6 +586,219 @@
   }
 }
 
+/* Moodboard (Figma "Results · Direction (Hi-fi)", first section): title row with the page tools,
+   the direction's reasoning, then a 4-column bento of 175px rows with 14px gaps and 28px corners. */
+.mood {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  margin-top: 16px;
+}
+.mood__head {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.mood__rec {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 9px 2px 7px;
+  border: 1px solid #76d198;
+  border-radius: var(--radius-pill);
+  background: #e6f4ec;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 21px;
+  color: #1f7a3e;
+}
+.mood__title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.mood__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 36px;
+  font-weight: 700;
+  line-height: 44px;
+  letter-spacing: -0.02em;
+  color: var(--color-text-primary);
+}
+.mood__tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-lg);
+}
+.mood-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  padding: var(--spacing-md) var(--spacing-lg);
+  border: 1px solid var(--color-border-primary);
+  border-radius: var(--radius-md);
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05), inset 0 -2px 0 rgba(0, 0, 0, 0.05);
+  font-size: var(--text-14);
+  font-weight: 600;
+  line-height: 20px;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+.mood-btn:hover { background: var(--color-bg); }
+/* AI editing and Dark preview are toggles: on, they take the brand tint used for active states. */
+.mood-btn[aria-pressed="true"] {
+  border-color: #bb2220;
+  background: #fbf5f4;
+  color: var(--color-brand);
+}
+.mood-btn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--color-bg), 0 0 0 4px #bb2220;
+}
+.mood__why {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.mood__reason {
+  margin: 0;
+  font-size: 16px;
+  line-height: 24px;
+  color: var(--color-text-primary);
+}
+.mood__match {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  font-size: var(--text-14);
+  line-height: 20px;
+  color: var(--color-text-tertiary);
+}
+.mood__chip {
+  padding: 2px 9px;
+  border: 1px solid var(--color-border-secondary);
+  border-radius: var(--radius-pill);
+  background: var(--color-bg);
+  line-height: 21px;
+  color: var(--color-text-secondary);
+}
+@media (max-width: 560px) {
+  .mood__title { font-size: 28px; line-height: 36px; }
+  .mood-btn { width: 38px; padding: 0; height: 38px; justify-content: center; font-size: 0; gap: 0; }
+}
+
+.mood-grid {
+  grid-auto-rows: minmax(175px, auto);
+  gap: 14px;
+  border-radius: 28px;
+}
+.mood-grid > .tile { border-radius: 28px; }
+.mood-word {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 21px;
+}
+.mood-word__font { font-size: 14px; }
+.mood-word__mark { line-height: 1; }
+.mood-img {
+  display: flex;
+  align-items: flex-end;
+  padding: 16px;
+  font-size: var(--text-12);
+  color: var(--color-ink-2);
+}
+.mood-type {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 26px;
+}
+.mood-type__group {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.mood-type__label {
+  font-size: 13px;
+  letter-spacing: 0.06em;
+}
+.mood-type__display {
+  font-size: 35px;
+  font-weight: 600;
+}
+.mood-type__sample { font-size: 20px; }
+.mood-dash {
+  display: flex;
+  gap: 12px;
+  padding: 16px;
+}
+.mood-dash__nav {
+  flex: none;
+  width: 82px;
+  border-radius: 7px;
+}
+.mood-dash__main {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 9px;
+  min-width: 0;
+}
+.mood-dash__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.mood-dash__title {
+  font-size: 15px;
+  font-weight: 600;
+}
+.mood-dash__cta {
+  padding: 5px 9px;
+  border-radius: 6px;
+  font-size: 13px;
+  color: #fff;
+}
+.mood-dash__stats {
+  display: flex;
+  gap: 7px;
+}
+.mood-dash__stats > span {
+  flex: 1 1 0;
+  height: 51px;
+  border-radius: 6px;
+}
+.mood-dash__chart {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: flex-end;
+  gap: 7px;
+  padding: 9px;
+  border-radius: 7px;
+}
+.mood-dash__chart > span {
+  flex: 1 1 0;
+  border-radius: 2px;
+}
+.mood-swatches { gap: 12px; }
+.mood-swatches .swatch {
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: 28px;
+  font-size: 13px;
+}
+
 .full-row {
   grid-column: 1 / -1;
 }
