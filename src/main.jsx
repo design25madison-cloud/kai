@@ -10,6 +10,7 @@ import "./styles/mockups.css";
 import "./styles/results.css";
 import "./styles/onboarding.css";
 import "./styles/account.css";
+import "./styles/loading.css";
 
 function resizeTextarea(el) {
   el.style.height = "auto";
