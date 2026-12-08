@@ -3,11 +3,11 @@ import { useEffect, useRef, useState } from "react";
 const SECTIONS = [
   ["sec-mood", "Moodboard"],
   ["sec-word", "Wordmark"],
+  ["sec-preview", "Visualization"],
+  ["sec-voice", "Copy identity"],
   ["sec-palette", "Palette"],
   ["sec-type", "Typography"],
   ["sec-refs", "Imagery"],
-  ["sec-preview", "Visualization"],
-  ["sec-voice", "Copy identity"],
 ];
 const ROW_HEIGHT = 28;
 // A section counts as current once its top passes this line in the viewport.

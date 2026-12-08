@@ -128,11 +128,11 @@ export default function OutputScreen({ vm }) {
         <div className="results-body">
           <Moodboard vm={vm} />
           <WordmarkSection vm={vm} />
+          <VisualizationSection vm={vm} />
+          <VoiceSection vm={vm} />
           <PaletteSection vm={vm} />
           <TypographySection vm={vm} />
           <ImagerySection vm={vm} />
-          <VisualizationSection vm={vm} />
-          <VoiceSection vm={vm} />
         </div>
         </div>
       )}
