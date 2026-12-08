@@ -206,6 +206,23 @@
   border-color: var(--color-brand);
   color: var(--color-bg);
 }
+/* Label on the left, Recommended badge pinned to the right edge (Figma 471:5531). */
+.results-tab__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.tab-badge {
+  flex: none;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--color-brand-tint);
+  color: var(--color-brand-dark);
+  font-size: var(--text-12);
+  font-weight: 500;
+  line-height: 18px;
+}
 .results-tab[aria-selected="true"] .tab-badge {
   background: rgba(255,255,255,0.15);
   color: var(--color-bg);

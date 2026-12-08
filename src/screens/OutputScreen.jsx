@@ -99,10 +99,10 @@ export default function OutputScreen({ vm }) {
             <div className="results-tabs" role="tablist" aria-label="Directions" ref={tabsRef}>
               {vm.optTabs.map((t) => (
                 <button key={t.label} className="results-tab" type="button" role="tab" onClick={t.pick} aria-selected={t.on}>
-                  <span className="flex gap-8px items-center">
+                  <span className="results-tab__head">
                     <span className="t-14px w-600">{t.label}</span>
                     {t.rec && (
-                      <span className="tab-badge t-11px p-1px-8px r-9px bg-ink c-bg">Recommended</span>
+                      <span className="tab-badge">Recommended</span>
                     )}
                   </span>
                   <span className="t-12px">{t.name}</span>
