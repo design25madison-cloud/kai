@@ -1,10 +1,10 @@
-import { Fragment } from "react";
 import DeckPreview from "./DeckPreview.jsx";
 import PieceActions from "./PieceActions.jsx";
 import RefImage from "./RefImage.jsx";
 
 export default function Moodboard({ vm }) {
-  const optLabel = vm.optTabs?.find((t) => t.on)?.label ?? "";
+  // cur.title already reads "Option 1: Name" ("Your mix" for the custom direction).
+  const heading = vm.cur.title || (vm.optTabs?.find((t) => t.on)?.label ?? "");
   return (
     <section id="sec-mood" aria-labelledby="mb-h" className="flex col gap-24px smt-16px">
       <div className="flex col gap-12px">
@@ -15,7 +15,7 @@ export default function Moodboard({ vm }) {
           </span>
         )}
         <div className="flex justify-space-between items-flex-start gap-16px wrap">
-          <h1 className="mb-heading" id="mb-h">{optLabel}{vm.cur.title ? `: ${vm.cur.title}` : ""}</h1>
+          <h1 className="mb-heading" id="mb-h">{heading}</h1>
           <div className="flex gap-12px items-center flex-none">
             <button className="mb-action-btn" type="button" onClick={vm.toggleCmode} aria-pressed={vm.cmode}>
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z" /></svg>
@@ -36,7 +36,7 @@ export default function Moodboard({ vm }) {
           </div>
         </div>
         {vm.cur.reason && (
-          <div className="flex col gap-8px">
+          <div className="flex col gap-4px">
             <p className="m-0 t-16px lh-1_5">{vm.cur.reason}</p>
             {vm.cur.match?.length > 0 && (
               <div className="flex gap-8px items-center wrap">
@@ -50,56 +50,54 @@ export default function Moodboard({ vm }) {
         )}
       </div>
       <div className="bento moodboard-bento r-14px" style={{ padding: vm.bentoPad, background: vm.bentoBg }}>
-        <div className="tile word-box relative gc-span-2 p-18px flex col justify-center items-center gap-4px" style={{ background: vm.cur.surface }}>
+        <div className="tile word-box mb-word relative gc-span-2 flex col justify-center items-center" style={{ background: vm.cur.surface }}>
           {vm.cmode && (
             <button className="pick" type="button" onClick={vm.pins.word} aria-pressed={vm.pinSel.word} aria-label="Add to the AI edit" />
           )}<PieceActions vm={vm} piece={vm.pieces.word} />
-          <span className="t-12px" style={{ color: vm.cur.primary }}>{vm.cur.wordFont}</span>
-          <span className="t-52px lh-1" style={{ fontFamily: `'${vm.cur.wordFont}', sans-serif`, letterSpacing: vm.cur.trackPx, color: vm.cur.primary, ...vm.wordFit(52, vm.cur.trackPx) }}>{vm.wordUpper}</span>
+          <span className="mb-word__label" style={{ color: vm.cur.primary }}>{vm.cur.wordFont}</span>
+          <span className="mb-word__mark" style={{ fontFamily: `'${vm.cur.wordFont}', sans-serif`, color: vm.cur.primary, ...vm.wordFit(60, vm.cur.trackPx) }}>{vm.wordUpper}</span>
         </div>
         <div className="tile relative bg-track p-16px flex items-flex-end t-12px c-ink-2">{vm.cmode && (<button className="pick" type="button" onClick={vm.pins.img0} aria-pressed={vm.pinSel.img0} aria-label="Add to the AI edit" />)}<PieceActions vm={vm} piece={vm.pieces.img0} /><RefImage label={vm.cur.img0} /></div>
         <div className="tile relative bg-line p-16px flex items-flex-end t-12px c-ink-2">{vm.cmode && (<button className="pick" type="button" onClick={vm.pins.img1} aria-pressed={vm.pinSel.img1} aria-label="Add to the AI edit" />)}<PieceActions vm={vm} piece={vm.pieces.img1} /><RefImage label={vm.cur.img1} /></div>
-        <div className="tile relative gc-span-2 gr-span-2 p-22px flex col justify-space-between" style={{ background: vm.cur.deep, color: vm.cur.accentText }}>
+        <div className="tile mb-type relative gc-span-2 gr-span-2 flex col justify-space-between" style={{ background: vm.cur.deep, color: vm.cur.accentText }}>
           {vm.cmode && (
             <button className="pick" type="button" onClick={vm.pins.typeDisplay} aria-pressed={vm.pinSel.typeDisplay} aria-label="Add to the AI edit" />
           )}<PieceActions vm={vm} piece={vm.pieces.typeDisplay} />
           <span className="flex col gap-4px">
-            <span className="t-11px ls-0_06em">HEADER</span>
-            <span className="t-30px w-600" style={{ fontFamily: `'${vm.cur.display}', sans-serif` }}>{vm.cur.display}</span>
-            <span className="t-17px" style={{ fontFamily: `'${vm.cur.display}', sans-serif` }}>ABCDEFGHIJKLMNOPQRSTUVWXYZ</span>
+            <span className="mb-type__label">HEADER</span>
+            <span className="mb-type__display" style={{ fontFamily: `'${vm.cur.display}', sans-serif` }}>{vm.cur.display}</span>
+            <span className="mb-type__sample" style={{ fontFamily: `'${vm.cur.display}', sans-serif` }}>ABCDEFGHIJKLMNOPQRSTUVWXYZ</span>
           </span>
           <span className="flex col gap-4px">
-            <span className="t-11px ls-0_06em">BODY</span>
-            <span className="t-17px" style={{ fontFamily: `'${vm.cur.body}', sans-serif` }}>{vm.cur.body} · abcdefghijklmnopqrstuvwxyz</span>
+            <span className="mb-type__label">BODY</span>
+            <span className="mb-type__sample" style={{ fontFamily: `'${vm.cur.body}', sans-serif` }}>{vm.cur.body} · abcdefghijklmnopqrstuvwxyz</span>
           </span>
         </div>
-        <div className="tile relative gc-span-2 gr-span-2 p-14px flex gap-10px brand-ui" style={{ background: vm.cur.light, fontFamily: `'${vm.cur.body}', sans-serif` }}>
+        <div className="tile mb-dash relative gc-span-2 gr-span-2 flex brand-ui" style={{ background: vm.cur.light, fontFamily: `'${vm.cur.body}', sans-serif` }}>
           {vm.cmode && (
             <button className="pick" type="button" onClick={vm.pins.preview} aria-pressed={vm.pinSel.preview} aria-label="Add to the AI edit" />
           )}<PieceActions vm={vm} piece={vm.pieces.preview} />
-          <span className="w-px-70px r-6px flex-none" style={{ background: vm.cur.surface }} />
-          <span className="flex-1 flex col gap-8px minw-0">
+          <span className="mb-dash__nav" style={{ background: vm.cur.surface }} />
+          <span className="mb-dash__main">
             <span className="flex justify-space-between items-center">
-              <span className="t-13px w-600" style={{ color: vm.cur.ink }}>Dashboard</span>
-              <span className="t-11px p-4px-8px r-5px c-bg" style={{ background: vm.cur.ui }}>New report</span>
+              <span className="mb-dash__title" style={{ color: vm.cur.ink }}>Dashboard</span>
+              <span className="mb-dash__btn" style={{ background: vm.cur.ui }}>New report</span>
             </span>
-            <span className="flex gap-6px">
-              <span className="flex-1 h-44px r-5px" style={{ background: vm.cur.surface }} />
-              <span className="flex-1 h-44px r-5px" style={{ background: vm.cur.primary }} />
-              <span className="flex-1 h-44px r-5px" style={{ background: vm.cur.surface }} />
+            <span className="mb-dash__stats">
+              <span style={{ background: vm.cur.surface }} />
+              <span style={{ background: vm.cur.primary }} />
+              <span style={{ background: vm.cur.surface }} />
             </span>
-            <span className="flex-1 r-6px flex items-flex-end gap-6px p-8px" style={{ background: vm.cur.card }}>
+            <span className="mb-dash__chart" style={{ background: vm.cur.card }}>
               {vm.bars.map((bar, i_) => (
-                <Fragment key={i_}>
-                  <span className="flex-1 r-2px" style={{ height: bar.h, background: bar.c }} />
-                </Fragment>
+                <span key={i_} style={{ height: bar.h, background: bar.c }} />
               ))}
             </span>
           </span>
         </div>
         <div className="tile swatches gc-span-2 bg-transparent">
           {vm.cur.colors.map((c) => (
-            <div key={c.role} className="swatch" tabIndex={vm.presenting ? undefined : 0} style={{ flex: c.ratio, background: c.show, color: c.label }}>
+            <div key={c.role} className="swatch" tabIndex={vm.presenting ? undefined : 0} style={{ background: c.show, color: c.label }}>
               {vm.cmode && (
                 <button className="pick" type="button" onClick={c.pinC} aria-pressed={c.picked} aria-label={c.pinAria} />
               )}
@@ -134,26 +132,11 @@ export default function Moodboard({ vm }) {
             </div>
           ))}
         </div>
-        <div className="tile relative p-16px flex col justify-center gap-10px items-flex-start brand-ui" style={{ background: vm.cur.surface }}>
-          {vm.cmode && (
-            <button className="pick" type="button" onClick={vm.pins.ui} aria-pressed={vm.pinSel.ui} aria-label="Add to the AI edit" />
-          )}<PieceActions vm={vm} piece={vm.pieces.ui} />
-          <span className="t-12px" style={{ color: vm.cur.ink }}>UI primary</span>
-          <span className="p-9px-14px r-6px c-bg t-13px w-600" style={{ background: vm.cur.ui }}>Button</span>
-          <span className="t-12px" style={{ color: vm.cur.ink }}>{vm.cur.uiRatio}:1 with white text</span>
+        {/* The wordmark on the deep color. Display only: edits happen on the light wordmark above. */}
+        <div className="tile word-box mb-word relative gc-span-2 flex col justify-center items-center" style={{ background: vm.cur.deep }}>
+          <span className="mb-word__label" style={{ color: vm.cur.surface }}>{vm.cur.wordFont}</span>
+          <span className="mb-word__mark" style={{ fontFamily: `'${vm.cur.wordFont}', sans-serif`, color: vm.cur.surface, ...vm.wordFit(60, vm.cur.trackPx) }}>{vm.wordUpper}</span>
         </div>
-        <div className="tile relative p-16px flex col justify-center gap-6px bg-bg bd-1px-solid-grey-2">
-          {vm.cmode && (
-            <button className="pick" type="button" onClick={vm.pins.voiceTone} aria-pressed={vm.pinSel.voiceTone} aria-label="Add to the AI edit" />
-          )}<PieceActions vm={vm} piece={vm.pieces.voiceTone} />
-          {vm.cur.tone.map((tn, i_) => (
-            <Fragment key={i_}>
-              <span className="t-14px"><strong>{tn.yes}</strong>, not {tn.no}</span>
-            </Fragment>
-          ))}
-        </div>
-        <div className={`tile relative gr-span-2 bg-line p-16px flex items-flex-end t-12px c-ink-2${vm.presenting ? " gc-span-2" : ""}`}>{vm.cmode && (<button className="pick" type="button" onClick={vm.pins.img2} aria-pressed={vm.pinSel.img2} aria-label="Add to the AI edit" />)}<PieceActions vm={vm} piece={vm.pieces.img2} /><RefImage label={vm.cur.img2} /></div>
-        <div className={`tile relative gr-span-2 bg-track p-16px flex items-flex-end t-12px c-ink-2${vm.presenting ? " gc-span-2" : ""}`}>{vm.cmode && (<button className="pick" type="button" onClick={vm.pins.img3} aria-pressed={vm.pinSel.img3} aria-label="Add to the AI edit" />)}<PieceActions vm={vm} piece={vm.pieces.img3} /><RefImage label={vm.cur.img3} /></div>
       </div>
       <p className="m-0 t-13px lh-1_5 c-ink-2"><strong>Brief:</strong> {vm.briefDesc} <strong>Core problem:</strong> {vm.briefProblem}</p>
       {!vm.presenting && <DeckPreview vm={vm} />}

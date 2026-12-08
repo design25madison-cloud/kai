@@ -830,12 +830,112 @@
   container-type: inline-size;
 }
 
-/* Moodboard section: bento tile overrides */
+/* Moodboard section: bento tile overrides. Matches the hi-fi Figma template: four columns,
+   175px rows (the type and dashboard tiles span two), so the grid reads as three bands. */
 .moodboard-bento {
   gap: 14px;
+  grid-auto-rows: minmax(175px, auto);
 }
 .moodboard-bento .tile {
   border-radius: var(--radius-4xl);
+}
+
+/* Wordmark tiles (light and on the deep color) */
+.mb-word {
+  gap: 4px;
+  padding: 21px;
+}
+.mb-word__label {
+  font-size: var(--text-14);
+}
+.mb-word__mark {
+  line-height: 1;
+}
+
+/* Type specimen tile */
+.mb-type {
+  padding: 26px;
+}
+.mb-type__label {
+  font-size: var(--text-13);
+  letter-spacing: 0.06em;
+}
+.mb-type__display {
+  font-size: 35px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.mb-type__sample {
+  font-size: 20px;
+  line-height: 1.25;
+}
+
+/* Sample dashboard tile */
+.mb-dash {
+  gap: 12px;
+  padding: 16px;
+}
+.mb-dash__nav {
+  flex: none;
+  width: 82px;
+  border-radius: 7px;
+}
+.mb-dash__main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+.mb-dash__title {
+  font-size: 15px;
+  font-weight: 600;
+}
+.mb-dash__btn {
+  padding: 5px 9px;
+  border-radius: 6px;
+  color: var(--color-bg);
+  font-size: var(--text-13);
+}
+.mb-dash__stats {
+  display: flex;
+  gap: 7px;
+}
+.mb-dash__stats > span {
+  flex: 1;
+  height: 51px;
+  border-radius: 6px;
+}
+.mb-dash__chart {
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+  gap: 7px;
+  padding: 9px;
+  border-radius: 7px;
+}
+.mb-dash__chart > span {
+  flex: 1;
+  border-radius: 2px;
+}
+@media (max-width: 560px) {
+  .mb-dash__nav {
+    width: 40px;
+  }
+}
+
+/* Palette swatches in the moodboard: equal pills with the hex centered. The 1px edge stays so a
+   swatch matching the Dark preview background keeps its outline. */
+.moodboard-bento .swatches {
+  gap: 12px;
+}
+.moodboard-bento .swatch {
+  flex: 1;
+  min-width: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-4xl);
+  font-size: var(--text-13);
 }
 
 /* Moodboard section header */
