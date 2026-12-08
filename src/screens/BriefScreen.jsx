@@ -60,8 +60,9 @@ export default function BriefScreen({ vm }) {
               </button>
             )}
             {vm.isS5 && !confirmGen && (
-              <button className="btn-cta" type="button" onClick={() => vm.genLoses ? setConfirmGen(true) : vm.generate()} disabled={vm.hasMissing} style={{ background: vm.genBg }}>
-                Generate directions
+              <button className="onboard-btn-next" type="button" onClick={() => vm.genLoses ? setConfirmGen(true) : vm.generate()} disabled={vm.hasMissing}>
+                Generate
+                <img src={chevronRight} width="16" height="16" alt="" aria-hidden="true" />
               </button>
             )}
             {vm.isS5 && confirmGen && (

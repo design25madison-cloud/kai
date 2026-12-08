@@ -681,28 +681,26 @@ export default class BrandApp extends Component {
       return Object.assign({ label, avoid, tag: avoid ? 'Avoid' : 'Admire', removeAria: 'Remove ' + label, toggle: () => set({ refTags: Object.assign({}, s.refTags, { [label]: !avoid }) }), remove: () => set({ refs: s.refs.filter(x => x !== label) }) }, on(avoid));
     });
 
-    // Audience: one row per user. It counts as answered once all four of its fields are filled,
-    // and Add/Edit goes to its first empty field.
-    const userCore = userList.map((u, i) => {
-      const gap = USER_FIELDS.find(k => blank(u[k] || ''));
-      return [u.who && !blank(u.who) ? 'User: ' + u.who.trim() : 'User ' + (i + 1), gap ? '' : u.describe, 3, `f-user-${i}-${gap || 'who'}`];
-    });
+    // Audience counts each user's four fields on their own (2 users = 8 fields).
+    const userFields = userList.flatMap((u, i) => USER_FIELDS.map(k => [`User ${i + 1} ${k}`, u[k] || '', 3, `f-user-${i}-${k}`]));
     // [label, the answer as text, its step, the field to focus there]
     const core = [
       ['Incubation name', f.name, 1, 'f-name'], ['Legal name', f.legal, 1, 'f-legal'], ['Company description', f.desc, 1, 'f-desc'],
       ['Industry', f.industry === 'other' ? f.industryOther : f.industry, 1, 'f-industry'], ['Name meaning', f.meaning, 2, 'f-meaning'], ['Taglines or keywords', s.taglines.join(', '), 2, 'f-taglines'],
       ['Imagery', f.imagery, 2, 'f-imagery'], ['Look and feel', Object.keys(s.looks).sort().map(k => lookPairs[k][s.looks[k]]).join(', '), 2],
       ['Main competitor', s.comps.map(c => c.name || c.url).join(', '), 2, 'f-comp-0'], ['Tones', s.tone.join(', '), 4, 'f-toneIn'], ['Words to avoid', s.banned.join(', '), 4, 'f-banned']
-    ].concat(userCore);
+    ].concat(userFields);
     const missing = core.filter(c => blank(c[1])).length;
     // Refinements Generate would discard; followOv() itself only sets an empty lock and voiceV.
     const refined = s.comments.length > 0 || !!s.mixBase || s.ov.some(o => o && (Object.keys(o).some(k => k !== 'lock' && k !== 'voiceV') || Object.values(o.lock || {}).some(Boolean)));
-    const checkRow = ([label, val, st, id], optional) => {
-      const ok = !blank(val), quiet = ok || optional;
-      return { label, preview: ok ? this.short(val, 60) : '', status: ok ? 'Answered' : optional ? 'Optional' : 'Missing', bg: quiet ? 'var(--color-grey-1)' : 'var(--color-ink)', fg: quiet ? 'var(--color-ink)' : '#FFFFFF',
-        action: ok ? 'Edit' : 'Add', aria: (ok ? 'Edit ' : 'Add ') + label.toLowerCase(), go: () => goStep(st, () => { const el = id && document.getElementById(id); if (el) el.focus(); }) };
-    };
-    const coreChecks = core.map(c => checkRow(c)).concat([checkRow(['What to avoid', f.avoidOther, 2, 'f-avoidOther'], true)]);
+    // Review: one row per step, counting its required fields. The button opens that step at its first empty field.
+    const reviewSteps = [[1, 'General'], [2, 'Branding'], [3, 'Audience'], [4, 'Voice']].map(([st, name]) => {
+      const fields = core.filter(c => c[2] === st), gaps = fields.filter(c => blank(c[1])), first = gaps[0];
+      const ok = gaps.length === 0, n = gaps.length;
+      return { name, ok, label: ok ? `${fields.length}/${fields.length} Complete` : `Missing ${n} ${n === 1 ? 'Field' : 'Fields'}`,
+        aria: ok ? `Edit ${name}, all ${fields.length} required fields complete` : `Go to ${name}, ${n} required ${n === 1 ? 'field' : 'fields'} missing`,
+        go: () => goStep(st, () => { const el = first && first[3] && document.getElementById(first[3]); if (el) el.focus(); }) };
+    });
 
     const genLabels = ['Reading your answers', 'Locking what is decided', 'Generating three directions', 'Checking contrast and fonts', 'Pulling reference images'];
     const genSteps = genLabels.map((label, k) => ({ label, dot: k < s.genStep ? 'var(--color-action)' : (k === s.genStep ? 'var(--color-grey-2)' : 'var(--color-grey-1)'), fg: k <= s.genStep ? 'var(--color-ink)' : 'var(--color-grey-2)' }));
@@ -843,8 +841,7 @@ export default class BrandApp extends Component {
       },
       // The hosted build hides the four sample photos until real uploads exist; local demo keeps them.
       refsAdded: s.refs.length > 0, addRefs: accounts.canFill ? null : () => set({ refs: ['Corten steel', 'Sand dune', 'Industrial stair', 'Neon sign'] }), refCards,
-      coreChecks, hasMissing: missing > 0, genBg: missing > 0 ? 'var(--color-grey-2)' : 'var(--color-action)',
-      readyText: missing > 0 ? (missing === 1 ? '1 required answer is missing' : missing + ' required answers are missing') + '. Generation unlocks when every required answer has something, even rough.' : 'Every required answer is filled. You are ready to generate.',
+      reviewSteps, hasMissing: missing > 0,
       fillSample: () => { const smp = this.sampleState(); const nf = Object.assign({}, smp.f); Object.keys(s.f).forEach(k => { if (s.f[k]) nf[k] = s.f[k]; }); const patch = { f: nf }; Object.keys(smp).forEach(k => { if (k === 'f') return; const cur = s[k]; const empty = Array.isArray(cur) ? cur.length === 0 : (cur && typeof cur === 'object' ? Object.keys(cur).length === 0 : !cur); if (empty) patch[k] = smp[k]; }); set(patch); },
       generate: () => {
         if (missing > 0) return;

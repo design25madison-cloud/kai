@@ -1569,6 +1569,74 @@ button.chip:hover {
   max-width: none;
 }
 
+/* Review (Figma "review" frame): one bordered row per step; a step with gaps gets the brand tint. */
+.review-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-lg);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.review-row {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xl);
+  padding: var(--spacing-xl);
+  border: 1px solid var(--color-border-secondary);
+  border-radius: var(--radius-xl);
+  background: var(--color-bg);
+}
+.review-row--missing {
+  border-color: #bb2220;
+  background: #fbf5f4;
+}
+.review-row__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #e6f4ec;
+}
+.review-row__icon--missing { background: #f6e6e4; }
+.review-row__name {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 24px;
+  color: var(--color-text-secondary);
+}
+.review-row__btn {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  flex: none;
+  padding: var(--spacing-sm) 12px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  font-size: var(--text-14);
+  font-weight: 600;
+  line-height: 20px;
+  color: var(--color-text-tertiary);
+  cursor: pointer;
+}
+.review-row__btn:hover { background: var(--color-border-secondary); }
+.review-row__btn--missing {
+  background: var(--color-brand);
+  color: var(--color-bg);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05), inset 0 0 0 1px rgba(0, 0, 0, 0.18), inset 0 -2px 0 rgba(0, 0, 0, 0.05);
+}
+.review-row__btn--missing:hover { background: var(--color-action-hover); }
+.review-row__btn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--color-bg), 0 0 0 4px #bb2220;
+}
+
 /* Voice tone examples (Figma "* Tone" frames): 806-wide slate panel, 61 above and below.
    Figma's columns are 246 + 107 gap; Geist renders a little wider in browsers, so the columns
    take 18px of the gap (same 599px outer span) to keep Figma's line breaks. Rows grow for longer lines. */
