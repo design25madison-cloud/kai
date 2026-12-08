@@ -4,15 +4,52 @@ import PieceActions from "./PieceActions.jsx";
 import RefImage from "./RefImage.jsx";
 
 export default function Moodboard({ vm }) {
+  const optLabel = vm.optTabs?.find((t) => t.on)?.label ?? "";
   return (
-    <section id="sec-mood" aria-labelledby="mb-h" className="flex col gap-14px smt-16px">
-      <div className="flex justify-space-between items-flex-end gap-12px wrap">
-        <div className="flex col gap-2px">
-          <span className="t-12px c-muted">{vm.f.name} · Moodboard · Direction, not final</span>
-          <h1 className="m-0 t-28px" id="mb-h">{vm.cur.title}</h1>
+    <section id="sec-mood" aria-labelledby="mb-h" className="flex col gap-24px smt-16px">
+      <div className="flex col gap-12px">
+        {vm.cur.recommended && (
+          <span className="mb-badge-rec">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3l1.8 4.6L18.5 9l-4.7 1.6L12 15l-1.8-4.4L5.5 9l4.7-1.4z" /></svg>
+            AI Recommended
+          </span>
+        )}
+        <div className="flex justify-space-between items-flex-start gap-16px wrap">
+          <h1 className="mb-heading" id="mb-h">{optLabel}{vm.cur.title ? `: ${vm.cur.title}` : ""}</h1>
+          <div className="flex gap-12px items-center flex-none">
+            <button className="mb-action-btn" type="button" onClick={vm.toggleCmode} aria-pressed={vm.cmode}>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z" /></svg>
+              {vm.cmodeLabel}
+            </button>
+            {vm.isDir && (
+              <button className="mb-action-btn" type="button" onClick={vm.toggleDark} aria-pressed={vm.darkPrev} title="Shows the moodboard and deck thumbnails on dark.">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" /></svg>
+                Dark preview
+              </button>
+            )}
+            {vm.isDir && (
+              <button className="mb-action-btn" type="button" onClick={vm.regenAll}>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7" /><path d="M20 4v7h-7" /></svg>
+                Regenerate
+              </button>
+            )}
+          </div>
         </div>
+        {vm.cur.reason && (
+          <div className="flex col gap-8px">
+            <p className="m-0 t-16px lh-1_5">{vm.cur.reason}</p>
+            {vm.cur.match?.length > 0 && (
+              <div className="flex gap-8px items-center wrap">
+                <span className="t-14px c-muted">{vm.matchLabel}</span>
+                {vm.cur.match.map((m, i_) => (
+                  <span key={i_} className="mb-match-pill">{m}</span>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
       </div>
-      <div className="bento r-14px" style={{ padding: vm.bentoPad, background: vm.bentoBg }}>
+      <div className="bento moodboard-bento r-14px" style={{ padding: vm.bentoPad, background: vm.bentoBg }}>
         <div className="tile word-box relative gc-span-2 p-18px flex col justify-center items-center gap-4px" style={{ background: vm.cur.surface }}>
           {vm.cmode && (
             <button className="pick" type="button" onClick={vm.pins.word} aria-pressed={vm.pinSel.word} aria-label="Add to the AI edit" />
@@ -117,32 +154,6 @@ export default function Moodboard({ vm }) {
         </div>
         <div className={`tile relative gr-span-2 bg-line p-16px flex items-flex-end t-12px c-ink-2${vm.presenting ? " gc-span-2" : ""}`}>{vm.cmode && (<button className="pick" type="button" onClick={vm.pins.img2} aria-pressed={vm.pinSel.img2} aria-label="Add to the AI edit" />)}<PieceActions vm={vm} piece={vm.pieces.img2} /><RefImage label={vm.cur.img2} /></div>
         <div className={`tile relative gr-span-2 bg-track p-16px flex items-flex-end t-12px c-ink-2${vm.presenting ? " gc-span-2" : ""}`}>{vm.cmode && (<button className="pick" type="button" onClick={vm.pins.img3} aria-pressed={vm.pinSel.img3} aria-label="Add to the AI edit" />)}<PieceActions vm={vm} piece={vm.pieces.img3} /><RefImage label={vm.cur.img3} /></div>
-        {!vm.presenting && (
-        <section className="rec gc-span-2 gr-span-2 p-18px-20px flex col gap-10px bg-bg bd-1px-solid-grey-2 r-12px" aria-labelledby="why-h">
-          <span className="flex gap-6px items-center t-12px c-ink-2"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3l1.8 4.6L18.5 9l-4.7 1.6L12 15l-1.8-4.4L5.5 9l4.7-1.4z" /><path d="M18 15l.8 2 2 .8-2 .8L18 21l-.8-2.4-2-.8 2-.8z" /></svg>AI recommendation</span>
-          <h2 className="m-0 t-18px w-600" id="why-h">{vm.whyTitle}</h2>
-          <p className="m-0 t-14px lh-1_55">{vm.cur.reason}</p>
-          {vm.cur.layers.length > 0 && (
-            <dl className="rec-layers">
-              {vm.cur.layers.map((l) => (
-                <div key={l.layer} className="rec-layers__row">
-                  <dt>{l.layer}</dt>
-                  <dd>{l.text}</dd>
-                </div>
-              ))}
-            </dl>
-          )}
-          <div className="flex gap-6px wrap items-center">
-            <span className="t-12px c-muted">{vm.matchLabel}</span>
-            {vm.cur.match.map((m, i_) => (
-              <Fragment key={i_}>
-                <span className="t-12px p-2px-9px r-9px bg-bg bd-1px-solid-faint">{m}</span>
-              </Fragment>
-            ))}
-          </div>
-          <p className="m-0 t-13px lh-1_5 c-ink-2"><strong>Trade-off:</strong> {vm.cur.tradeoff}</p>
-        </section>
-        )}
       </div>
       <p className="m-0 t-13px lh-1_5 c-ink-2"><strong>Brief:</strong> {vm.briefDesc} <strong>Core problem:</strong> {vm.briefProblem}</p>
       {!vm.presenting && <DeckPreview vm={vm} />}

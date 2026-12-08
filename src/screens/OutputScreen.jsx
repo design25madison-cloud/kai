@@ -63,24 +63,17 @@ export default function OutputScreen({ vm }) {
               <button className="view-toggle__btn" type="button" onClick={vm.viewDir} aria-pressed={vm.isDir} style={{ background: vm.vDirBg, color: vm.vDirFg }}>Direct</button>
               <button className="view-toggle__btn" type="button" onClick={vm.viewCmp} aria-pressed={vm.isCmp} style={{ background: vm.vCmpBg, color: vm.vCmpFg }}>Compare</button>
             </div>
-            <div className="results-tools">
-              <button className="tool-btn" type="button" onClick={vm.toggleCmode} aria-pressed={vm.cmode} style={{ background: vm.cmBg, color: vm.cmFg }}><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke={vm.cmFg} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z" /></svg>{vm.cmodeLabel}</button>
-              {vm.isDir && <button className="tool-btn" type="button" onClick={vm.toggleDark} aria-pressed={vm.darkPrev} title="Shows the moodboard and deck thumbnails on dark. The rest of the page stays light." style={{ background: vm.darkBg, color: vm.darkFg }}><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke={vm.darkFg} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" /></svg>Dark preview</button>}
-              {vm.isDir && (
-                <button className="tool-btn bg-bg" type="button" onClick={vm.regenAll} aria-label="Regenerate everything unlocked"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7" /><path d="M20 4v7h-7" /></svg>Regenerate</button>
-              )}
-            </div>
           </div>
         </div>
           {vm.isDir && (
           <div className={showRail ? "results-body-wrap--rail" : undefined}>
             <div className="results-tabs" role="tablist" aria-label="Directions">
               {vm.optTabs.map((t) => (
-                <button key={t.label} className="results-tab" type="button" role="tab" onClick={t.pick} aria-selected={t.on} style={{ borderBottom: `2px solid ${t.bd}`, background: t.bg, color: t.fg }}>
+                <button key={t.label} className="results-tab" type="button" role="tab" onClick={t.pick} aria-selected={t.on}>
                   <span className="flex gap-8px items-center">
                     <span className="t-14px w-600">{t.label}</span>
                     {t.rec && (
-                      <span className="t-11px p-1px-8px r-9px bg-ink c-bg">Recommended</span>
+                      <span className="tab-badge t-11px p-1px-8px r-9px bg-ink c-bg">Recommended</span>
                     )}
                   </span>
                   <span className="t-12px">{t.name}</span>
