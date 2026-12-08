@@ -36,6 +36,7 @@ export default function CopyBanner({ vm }) {
     <div className="copy-id__card">
       <div className="copy-banner" style={{ ...mockTheme(c), ...heroStyle(c) }}>
         <div className="copy-banner__text">
+          <span className="copy-banner__tag">Sample Copy Usage</span>
           <div className="relative">
             {vm.cmode && (
               <button className="pick" type="button" onClick={vm.pins.voiceHead} aria-pressed={vm.pinSel.voiceHead} aria-label="Add the sample headline to the AI edit" />

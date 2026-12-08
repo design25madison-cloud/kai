@@ -1207,6 +1207,21 @@
   flex-direction: column;
   gap: 16px;
 }
+/* KAI's label on the sample, not brand copy: KAI's own type, tinted from the hero's text color so it
+   reads on a dark or a light hero (Figma 477:10041). */
+.copy-banner__tag {
+  align-self: flex-start;
+  margin-bottom: -2px;
+  padding: 2px 10px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--h-fg) 15%, transparent);
+  color: var(--h-fg);
+  font-family: var(--font-ui);
+  font-size: var(--text-14);
+  font-weight: 500;
+  line-height: 20px;
+  white-space: nowrap;
+}
 .copy-banner__headline {
   margin: 0;
   font-family: var(--m-display);
