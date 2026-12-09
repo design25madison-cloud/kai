@@ -35,7 +35,7 @@ test("every transition and animation names a shared curve and runs under 300ms",
     for (const seg of segments(value)) {
       // An instant step (visibility after a fade) has no curve to name.
       if (ms(seg)[0] === 0) continue;
-      assert.match(seg, /var\(--ease-(out|in-out|drawer)\)/, `${where} names no shared curve`);
+      assert.match(seg, /var\(--ease-(out|in-out|drawer|pop|stroke)\)/, `${where} names no shared curve`);
       assert.doesNotMatch(seg.replace(/--[\w-]+/g, ""), /\b(ease|ease-in|ease-out|ease-in-out|linear)\b|^all\b/, `${where} uses a built-in curve or transitions all`);
       // Rule B: the tall unfold's real time is set by expandMotion (glide.test.js); 220ms is its fallback.
       if (!HIGHLIGHT.test(seg)) for (const n of ms(seg)) assert.ok(n <= 300, `${where} runs longer than 300ms`);
@@ -64,7 +64,7 @@ test("a stagger steps 20 to 80ms and its last piece starts within 240ms", () => 
 
 test("the shared curves are defined", () => {
   const tokens = fs.readFileSync(new URL("tokens.css", dir), "utf8");
-  for (const name of ["--ease-out", "--ease-in-out", "--ease-drawer"]) assert.match(tokens, new RegExp(`${name}: cubic-bezier\\(`));
+  for (const name of ["--ease-out", "--ease-in-out", "--ease-drawer", "--ease-pop", "--ease-stroke"]) assert.match(tokens, new RegExp(`${name}: cubic-bezier\\(`));
 });
 
 // Each stylesheet's rules outside its reduced-motion blocks, and the text of those blocks.
@@ -84,6 +84,23 @@ test("everything that moves turns its movement off under reduced motion", () => 
         const subject = [...sel.matchAll(/\.([\w-]+)/g)].pop()?.[1];
         assert.ok(subject ? new RegExp(`\\.${subject}(?![\\w-])`).test(reduced) : reduced.includes(sel), `${f}: ${sel} moves with no reduced-motion rule`);
       }
+    }
+  }
+});
+
+// The shared times: 120ms for a hover, 150ms in and 100ms out for something small that opens, 200ms
+// in and 150ms out for something large or a screen.
+const TIMES = [0, 100, 120, 150, 200];
+// Custom on purpose, each explained where it is written: the unfold (its height sets its time), the
+// onboarding sidebar's stroke and ring, the splash curtain, Regenerate's turning arrow, the highlight.
+const CUSTOM = /unfold|onboard-step|splash|regen-icon|data-highlight/;
+
+test("times come from the shared set unless the motion is custom on purpose", () => {
+  for (const { f, css } of files) {
+    for (const { selectors, body } of rules(css)) {
+      const value = timed(body);
+      if (!value || selectors.every((s) => CUSTOM.test(s))) continue;
+      for (const n of ms(value)) assert.ok(TIMES.includes(n), `${f}: ${selectors[0]} takes ${n}ms; use ${TIMES.slice(1).join(", ")} or add it to CUSTOM with its reason`);
     }
   }
 });

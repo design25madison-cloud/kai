@@ -30,7 +30,7 @@ export default class BrandApp extends Component {
     super(props);
     this.state = {
       screen: 'splash', step: 1, dirs: null,
-      f: this.blankF(), tone: [], looks: {}, lookSl: {}, sl: { warmth: 50, energy: 50, serious: 50, detail: 50 },
+      f: this.blankF(), tone: [], looks: {}, lookSl: {}, sl: { warmth: 50, energy: 50, serious: 50, detail: 50 }, slSet: {},
       avoidC: [], keepC: [], avoidT: [], banned: [], brandsA: [], brandsD: [], domains: [], taglines: [], comps: [], users: [],
       refs: [], refTags: {},
       pk: { open: false, mode: 'avoid', h: 280, s: 70, l: 30, text: null },
@@ -63,7 +63,7 @@ export default class BrandApp extends Component {
       imagery: '[Imagery the brand should use]', name: 'Ferra', legal: '[Legal name]', industry: 'other', industryOther: '[Your industry]', desc: '[Company description from your brief: what it does and for whom]', meaning: 'Fe, iron: strength that holds under load.'
     });
     return {
-      f, tone: ['Sturdy', 'Industrial', 'Precise'], looks: { 0: 'a', 1: 'b', 2: 'b', 3: 'b' }, sl: { warmth: 35, energy: 45, serious: 70, detail: 50 },
+      f, tone: ['Sturdy', 'Industrial', 'Precise'], looks: { 0: 'a', 1: 'b', 2: 'b', 3: 'b' }, sl: { warmth: 35, energy: 45, serious: 70, detail: 50 }, slSet: { detail: true },
       avoidC: ['#5A136A'], avoidT: ['Gradients', 'Neon'], banned: ['[Word to avoid]'],
       brandsA: [{ name: '[Brand you admire]', why: '[Why]' }],
       domains: ['ferra.example'], taglines: ['[Working tagline]'], comps: [{ name: '[Competitor]', url: '' }],
@@ -640,7 +640,9 @@ export default class BrandApp extends Component {
     // Voice tone sliders: five snap points stored as 0/25/50/75/100, so generate.js's <40 / >60 reads still hold.
     const voiceSliders = [['warmth', 'Warm', 'Professional', true], ['energy', 'Calm', 'Energetic', true], ['serious', 'Playful', 'Serious', true], ['detail', 'Comprehensive', 'Simple', true]]
       .map(([key, left, right, help]) => ({ key, left, right, help, id: 'f-sl-' + key, val: Math.round((s.sl[key] === undefined ? 50 : s.sl[key]) / 25),
-        set: (e) => set({ sl: Object.assign({}, s.sl, { [key]: Number(e.target.value) * 25 }) }) }));
+        // Not answered yet: still in the middle and never touched. slSet marks a middle that was chosen.
+        unset: (s.sl[key] === undefined || s.sl[key] === 50) && !(s.slSet || {})[key],
+        set: (e) => set({ sl: Object.assign({}, s.sl, { [key]: Number(e.target.value) * 25 }), slSet: Object.assign({}, s.slSet, { [key]: true }) }) }));
     const avoidColors = s.avoidC.map(hex => ({ hex, aria: 'Remove ' + hex + ' from the avoid list', remove: () => set({ avoidC: s.avoidC.filter(x => x !== hex) }) }));
     const keepColors = (s.keepC || []).map(hex => ({ hex, aria: 'Remove ' + hex + ' from the keep list', remove: () => set({ keepC: s.keepC.filter(x => x !== hex) }) }));
     const p = s.pk, pHex = hslToHex([p.h, p.s, p.l]), rad = p.h * Math.PI / 180;

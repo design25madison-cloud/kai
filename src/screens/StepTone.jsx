@@ -43,16 +43,18 @@ export default function StepTone({ vm }) {
                   id={sl.id}
                   val={sl.val}
                   set={sl.set}
+                  unset={sl.unset}
                   aria-label={`${sl.left} to ${sl.right}`}
                   words={["Strongly " + sl.left, sl.left, "No preference", sl.right, "Strongly " + sl.right]}
                 />
                 <div className="look-slider__ends">
-                  {[sl.left, sl.right].map((word) => (
+                  {[sl.left, sl.right].flatMap((word, i) => [
+                    i === 1 && sl.unset && <span className="look-slider__unset" key="unset">Not set</span>,
                     <span className="look-slider__end" key={word}>
                       {word}
                       {sl.help && <HelpButton label={word} helpKey={`voice:${word}`} ariaLabel={`What ${/^[aeiou]/i.test(word) ? "an" : "a"} ${word.toLowerCase()} tone sounds like`} onOpen={setHelpKey} />}
-                    </span>
-                  ))}
+                    </span>,
+                  ])}
                 </div>
               </div>
             ))}

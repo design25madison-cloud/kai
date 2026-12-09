@@ -40,7 +40,8 @@ function ProjectCard({ card }) {
           {card.renaming ? <RenameField card={card} /> : (
             <button className="project-card__name" type="button" onClick={card.open}>{card.name}</button>
           )}
-          <span className="project-card__meta">{card.meta}</span>
+          {card.where && <span className="project-card__meta">{card.where}</span>}
+          <span className="project-card__meta project-card__meta--edited">{card.edited}</span>
         </div>
         <div className="relative" ref={menu}>
           <button className="project-card__more" type="button" onClick={card.toggleMenu} aria-expanded={card.menuOpen} aria-haspopup="menu" aria-label={`More actions for ${card.name}`}>

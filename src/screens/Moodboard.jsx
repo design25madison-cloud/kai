@@ -1,6 +1,7 @@
 import DeckPreview from "./DeckPreview.jsx";
 import PieceActions from "./PieceActions.jsx";
 import RefImage from "./RefImage.jsx";
+import RegenIcon from "./RegenIcon.jsx";
 
 export default function Moodboard({ vm }) {
   // cur.title already reads "Option 1: Name" ("Your mix" for the custom direction).
@@ -33,7 +34,7 @@ export default function Moodboard({ vm }) {
             )}
             {vm.isDir && (
               <button className="mb-action-btn" type="button" onClick={vm.regenAll}>
-                <svg className="regen-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7" /><path d="M20 4v7h-7" /></svg>
+                <RegenIcon size={14} strokeWidth={2} />
                 Regenerate
               </button>
             )}

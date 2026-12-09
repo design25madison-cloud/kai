@@ -61,7 +61,22 @@
 .crumb-btn,
 .piece-action,
 .results-topbar__tab,
-.mock-expand__btn {
+.mock-expand__btn,
+.auth-forgot,
+.project-card,
+.onboard-back-btn,
+.onboard-account-card__chevron,
+.onboard-copy-prompt,
+.onboard-btn-back,
+.onboard-btn-next,
+button.bg-action,
+.file-chip__remove,
+.gen-domain__remove,
+.gen-link,
+.aud-add,
+.look-help__close,
+.color-tile--add,
+.multi-select__opt {
   transition: color 120ms var(--ease-out), background-color 120ms var(--ease-out), border-color 120ms var(--ease-out);
 }
 /* Buttons also dip when pressed; hover and focus stay color only. */

@@ -15,7 +15,7 @@ export default function LookHelpModal({ word, onClose }) {
   const live = LOOK_HELP[word];
   const last = useRef(live);
   if (live) last.current = live;
-  const help = usePresence(Boolean(live), 140) && last.current;
+  const help = usePresence(Boolean(live), 150) && last.current;
 
   useEffect(() => {
     const d = ref.current;

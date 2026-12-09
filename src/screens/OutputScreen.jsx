@@ -68,7 +68,7 @@ export default function OutputScreen({ vm }) {
     return () => clearTimeout(timer);
   }, [darkFade, vm.darkPrev]);
   // Regenerate: the button of each section regenerated since this view opened turns its arrow once
-  // (--fresh in results.css), and so does the moodboard's. Two names, as above.
+  // (--fresh in results.css), and so does the moodboard's. Two names for the one turn, because an animation only replays when its name changes.
   const freshSeen = useRef(vm.fresh);
   if (!vm.isDir) freshSeen.current = vm.fresh;
   const freshVars = {};

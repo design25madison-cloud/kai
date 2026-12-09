@@ -1,5 +1,6 @@
 import { Fragment } from "react";
 import PieceActions, { MixStale } from "./PieceActions.jsx";
+import RegenIcon from "./RegenIcon.jsx";
 
 export default function PaletteSection({ vm }) {
   return (
@@ -13,7 +14,7 @@ export default function PaletteSection({ vm }) {
               <path d={vm.sec.palette.shackle} />
             </svg>
           </button>
-          <button className="mb-action-btn" type="button" onClick={vm.sec.palette.regen} disabled={vm.sec.palette.busy} aria-disabled={vm.sec.palette.locked || vm.sec.palette.busy}><svg className="regen-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7" /><path d="M20 4v7h-7" /></svg>{vm.sec.palette.regenLabel}</button>
+          <button className="mb-action-btn" type="button" onClick={vm.sec.palette.regen} disabled={vm.sec.palette.busy} aria-disabled={vm.sec.palette.locked || vm.sec.palette.busy}><RegenIcon />{vm.sec.palette.regenLabel}</button>
           <button className="mb-action-btn" type="button" onClick={vm.sec.palette.toggleEdit} aria-pressed={vm.sec.palette.editing}>{vm.sec.palette.editLabel}</button>
         </div>
       </div>

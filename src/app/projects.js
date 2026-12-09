@@ -41,7 +41,7 @@ function summary(app, data) {
   const s = app.state;
   const cur = SHOWS_DIRECTIONS.includes(s.screen) && app.current();
   const dir = s.dirs ? s.dirs.directions[s.option] : cur;
-  const results = s.option === 3 ? "Your mix" : dir ? `Option ${s.option + 1}: ${dir.name}` : "Directions";
+  const results = s.option === 3 ? "Your mix" : dir ? dir.name : "Directions"; // The name tells projects apart; its option number doesn't.
   const where = { start: "Getting started", brief: `Brief step ${data.step}`, out: results, meet: "Alignment meeting", handoff: "Handed off" }[data.screen] || "";
   const out = { name: (s.f.name || "").trim() || "Untitled brand", where };
   // Left out elsewhere, so the card keeps the last palette it showed.
@@ -216,7 +216,9 @@ export function projectVals(app) {
     id: p.id,
     name: p.name,
     swatches: p.swatches,
-    meta: [relativeTime(p.updatedAt), p.where].filter(Boolean).join(" · "),
+    // Cards saved before the option number was dropped still carry "Option 2: " in front of the name.
+    where: (p.where || "").replace(/^Option \d: /, ""),
+    edited: relativeTime(p.updatedAt),
     open: () => openProject(p.id),
     menuOpen: s.projectMenu === p.id,
     // Closing leaves `deleting` as it was, so the menu fades out as it looked; opening resets it.

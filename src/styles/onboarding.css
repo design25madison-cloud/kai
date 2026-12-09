@@ -255,15 +255,19 @@ button.onboard-logo {
     --step: var(--from);
   }
 }
+/* On --ease-out the 34px line was drawn within one frame and the time went to the dot's last few
+   percent. --ease-stroke still leaves fast (a third of the line in the first frame, so the click
+   is answered at once) but spreads the rest: the line takes two to three frames, the dot fills by
+   about 120ms. */
 [data-moved="fwd"] .onboard-steps {
-  transition: --step 280ms var(--ease-out);
+  transition: --step 160ms var(--ease-stroke);
 }
 .onboard-step {
   --u: calc(var(--step) - var(--i));
 }
 /* Going forward the stroke covers 76px a step: 34px of line (the first 0.447 of the way), 4px across
    to the next step's gray circle (to 0.5), then 38px round each side of it while it fills red from
-   the top. As it fills, the ring grows out from behind it. Going back is plain: the line draws up over the
+   the top. As it fills, the ring pops out from behind it. Going back is plain: the line draws up over the
    whole glide and the dot fades in. On first load everything is simply there. */
 /* shortcut: the shares fit the 34px line; in windows under 660px tall the line is 6px and draws
    slower than the circle. Measure the line in OnboardSidebar.jsx if that matters. */
@@ -288,9 +292,12 @@ button.onboard-logo {
   --ring: calc(clamp(0, var(--u) * 2 + 1, 1) * 180deg);
 }
 [data-moved="fwd"] .onboard-step__current::before {
-  /* Starts small, out of sight behind the dot, and grows to its place. No overshoot: nothing in the
-     app bounces. */
-  transition: transform 240ms var(--ease-out) 90ms;
+  /* Starts small, out of sight behind the dot, and pops out past its place before settling. The
+     overshoot is the point: the ring only shows for its last 2px of growth, so on a plain curve
+     it has no visible travel and reads as appearing late (measured: hidden until 125ms, then
+     in place within two frames). Going past and settling back is the motion the eye sees. */
+  /* It waits for the dot to be over half filled, and is settled by 200ms. */
+  transition: transform 130ms var(--ease-pop) 70ms;
   @starting-style {
     transform: scale(0.5);
   }
@@ -307,7 +314,7 @@ button.onboard-logo {
   opacity: 0;
   transform: scaleY(clamp(0, (var(--u) + 0.553) / 0.053, 1));
   transform-origin: top;
-  transition: opacity 100ms var(--ease-out) 150ms;
+  transition: opacity 100ms var(--ease-out) 85ms;
   @starting-style {
     opacity: 1;
   }
@@ -389,8 +396,10 @@ button.onboard-logo {
   text-align: left;
 }
 
-.onboard-back-btn:hover {
-  background: var(--color-bg);
+@media (hover: hover) and (pointer: fine) {
+  .onboard-back-btn:hover {
+    background: var(--color-bg);
+  }
 }
 
 /* Account card */
@@ -460,8 +469,10 @@ button.onboard-logo {
   cursor: pointer;
 }
 
-.onboard-account-card__chevron:hover {
-  background: var(--color-bg);
+@media (hover: hover) and (pointer: fine) {
+  .onboard-account-card__chevron:hover {
+    background: var(--color-bg);
+  }
 }
 
 /* Right content panel */
@@ -516,8 +527,10 @@ button.onboard-copy-prompt {
   color: inherit;
   cursor: pointer;
 }
-button.onboard-copy-prompt:hover {
-  color: var(--color-text-primary);
+@media (hover: hover) and (pointer: fine) {
+  button.onboard-copy-prompt:hover {
+    color: var(--color-text-primary);
+  }
 }
 
 .onboard-fields {
@@ -548,8 +561,16 @@ label.onboard-dropzone:has(input:disabled) {
   cursor: default;
 }
 
-.onboard-dropzone:hover {
-  border-color: var(--color-action);
+/* Both upload boxes ease their hover border, like every other control. */
+.onboard-dropzone,
+.dropzone {
+  transition: border-color 120ms var(--ease-out);
+}
+@media (hover: hover) and (pointer: fine) {
+  .onboard-dropzone:hover,
+  .dropzone:hover {
+    border-color: var(--color-action);
+  }
 }
 
 .onboard-dropzone__icon {
@@ -667,9 +688,11 @@ label.onboard-dropzone:has(input:disabled) {
   line-height: 20px;
 }
 
-.onboard-btn-back:hover {
-  border-color: var(--color-ink);
-  color: var(--color-ink);
+@media (hover: hover) and (pointer: fine) {
+  .onboard-btn-back:hover {
+    border-color: var(--color-ink);
+    color: var(--color-ink);
+  }
 }
 
 .onboard-btn-next {
@@ -687,8 +710,10 @@ label.onboard-dropzone:has(input:disabled) {
   line-height: 20px;
 }
 
-.onboard-btn-next:hover {
-  background: var(--color-action-hover);
+@media (hover: hover) and (pointer: fine) {
+  .onboard-btn-next:hover {
+    background: var(--color-action-hover);
+  }
 }
 .onboard-btn-next:disabled {
   opacity: 0.5;
@@ -758,8 +783,10 @@ label.onboard-dropzone:has(input:disabled) {
 .bg-action {
   background: var(--color-action);
 }
-button.bg-action:hover {
-  background: var(--color-action-hover);
+@media (hover: hover) and (pointer: fine) {
+  button.bg-action:hover {
+    background: var(--color-action-hover);
+  }
 }
 .r-pill {
   border-radius: var(--radius-pill);
@@ -852,9 +879,6 @@ select.r-pill {
   background: var(--color-bg);
   font-size: var(--text-15);
   font-weight: 500;
-}
-.dropzone:hover {
-  border-color: var(--color-action);
 }
 /* The dropzone is a label around its file input. The input is invisible but still takes keyboard focus. */
 .dropzone {
@@ -953,8 +977,10 @@ select.r-pill {
   border-radius: var(--radius-full);
   background: none;
 }
-.file-chip__remove:hover {
-  background: var(--color-grey-1);
+@media (hover: hover) and (pointer: fine) {
+  .file-chip__remove:hover {
+    background: var(--color-grey-1);
+  }
 }
 .upload__section {
   display: flex;
@@ -1113,7 +1139,7 @@ select.r-pill {
   height: 100%;
   border-radius: var(--radius-4);
   background: var(--color-action);
-  transition: width 240ms var(--ease-out);
+  transition: width 200ms var(--ease-out);
 }
 .brief-progress__labels {
   display: grid;
@@ -1433,9 +1459,11 @@ select:not([multiple]):has(option[value=""]:checked) {
   color: var(--color-text-tertiary);
   cursor: pointer;
 }
-.gen-domain__remove:hover {
-  background: var(--color-border-secondary);
-  color: var(--color-text-primary);
+@media (hover: hover) and (pointer: fine) {
+  .gen-domain__remove:hover {
+    background: var(--color-border-secondary);
+    color: var(--color-text-primary);
+  }
 }
 .gen-link {
   align-self: flex-start;
@@ -1449,8 +1477,10 @@ select:not([multiple]):has(option[value=""]:checked) {
   text-underline-offset: 2px;
   cursor: pointer;
 }
-.gen-link:hover {
-  color: var(--color-text-primary);
+@media (hover: hover) and (pointer: fine) {
+  .gen-link:hover {
+    color: var(--color-text-primary);
+  }
 }
 
 /* Audience step, following the "Audience" Figma frame */
@@ -1498,9 +1528,11 @@ select:not([multiple]):has(option[value=""]:checked) {
 .aud-add span {
   padding: 0 var(--spacing-xxs);
 }
-.aud-add:hover {
-  background: var(--color-border-secondary);
-  color: var(--color-text-primary);
+@media (hover: hover) and (pointer: fine) {
+  .aud-add:hover {
+    background: var(--color-border-secondary);
+    color: var(--color-text-primary);
+  }
 }
 .aud-add:focus-visible {
   outline: none;
@@ -1701,10 +1733,15 @@ button.chip {
   background: transparent;
 }
 .look-slider__unset {
+  /* Centered under the handle, not between the two end words, whose widths differ per slider. */
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
   font-size: var(--text-12);
   color: var(--color-text-tertiary);
 }
 .look-slider__ends {
+  position: relative;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -1765,7 +1802,7 @@ button.chip {
   z-index: 30;
   opacity: 0;
   transform: scale(0.98);
-  transition: display 140ms var(--ease-out) allow-discrete, overlay 140ms var(--ease-out) allow-discrete, opacity 140ms var(--ease-out), transform 140ms var(--ease-out);
+  transition: display 150ms var(--ease-out) allow-discrete, overlay 150ms var(--ease-out) allow-discrete, opacity 150ms var(--ease-out), transform 150ms var(--ease-out);
 }
 .look-help:not([open]) {
   pointer-events: none;
@@ -1777,7 +1814,7 @@ button.chip {
 }
 .look-help::backdrop {
   opacity: 0;
-  transition: display 140ms var(--ease-out) allow-discrete, overlay 140ms var(--ease-out) allow-discrete, opacity 140ms var(--ease-out);
+  transition: display 150ms var(--ease-out) allow-discrete, overlay 150ms var(--ease-out) allow-discrete, opacity 150ms var(--ease-out);
 }
 .look-help[open]::backdrop {
   opacity: 1;
@@ -1837,8 +1874,10 @@ button.chip {
   background: none;
   cursor: pointer;
 }
-.look-help__close:hover {
-  background: var(--color-border-secondary);
+@media (hover: hover) and (pointer: fine) {
+  .look-help__close:hover {
+    background: var(--color-border-secondary);
+  }
 }
 .look-help__close:focus-visible {
   outline: none;
@@ -1863,6 +1902,14 @@ button.chip {
   min-height: 0;
   overflow: hidden;
   border-radius: 24px;
+}
+/* The grey shown while a photo loads sits 1px inside the tile. On the tile itself it shares the
+   photo's rounded edge and shows through it as pale pixels at the corners. */
+.look-help__tile::before {
+  content: "";
+  position: absolute;
+  inset: 1px;
+  border-radius: 23px;
   background: #6a6a6a;
 }
 /* Fixed-height tiles: column 2 bottom (294 of 451) and column 3 top (312 of 451) */
@@ -2005,8 +2052,10 @@ button.chip {
   background: var(--color-bg);
   cursor: pointer;
 }
-.color-tile--add:hover {
-  border-color: var(--color-text-tertiary);
+@media (hover: hover) and (pointer: fine) {
+  .color-tile--add:hover {
+    border-color: var(--color-text-tertiary);
+  }
 }
 .color-tile__remove {
   position: absolute;
@@ -2064,8 +2113,10 @@ button.chip {
   color: var(--color-text-primary);
   cursor: pointer;
 }
-.multi-select__opt:hover {
-  background: var(--color-border-secondary);
+@media (hover: hover) and (pointer: fine) {
+  .multi-select__opt:hover {
+    background: var(--color-border-secondary);
+  }
 }
 
 /* Name field with a description under it (brands, competitors) */

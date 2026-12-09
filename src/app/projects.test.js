@@ -175,7 +175,7 @@ test("a project with directions reopens on them unless its answers changed, and 
   const before = saves.length;
   app.setState({ screen: "brief", step: 4 }); // Edit answers, only looking.
   mock.timers.tick(700);
-  assert.deepEqual([saves.length, saves.at(-1).data.screen, saves.at(-1).summary.where, saves.at(-1).edited], [before + 1, "out", "Option 2: Anvil", false]);
+  assert.deepEqual([saves.length, saves.at(-1).data.screen, saves.at(-1).summary.where, saves.at(-1).edited], [before + 1, "out", "Anvil", false]);
   saves.at(-1).resolve(1);
   await settle();
   app.setState({ f: { name: "Ferro" } }); // A changed answer: the directions no longer match.

@@ -1,6 +1,7 @@
 import { Fragment } from "react";
 import CopyBanner from "./CopyBanner.jsx";
 import { MixStale } from "./PieceActions.jsx";
+import RegenIcon from "./RegenIcon.jsx";
 
 export default function VoiceSection({ vm }) {
   return (
@@ -15,7 +16,7 @@ export default function VoiceSection({ vm }) {
             </svg>
           </button>
           <button className="mb-action-btn" type="button" onClick={vm.sec.voice.regen} aria-disabled={vm.sec.voice.locked || vm.sec.voice.busy}>
-            <svg className="regen-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7" /><path d="M20 4v7h-7" /></svg>
+            <RegenIcon />
             {vm.sec.voice.regenLabel}
           </button>
           <button className="mb-action-btn" type="button" onClick={vm.sec.voice.toggleEdit} aria-pressed={vm.sec.voice.editing}>{vm.sec.voice.editLabel}</button>

@@ -5,6 +5,11 @@
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  /* Front-loaded like --ease-out but less so: for a line being drawn. It answers the click in the
+     first frame and still leaves the eye a few frames of travel to follow. */
+  --ease-stroke: cubic-bezier(0.3, 0.5, 0.3, 1);
+  /* Leaves fast, overshoots by about a sixth, then takes its time settling: only for one small thing popping out of another. */
+  --ease-pop: cubic-bezier(0.18, 1.8, 0.36, 1);
 
   /* Palette: the interface uses only these five */
   --color-coral: #a91919;

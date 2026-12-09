@@ -282,7 +282,7 @@
   transform: translateY(-6px);
   visibility: hidden;
   /* Leaving is quicker than arriving (200ms below); hidden once it has faded. */
-  transition: opacity 140ms var(--ease-out), transform 140ms var(--ease-out), visibility 0s linear 140ms;
+  transition: opacity 150ms var(--ease-out), transform 150ms var(--ease-out), visibility 0s linear 150ms;
 }
 .results-topbar[data-condensed] .results-topbar__tabs {
   opacity: 1;
@@ -301,7 +301,7 @@
   background: var(--color-bg-white);
   box-shadow: 0 1px 3px rgba(0,0,0,0.1), 0 1px 2px -1px rgba(0,0,0,0.1);
   transform: translateX(calc(var(--i) * (100% + 4px)));
-  transition: transform 220ms var(--ease-out);
+  transition: transform 200ms var(--ease-out);
 }
 .results-topbar__tab {
   position: relative;
@@ -403,7 +403,7 @@
 .results-body[data-arriving] > :not(#sec-mood),
 .results-body[data-arriving] > #sec-mood > :not(.bento),
 .results-body[data-arriving] > #sec-mood > .bento > .tile {
-  animation: arrive 240ms var(--ease-out) var(--arrive-delay, 0ms) backwards;
+  animation: arrive 200ms var(--ease-out) var(--arrive-delay, 0ms) backwards;
 }
 /* Regenerate: the new result snaps in, so the eye can compare it with the one before; anything
    played over the content hides that difference. The button's arrow turns once instead, per
@@ -581,20 +581,25 @@
   background: var(--color-ink);
   color: var(--color-bg);
 }
-.piece-actions {
+/* What hovering a piece brings up: its Lock and AI edit buttons and, on the moodboard, a label
+   naming it. Both are the same white pill and share the one fade. */
+.piece-actions,
+.piece-what {
   position: absolute;
   top: 12px;
-  right: 12px;
   z-index: 4;
-  display: flex;
-  gap: 2px;
-  padding: 3px;
   border: 1px solid var(--color-line);
   border-radius: var(--radius-pill);
   background: var(--color-bg);
   opacity: 0;
   pointer-events: none;
   transition: opacity 120ms var(--ease-out);
+}
+.piece-actions {
+  right: 12px;
+  display: flex;
+  gap: 2px;
+  padding: 3px;
 }
 .piece-action {
   height: 26px;
@@ -623,21 +628,12 @@
    a section's own heading that is already said. */
 .piece-what {
   display: none;
-  position: absolute;
-  top: 12px;
   left: 12px;
-  z-index: 4;
   padding: 0 10px;
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-pill);
-  background: var(--color-bg);
   color: var(--color-ink);
   font-size: var(--text-12);
   line-height: 32px;
   white-space: nowrap;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 120ms var(--ease-out);
 }
 .moodboard-bento .piece-what {
   display: block;

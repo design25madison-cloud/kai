@@ -321,8 +321,13 @@
   cursor: pointer;
 }
 
-.auth-input__toggle:hover {
-  opacity: 0.9;
+.auth-input__toggle {
+  transition: opacity 120ms var(--ease-out);
+}
+@media (hover: hover) and (pointer: fine) {
+  .auth-input__toggle:hover {
+    opacity: 0.9;
+  }
 }
 
 .auth-hint {
@@ -355,8 +360,10 @@
   text-align: right;
 }
 
-.auth-forgot:hover {
-  color: #1b1b1b;
+@media (hover: hover) and (pointer: fine) {
+  .auth-forgot:hover {
+    color: #1b1b1b;
+  }
 }
 
 .auth-submit {
@@ -446,8 +453,10 @@
   border: 1px solid var(--color-grey-1);
   border-radius: var(--radius-min);
 }
-.project-card:hover {
-  border-color: var(--color-grey-2);
+@media (hover: hover) and (pointer: fine) {
+  .project-card:hover {
+    border-color: var(--color-grey-2);
+  }
 }
 .project-card__thumb {
   width: 100%;
@@ -503,6 +512,10 @@
 .project-card__meta {
   color: var(--color-ink-2);
   font-size: var(--text-12);
+}
+/* Where the project stands reads first; when it was edited sits under it, lighter. */
+.project-card__meta--edited {
+  color: var(--color-text-tertiary);
 }
 .project-card__more {
   width: 32px;
