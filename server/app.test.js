@@ -221,7 +221,7 @@ test("a fill sends the material to the model and returns only checked answers", 
     f: { name: "Ferra" },
     tone: ["Sturdy", "Quirky"], keepC: ["#2A6F4D"],
     comps: [{ name: "Acme", url: "acme.com", why: "We admire their pricing." }],
-    looks: { 0: "a" }, lookSl: { 0: 1, 2: 2 }, sl: { warmth: 100 },
+    looks: { 0: "a" }, lookSl: { 2: 2 }, sl: { warmth: 100 },
   });
   assert.equal(body.count, 6);
 

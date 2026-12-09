@@ -151,13 +151,13 @@ export function sanitizeFill(raw) {
   };
   for (const [k, v] of Object.entries(lists)) if (v.length) fill[k] = v;
 
-  // lookSl is where each answered pair's slider sits (0 to 4): one step toward the side picked, or
-  // the middle for No preference, so the form shows the slider as answered.
+  // A side picked is enough for the form to place its slider. No preference has no side, so it is
+  // sent as the slider's middle stop (2 of 0 to 4), which the form shows as answered.
   const looks = {}, lookSl = {};
   LOOKS.forEach(([k, a, b], i) => {
     const v = r.looks && r.looks[k];
-    if (v === a) { looks[i] = "a"; lookSl[i] = 1; }
-    if (v === b) { looks[i] = "b"; lookSl[i] = 3; }
+    if (v === a) looks[i] = "a";
+    if (v === b) looks[i] = "b";
     if (v === NEITHER) lookSl[i] = 2;
   });
   if (Object.keys(looks).length) fill.looks = looks;
