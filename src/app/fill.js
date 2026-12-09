@@ -19,7 +19,7 @@ const valueAt = (state, key) => (key.startsWith("f.") ? (state.f || {})[key.slic
 // The keys whose current answer is a suggestion nobody has edited or confirmed.
 export function suggestedKeys(state) {
   const sugg = state.sugg || {};
-  return Object.keys(sugg).filter((key) => same(valueAt(state, key), sugg[key]));
+  return Object.keys(sugg).filter((key) => key !== "lookSl" && same(valueAt(state, key), sugg[key])); // lookSl rides with looks.
 }
 
 // fill is the partial state the server returns (see server/fill.js). Returns the state patch to
@@ -45,8 +45,13 @@ export function applyFill(state, fill) {
   };
 
   for (const [k, v] of Object.entries(fill.f || {})) take(`f.${k}`, v, (value) => (f[k] = value));
+  // The look sliders are one answer kept in two places (the side picked, and where the slider sits),
+  // so they are suggested together or not at all.
+  const looksOpen = isOpen("looks") && isOpen("lookSl");
   for (const [k, v] of Object.entries(fill)) {
     if (k === "f") continue;
+    if ((k === "looks" || k === "lookSl") && !looksOpen) continue;
+    if (k === "lookSl") { patch.lookSl = sugg.lookSl = v; continue; } // Counted with looks.
     // The model may set only some sliders; the others stay in the middle.
     take(k, k === "sl" ? { ...SLIDER_DEFAULT, ...v } : v, (value) => (patch[k] = value));
   }

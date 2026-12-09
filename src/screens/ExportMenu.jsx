@@ -7,6 +7,7 @@ export default function ExportMenu({ menu }) {
           Sections
           {!menu.locked && <button className="link-btn" type="button" onClick={menu.toggleAll}>{menu.allOn ? "Clear" : "Select all"}</button>}
         </legend>
+        {menu.locked && <p className="m-0 t-12px c-muted">PowerPoint and PDF always include every section.</p>}
         {menu.sections.map((x) => (
           <label key={x.id} className="export-menu__option" data-disabled={menu.locked || undefined}>
             <input type="checkbox" checked={x.on} disabled={menu.locked} onChange={x.toggle} />

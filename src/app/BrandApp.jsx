@@ -623,7 +623,7 @@ export default class BrandApp extends Component {
     const lookSliders = LOOK_SLIDERS.map(d => {
       const pick = s.looks[d.k];
       const val = s.lookSl[d.k] !== undefined ? s.lookSl[d.k] : pick === d.l ? 1 : pick === d.r ? 3 : 2;
-      return Object.assign({}, d, { val, id: 'f-look-' + d.k, set: (e) => {
+      return Object.assign({}, d, { val, unset: s.lookSl[d.k] === undefined && !pick, id: 'f-look-' + d.k, set: (e) => {
         const v = Number(e.target.value), looks = Object.assign({}, s.looks);
         if (v < 2) looks[d.k] = d.l; else if (v > 2) looks[d.k] = d.r; else delete looks[d.k];
         set({ looks, lookSl: Object.assign({}, s.lookSl, { [d.k]: v }) });
@@ -691,7 +691,8 @@ export default class BrandApp extends Component {
     const core = [
       ['Incubation name', f.name, 1, 'f-name'], ['Legal name', f.legal, 1, 'f-legal'], ['Company description', f.desc, 1, 'f-desc'],
       ['Industry', f.industry === 'other' ? f.industryOther : f.industry, 1, 'f-industry'], ['Name meaning', f.meaning, 2, 'f-meaning'], ['Taglines or keywords', s.taglines.join(', '), 2, 'f-taglines'],
-      ['Imagery', f.imagery, 2, 'f-imagery'], ['Look and feel', lookWords(s.looks, s.lookSl).join(', ') || (Object.keys(s.lookSl || {}).length ? 'No preference' : ''), 2, 'f-look-0'],
+      ['Imagery', f.imagery, 2, 'f-imagery'], // Look and feel is answered once all four sliders are set; the row opens at the first one that isn't.
+      ['Look and feel', lookSliders.some(l => l.unset) ? '' : lookWords(s.looks, s.lookSl).join(', ') || 'No preference', 2, (lookSliders.find(l => l.unset) || lookSliders[0]).id],
       ['Main competitor', s.comps.map(c => c.name || c.url).join(', '), 2, 'f-comp-0'], ['Tones', s.tone.join(', '), 4, 'f-toneIn'], ['Words to avoid', s.banned.join(', '), 4, 'f-banned']
     ].concat(userFields);
     const missing = core.filter(c => blank(c[1])).length;

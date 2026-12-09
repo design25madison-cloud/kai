@@ -668,7 +668,7 @@ function explain(mix, rank, ctx, firstLead) {
   // 1. What it is.
   let opening = cap(lead.essence);
   if (second) opening += `, ${second.flavor}`;
-  if (third) opening += `, and a ${third.twist} undertone`;
+  if (third) opening += `, and ${/^[aeiou]/.test(third.twist) ? "an" : "a"} ${third.twist} undertone`;
   opening += ".";
 
   // 2. What in the brief points here, in the founder's own words: tone words they picked are

@@ -41,6 +41,7 @@ const USER = {
 
 const str = (description) => ({ type: "STRING", nullable: true, description });
 const list = (description, items = { type: "STRING" }) => ({ type: "ARRAY", description, items });
+const NEITHER = "No preference";
 const pick = (description, values) => ({ type: "STRING", nullable: true, enum: values, description });
 const brand = { type: "OBJECT", properties: { name: { type: "STRING" }, why: { type: "STRING", nullable: true } }, required: ["name"] };
 
@@ -71,8 +72,8 @@ export const SCHEMA = {
     looks: {
       type: "OBJECT",
       nullable: true,
-      description: "Desired look and feel. Set a pair only when the material clearly leans one way.",
-      properties: Object.fromEntries(LOOKS.map(([k, a, b]) => [k, pick(`${a} or ${b}`, [a, b])])),
+      description: "Desired look and feel. Answer every pair: the side that suits this company, or No preference when neither side does.",
+      properties: Object.fromEntries(LOOKS.map(([k, a, b]) => [k, pick(`${a}, ${b} or No preference`, [a, b, NEITHER])])),
     },
     sliders: {
       type: "OBJECT",
@@ -148,13 +149,17 @@ export function sanitizeFill(raw) {
   };
   for (const [k, v] of Object.entries(lists)) if (v.length) fill[k] = v;
 
-  const looks = {};
+  // lookSl is where each answered pair's slider sits (0 to 4): one step toward the side picked, or
+  // the middle for No preference, so the form shows the slider as answered.
+  const looks = {}, lookSl = {};
   LOOKS.forEach(([k, a, b], i) => {
     const v = r.looks && r.looks[k];
-    if (v === a) looks[i] = "a";
-    if (v === b) looks[i] = "b";
+    if (v === a) { looks[i] = "a"; lookSl[i] = 1; }
+    if (v === b) { looks[i] = "b"; lookSl[i] = 3; }
+    if (v === NEITHER) lookSl[i] = 2;
   });
   if (Object.keys(looks).length) fill.looks = looks;
+  if (Object.keys(lookSl).length) fill.lookSl = lookSl;
 
   const sl = {};
   for (const k of Object.keys(SLIDERS)) {
@@ -163,6 +168,6 @@ export function sanitizeFill(raw) {
   }
   if (Object.keys(sl).length) fill.sl = sl;
 
-  const count = Object.keys(f).length + Object.keys(fill).filter((k) => k !== "f").length;
+  const count = Object.keys(f).length + Object.keys(fill).filter((k) => k !== "f" && k !== "lookSl").length; // looks and lookSl are one answer.
   return { fill, count };
 }

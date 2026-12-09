@@ -213,7 +213,7 @@ test("a fill sends the material to the model and returns only checked answers", 
     name: " Ferra ", desc: "Not known", industry: "made-up", hacked: "<script>",
     tone: ["sturdy", "quirky", "sturdy"], keepC: ["#2a6f4d", "red"],
     comps: [{ name: "Acme", url: "acme.com", why: "We admire their pricing." }, { url: "no-name.com" }],
-    looks: { temperature: "Warm", shape: "Round" }, sliders: { warmth: 140, energy: "high" },
+    looks: { temperature: "Warm", shape: "Round", density: "No preference" }, sliders: { warmth: 140, energy: "high" },
   };
   const { status, body } = await call(ana, "POST", `/projects/${id}/fill`, { text: "We sell steel." });
   assert.equal(status, 200);
@@ -221,7 +221,7 @@ test("a fill sends the material to the model and returns only checked answers", 
     f: { name: "Ferra" },
     tone: ["Sturdy", "Quirky"], keepC: ["#2A6F4D"],
     comps: [{ name: "Acme", url: "acme.com", why: "We admire their pricing." }],
-    looks: { 0: "a" }, sl: { warmth: 100 },
+    looks: { 0: "a" }, lookSl: { 0: 1, 2: 2 }, sl: { warmth: 100 },
   });
   assert.equal(body.count, 6);
 

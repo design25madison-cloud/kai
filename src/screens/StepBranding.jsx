@@ -50,11 +50,13 @@ export default function StepBranding({ vm }) {
                   id={ls.id}
                   val={ls.val}
                   set={ls.set}
+                  unset={ls.unset}
                   aria-label={`${ls.left} to ${ls.right}`}
                   words={["Strongly " + ls.left, ls.left, "No preference", ls.right, "Strongly " + ls.right]}
                 />
                 <div className="look-slider__ends">
                   <span className="look-slider__end">{ls.left}<Help label={ls.left} onOpen={setHelpWord} /></span>
+                  {ls.unset && <span className="look-slider__unset">Not set</span>}
                   <span className="look-slider__end">{ls.right}<Help label={ls.right} onOpen={setHelpWord} /></span>
                 </div>
               </div>

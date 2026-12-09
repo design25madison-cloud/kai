@@ -1475,6 +1475,20 @@ button.chip:hover {
 .look-slider__range:focus-visible ~ .look-slider__bubble {
   opacity: 1;
 }
+/* Not answered yet: a grey handle and no fill, with "Not set" between the two ends. */
+.is-unset .look-slider__range::-webkit-slider-thumb {
+  border-color: var(--color-border-primary);
+}
+.is-unset .look-slider__range::-moz-range-thumb {
+  border-color: var(--color-border-primary);
+}
+.is-unset .look-slider__range::-moz-range-progress {
+  background: transparent;
+}
+.look-slider__unset {
+  font-size: var(--text-12);
+  color: var(--color-text-tertiary);
+}
 .look-slider__ends {
   display: flex;
   justify-content: space-between;
