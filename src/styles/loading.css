@@ -10,12 +10,12 @@
   font-family: var(--font-ui);
 }
 
-/* Each SVG already carries its blur, so it's drawn by its center. */
+/* Each SVG already carries its blur, so it's drawn by its center: LoadingLayer.jsx sets that
+   transform, because it also moves the orbs as they arrive. */
 .loading__orb {
   position: absolute;
   max-width: none;
   height: auto;
-  transform: translate(-50%, -50%);
   pointer-events: none;
   user-select: none;
 }

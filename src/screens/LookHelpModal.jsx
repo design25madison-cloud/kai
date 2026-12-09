@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { LOOK_HELP, TILE_SIZES } from "./lookHelp.js";
+import { usePresence } from "./ProjectChrome.jsx";
 import xClose from "../assets/x-close.svg";
 import helpCircle from "../assets/help-circle.svg";
 
@@ -7,15 +8,21 @@ const pct = (n, of) => `${(n / of) * 100}%`;
 
 // Example modal for one look-and-feel word (images) or Voice tone (example lines).
 // Uses the native <dialog> in modal mode: the browser traps focus inside it,
-// closes it on Escape and returns focus to the "?" button afterwards.
+// closes it on Escape and returns focus to the "?" button afterwards. Once closed it stays
+// mounted, showing the last word, for its exit fade (.look-help in onboarding.css).
 export default function LookHelpModal({ word, onClose }) {
   const ref = useRef(null);
-  const help = LOOK_HELP[word];
+  const live = LOOK_HELP[word];
+  const last = useRef(live);
+  if (live) last.current = live;
+  const help = usePresence(Boolean(live), 140) && last.current;
 
   useEffect(() => {
     const d = ref.current;
-    if (help && d && !d.open) d.showModal();
-  }, [help]);
+    if (!d) return;
+    if (live && !d.open) d.showModal();
+    if (!live && d.open) d.close();
+  }, [live]);
 
   if (!help) return null;
   const titleId = "look-help-title";

@@ -756,9 +756,53 @@
   font-weight: 500;
   cursor: pointer;
 }
-.mock-expand__btn:hover {
-  background: var(--color-ink);
-  color: #ffffff;
+@media (hover: hover) and (pointer: fine) {
+  .mock-expand__btn:hover {
+    background: var(--color-ink);
+    color: #ffffff;
+  }
+}
+
+/* The landing page below its first screen opens by height (grid 0fr to 1fr) as its content fades
+   in, after Squire's Expand. Unfold (LandingMockup.jsx) sets --expand-ms and --expand-ease by
+   height: a tall region gets more time, up to 450ms, on --ease-drawer. */
+.unfold {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows var(--collapse-ms, 165ms) var(--expand-ease, var(--ease-out));
+}
+.unfold[data-open] {
+  grid-template-rows: 1fr;
+  transition: grid-template-rows var(--expand-ms, 220ms) var(--expand-ease, var(--ease-out));
+}
+.unfold__inner {
+  min-height: 0;
+  overflow: hidden;
+}
+.unfold__content {
+  display: flex;
+  flex-direction: column;
+  opacity: 0;
+  transform: translateY(-4px);
+  transition: opacity 140ms var(--ease-out), transform 160ms var(--ease-out);
+}
+.unfold[data-open] > .unfold__inner > .unfold__content {
+  opacity: 1;
+  transform: none;
+  transition: opacity 180ms var(--ease-out), transform 220ms var(--ease-out);
+}
+@media (prefers-reduced-motion: reduce) {
+  .unfold,
+  .unfold[data-open] {
+    transition: none;
+  }
+  .unfold[data-open] > .unfold__inner > .unfold__content {
+    transition: opacity 150ms var(--ease-out);
+  }
+  .unfold__content {
+    transform: none;
+    transition: opacity 150ms var(--ease-out);
+  }
 }
 
 /* Product UI */

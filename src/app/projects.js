@@ -219,7 +219,8 @@ export function projectVals(app) {
     meta: [relativeTime(p.updatedAt), p.where].filter(Boolean).join(" · "),
     open: () => openProject(p.id),
     menuOpen: s.projectMenu === p.id,
-    toggleMenu: () => set({ projectMenu: s.projectMenu === p.id ? null : p.id, deleting: null }),
+    // Closing leaves `deleting` as it was, so the menu fades out as it looked; opening resets it.
+    toggleMenu: () => set(s.projectMenu === p.id ? { projectMenu: null } : { projectMenu: p.id, deleting: null }),
     renaming: s.renaming === p.id,
     startRename: () => set({ renaming: p.id, projectMenu: null }),
     commitRename: (name) => accounts.renameProject(user.id, p.id, name).then(() => { set({ renaming: null }); return loadList(); }).catch(fail),
@@ -227,7 +228,7 @@ export function projectVals(app) {
     duplicate: () => accounts.duplicateProject(user.id, p.id).then((copy) => { set({ projectMenu: null }); app.showToast(`Made a copy: ${copy.name}`); return loadList(); }).catch(fail),
     deleting: s.deleting === p.id,
     askDelete: () => set({ deleting: p.id }),
-    cancelDelete: () => set({ deleting: null, projectMenu: null }),
+    cancelDelete: () => set({ projectMenu: null }),
     confirmDelete: () => accounts.deleteProject(user.id, p.id).then(() => { set({ deleting: null, projectMenu: null }); return loadList(); }).catch(fail),
   }));
 

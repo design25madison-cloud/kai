@@ -8,14 +8,17 @@ export default function Moodboard({ vm }) {
   return (
     <section id="sec-mood" aria-labelledby="mb-h" className="flex col gap-24px smt-16px">
       <div className="flex col gap-12px">
-        {vm.cur.recommended && (
-          <span className="mb-badge-rec">
-            <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.33" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M7 1.17 6.24 4.2c-.15.6-.22.89-.38 1.13a1.75 1.75 0 0 1-.53.53c-.24.16-.54.23-1.13.38L1.17 7l3.03.76c.6.15.89.22 1.13.38.21.13.4.32.53.53.16.24.23.54.38 1.13L7 12.83l.76-3.03c.15-.6.22-.89.38-1.13.13-.21.32-.4.53-.53.24-.16.54-.23 1.13-.38L12.83 7 9.8 6.24c-.6-.15-.89-.22-1.13-.38a1.75 1.75 0 0 1-.53-.53c-.16-.24-.23-.54-.38-1.13z" /></svg>
-            AI Recommended
-          </span>
-        )}
         <div className="flex justify-space-between items-flex-start gap-16px wrap">
-          <h1 className="mb-heading" id="mb-h">{heading}</h1>
+          {/* The badge sits beside the heading, not above it, so the page doesn't shift between options. */}
+          <div className="flex items-center gap-12px wrap">
+            <h1 className="mb-heading" id="mb-h">{heading}</h1>
+            {vm.cur.recommended && (
+              <span className="mb-badge-rec">
+                <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.33" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M7 1.17 6.24 4.2c-.15.6-.22.89-.38 1.13a1.75 1.75 0 0 1-.53.53c-.24.16-.54.23-1.13.38L1.17 7l3.03.76c.6.15.89.22 1.13.38.21.13.4.32.53.53.16.24.23.54.38 1.13L7 12.83l.76-3.03c.15-.6.22-.89.38-1.13.13-.21.32-.4.53-.53.24-.16.54-.23 1.13-.38L12.83 7 9.8 6.24c-.6-.15-.89-.22-1.13-.38a1.75 1.75 0 0 1-.53-.53c-.16-.24-.23-.54-.38-1.13z" /></svg>
+                AI Recommended
+              </span>
+            )}
+          </div>
           {/* The meeting screen shows this moodboard too: no page tools while presenting. */}
           {!vm.presenting && <div className="flex gap-12px items-center flex-none">
             <button className="mb-action-btn" type="button" onClick={vm.toggleCmode} aria-pressed={vm.cmode}>
@@ -30,7 +33,7 @@ export default function Moodboard({ vm }) {
             )}
             {vm.isDir && (
               <button className="mb-action-btn" type="button" onClick={vm.regenAll}>
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7" /><path d="M20 4v7h-7" /></svg>
+                <svg className="regen-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7" /><path d="M20 4v7h-7" /></svg>
                 Regenerate
               </button>
             )}

@@ -7,13 +7,33 @@ import orbBottom from "../assets/loading/orb-bottom.svg";
 
 // How long a finished wait stays on screen at 100% (after its number lands) before fading away.
 const HOLD_MS = 1100;
-const FADE = { duration: 0.3, ease: [0.4, 0, 0.2, 1] };
+// --ease-out and --ease-drawer in tokens.css. The layer is a cover: it fades in while its glow
+// swells and rises, then the number tumbles in and the status line follows. It leaves as one plain
+// fade over the screen underneath.
+const EASE_OUT = [0.23, 1, 0.32, 1];
+const EASE_DRAWER = [0.32, 0.72, 0, 1];
+const FADE = { duration: 0.2, ease: EASE_OUT };
+const FADE_OUT = { duration: 0.25, ease: EASE_OUT };
+// The glow is three blurred orbs, each drawn by its center (x and y -50%). They are large, so they
+// get the large-thing time and curve, and start a little apart, back to front.
+const ORBS = [["large", orbLarge], ["core", orbCore], ["bottom", orbBottom]];
+const orbIn = (i, reduce) => ({
+  initial: { opacity: 0, x: "-50%", y: reduce ? "-50%" : "-38%", scale: reduce ? 1 : 0.7 },
+  animate: { opacity: 1, x: "-50%", y: "-50%", scale: 1 },
+  transition: { duration: 0.45, ease: EASE_DRAWER, delay: i * 0.08 },
+});
+// The number and the status line wait for the layer to finish fading in.
+const NUMBER_DELAY = 0.18;
+const STATUS_IN = { duration: 0.3, ease: EASE_OUT, delay: 0.28 };
 
 // Each character rises in from below and leaves upward, one after another ("character tumble" in
 // Figma). Distances are the Figma pixels (210 in, 170 out) over its 270px type, so they scale with it.
+// The times and stagger are Figma's. A character arrives on --ease-drawer, the app's curve for large
+// things: these travel about 210px in 240ms, and the sharper --ease-out covered 65px of that in the
+// first frame, which looked like dropped frames. It leaves on Figma's ease-in, speeding up as it goes.
 const CHAR = {
   in: { y: "0.78em", opacity: 0 },
-  show: { y: 0, opacity: 1, transition: { duration: 0.24, ease: [0, 0, 0.58, 1] } },
+  show: { y: 0, opacity: 1, transition: { duration: 0.24, ease: EASE_DRAWER } },
   out: { y: "-0.63em", opacity: 0, transition: { duration: 0.12, ease: [0.42, 0, 1, 1] } },
 };
 const WORD = {
@@ -21,13 +41,17 @@ const WORD = {
   show: { transition: { staggerChildren: 0.07 } },
   out: { transition: { staggerChildren: 0.04, staggerDirection: -1 } },
 };
+// The first number, as the screen arrives.
+const WORD_FIRST = { ...WORD, show: { transition: { staggerChildren: 0.07, delayChildren: NUMBER_DELAY } } };
 const STILL = { in: { opacity: 1 }, show: { opacity: 1 }, out: { opacity: 1 } };
 
 function Tumble({ text, reduce }) {
+  const first = useRef(true);
+  useEffect(() => { first.current = false; }, []);
   return (
     <div className="loading__number" aria-hidden="true">
-      <AnimatePresence mode="wait" initial={false}>
-        <motion.span key={text} className="loading__digits" variants={reduce ? STILL : WORD} initial="in" animate="show" exit="out">
+      <AnimatePresence mode="wait">
+        <motion.span key={text} className="loading__digits" variants={reduce ? STILL : first.current ? WORD_FIRST : WORD} initial="in" animate="show" exit="out">
           {[...text].map((c, i) => (
             <motion.span key={i} className="loading__char" variants={reduce ? STILL : CHAR}>{c}</motion.span>
           ))}
@@ -70,22 +94,22 @@ function LoadingScreen({ label, doneLabel, hint, floor = 0, tau, done }) {
       aria-valuenow={pct}
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
       transition={FADE}
+      exit={{ opacity: 0, transition: FADE_OUT }}
     >
-      <img className="loading__orb loading__orb--large" src={orbLarge} alt="" />
-      <img className="loading__orb loading__orb--core" src={orbCore} alt="" />
-      <img className="loading__orb loading__orb--bottom" src={orbBottom} alt="" />
+      {ORBS.map(([name, src], i) => (
+        <motion.img key={name} className={`loading__orb loading__orb--${name}`} src={src} alt="" {...orbIn(i, reduce)} />
+      ))}
       <div className="loading__content">
         <Tumble text={`${pct}%`} reduce={reduce} />
-        <div className="loading__status" role="status">
+        <motion.div className="loading__status" role="status" initial={{ opacity: 0, y: reduce ? 0 : 8 }} animate={{ opacity: 1, y: 0 }} transition={STATUS_IN}>
           <AnimatePresence mode="wait" initial={false}>
-            <motion.p key={text} className="loading__label" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}>
+            <motion.p key={text} className="loading__label" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.12, ease: EASE_OUT } }} transition={{ duration: 0.2, ease: EASE_OUT }}>
               {text}
             </motion.p>
           </AnimatePresence>
           {hint && !done && <p className="loading__hint">{hint}</p>}
-        </div>
+        </motion.div>
       </div>
     </motion.div>
   );

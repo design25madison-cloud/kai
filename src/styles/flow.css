@@ -39,9 +39,11 @@
   color: var(--color-bg);
   font-weight: 500;
 }
-.btn--primary:hover:not(:disabled) {
-  border-color: var(--color-action-hover);
-  background: var(--color-action-hover);
+@media (hover: hover) and (pointer: fine) {
+  .btn--primary:hover:not(:disabled) {
+    border-color: var(--color-action-hover);
+    background: var(--color-action-hover);
+  }
 }
 .btn--primary:disabled {
   border-color: var(--color-grey-1);
@@ -298,6 +300,29 @@
   padding: 10px 16px;
   border-bottom: 1px solid var(--color-divider);
 }
+/* A screen arriving: it fades in and rises a little. The screen it replaces just goes, so nothing
+   waits on an exit. */
+.page {
+  transition: opacity 200ms var(--ease-out), transform 200ms var(--ease-out);
+  @starting-style {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+/* The results keep still: a moving page would carry the progress rail, which is pinned to the
+   window, along with it. Their pieces rise on their own instead (.results-body[data-swap]). */
+.page[data-screen="out"] {
+  @starting-style {
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .page {
+    @starting-style {
+      transform: none;
+    }
+  }
+}
 .toast {
   position: fixed;
   left: 50%;
@@ -315,6 +340,24 @@
   font-size: var(--text-14);
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
   transform: translateX(-50%);
+  transition: opacity 200ms var(--ease-out), transform 200ms var(--ease-out);
+}
+/* Rises 8px as it fades in (centered by the -50%); fades out quicker, in place. A new message
+   while it shows just replaces the text. */
+@starting-style {
+  .toast {
+    opacity: 0;
+    transform: translate(-50%, 8px);
+  }
+}
+.toast[data-closing] {
+  opacity: 0;
+  transition: opacity 150ms var(--ease-out);
+}
+@media (prefers-reduced-motion: reduce) {
+  .toast {
+    transition: opacity 200ms var(--ease-out);
+  }
 }
 .toast__undo {
   flex: none;

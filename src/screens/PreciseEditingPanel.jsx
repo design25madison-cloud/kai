@@ -1,5 +1,7 @@
-import { Fragment, useEffect, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
+import { glideIntoView, highlight } from "../app/glide.js";
 import { brokenImage, referenceImage, splitLabel } from "../app/referenceImages.js";
+import { usePresence } from "./ProjectChrome.jsx";
 
 // One side of a proposed image swap. A label with no photo keeps the plain tile.
 function SwapImage({ state, label }) {
@@ -21,26 +23,47 @@ function Elapsed({ since }) {
   return <span aria-hidden="true">{Math.floor(sec / 60)}:{String(sec % 60).padStart(2, "0")}</span>;
 }
 
-export default function PreciseEditingPanel({ vm }) {
+// The Show link: glide to the section the edit changed, then tint it so the eye finds it.
+function show(e, href) {
+  const el = document.querySelector(href);
+  if (!el) return;
+  e.preventDefault();
+  glideIntoView(el).then((landed) => landed !== false && highlight(el));
+}
+
+export default function PreciseEditingPanel({ vm: now }) {
+  const shown = usePresence(now.cmode, 150);
+  // While it slides out it keeps what it showed: closing clears the draft at once.
+  const open = useRef(now);
+  if (now.cmode) open.current = now;
+  const vm = now.cmode ? now : open.current;
+  // Requests sent since the panel opened rise in (.tile-in); the ones already there don't.
+  const [since, setSince] = useState(now.cid);
+  if (!shown && since !== now.cid) setSince(now.cid);
+  // Focused without scrolling: the panel is still fading in.
+  const input = useRef(null);
+  useEffect(() => {
+    if (now.cmode) input.current?.focus({ preventScroll: true });
+  }, [now.cmode]);
   return (
     <>
-      {vm.cmode && (
-        <aside className="fixed top-0 right-0 bottom-0 w-px-380px z-15 bg-bg bd-l-1px-solid-line flex col" aria-label="AI edits">
+      {shown && (
+        <aside className="ai-panel fixed top-0 right-0 bottom-0 w-px-380px z-15 bg-bg bd-l-1px-solid-line flex col" aria-label="AI edits" {...shown}>
           <div className="p-16px-18px bd-b-1px-solid-divider flex items-flex-start gap-12px">
             <div className="flex-1 flex col gap-2px">
               <span className="t-16px w-600">AI edits</span>
               <span className="t-12px c-muted">{vm.cur.title} · {vm.cmCount}</span>
             </div>
-            <button className="w-px-32px h-32px r-50pct bd-1px-solid-grey-1 bg-bg p-0 flex items-center justify-center" type="button" onClick={vm.toggleCmode} aria-label="Close AI edits">
+            <button className="ai-panel__close w-px-32px h-32px r-50pct bd-1px-solid-grey-1 bg-bg p-0 flex items-center justify-center" type="button" onClick={vm.toggleCmode} aria-label="Close AI edits">
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
                 <path d="M6 6l12 12M18 6L6 18" />
               </svg>
             </button>
           </div>
           <div className="flex-1 overfl-auto-v2 p-16px-18px flex col gap-14px" role="log" aria-live="polite">
-            {vm.allCm.map((cmt, i_) => (
-              <Fragment key={i_}>
-                <div className="flex col gap-8px">
+            {vm.allCm.map((cmt) => (
+              <Fragment key={cmt.id}>
+                <div className={cmt.id > since ? "tile-in flex col gap-8px" : "flex col gap-8px"}>
                   <div className="self-flex-end maxw-88pct p-10px-12px r-12px bg-ink c-bg flex col gap-6px">
                     <span className="t-14px lh-1_45">{cmt.text}</span>
                     <span className="self-flex-start t-11px p-2px-8px r-9px bg-ink-2">{cmt.where}</span>
@@ -59,7 +82,7 @@ export default function PreciseEditingPanel({ vm }) {
                       </div>
                     )}
                     {cmt.isApplied && (
-                      <span className="t-13px c-ink">Applied and locked. <a className="c-ink-2" href={cmt.href} onClick={(e) => { const el = document.querySelector(cmt.href); if (el) { e.preventDefault(); el.scrollIntoView({ behavior: "smooth" }); } }}>Show</a></span>
+                      <span className="t-13px c-ink">Applied and locked. <a className="c-ink-2" href={cmt.href} onClick={(e) => show(e, cmt.href)}>Show</a></span>
                     )}
                     {(cmt.isApplied || cmt.canApply) && (
                       <button className="self-flex-start p-6px-12px r-pill bd-1px-solid-grey-1 bg-bg t-12px" type="button" onClick={cmt.remove}>{cmt.isApplied ? "Remove from list (keeps the change)" : "Remove from list"}</button>
@@ -150,7 +173,7 @@ export default function PreciseEditingPanel({ vm }) {
             {vm.noDraftItems && (
               <span className="t-12px c-muted">No pieces added yet. Click something on the moodboard.</span>
             )}
-            <textarea autoFocus className="p-10px r-8px bd-1px-solid-line bg-bg resize-vertical" value={vm.draft.text} onChange={vm.setDraft} rows="3" aria-label="Describe the edit" placeholder="Describe the edit, for example: make this warmer" />
+            <textarea ref={input} className="p-10px r-8px bd-1px-solid-line bg-bg resize-vertical" value={vm.draft.text} onChange={vm.setDraft} rows="3" aria-label="Describe the edit" placeholder="Describe the edit, for example: make this warmer" />
             <div className="flex gap-8px justify-flex-end">
               <button className="p-8px-14px r-pill bd-1px-solid-grey-1 bg-bg t-13px" type="button" onClick={vm.cancelDraft}>Clear</button>
               <button className="p-8px-16px r-pill bd-0 c-bg t-13px w-600" type="button" onClick={vm.postComment} style={{ background: vm.sendBg }}>Send</button>

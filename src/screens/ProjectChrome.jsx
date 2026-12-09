@@ -21,6 +21,20 @@ export function useDismiss(open, close) {
   return ref;
 }
 
+// Keeps something a click opened on screen for `ms` after it closes, so the stylesheet can play its
+// exit on [data-closing]. Returns false while it's gone, else props to spread on it: closing, it's
+// inert, as if already gone.
+export function usePresence(open, ms) {
+  const [mounted, setMounted] = useState(open);
+  if (open && !mounted) setMounted(true);
+  useEffect(() => {
+    if (open || !mounted) return undefined;
+    const timer = setTimeout(() => setMounted(false), ms);
+    return () => clearTimeout(timer);
+  }, [open, mounted, ms]);
+  return mounted && (open ? {} : { "data-closing": "", inert: "" });
+}
+
 // Inside a project, the logo leads back to the project list.
 export function HomeLogo({ vm, size = "md", className = "" }) {
   if (!vm.inProject) return <KaiLogo size={size} className={className} />;
@@ -48,6 +62,7 @@ export function SaveStatus({ vm }) {
 export function AccountMenu({ vm }) {
   const [open, setOpen] = useState(false);
   const menu = useDismiss(open, () => setOpen(false));
+  const shown = usePresence(open, 100);
   return (
     <div className="relative" ref={menu}>
       <button className="icon-btn icon-btn--round" type="button" onClick={() => setOpen(!open)} aria-expanded={open} aria-haspopup="menu" aria-label="Account">
@@ -56,8 +71,8 @@ export function AccountMenu({ vm }) {
           <path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" />
         </svg>
       </button>
-      {open && (
-        <div className="menu menu--end account-menu" role="menu">
+      {shown && (
+        <div className="menu menu--end account-menu" role="menu" {...shown}>
           <span className="account-menu__email">{vm.userEmail}</span>
           {vm.inProject && <button className="menu__item" type="button" role="menuitem" onClick={vm.toProjects}>Your projects</button>}
           <button className="menu__item" type="button" role="menuitem" onClick={vm.logOut}>Log out</button>

@@ -3,7 +3,7 @@ import KaiLogo from "./KaiLogo.jsx";
 
 const HOLD_MS = 1500;
 
-export default function SplashScreen({ vm }) {
+export default function SplashScreen({ vm, presence }) {
   useEffect(() => {
     const timer = setTimeout(vm.leaveSplash, HOLD_MS);
     return () => clearTimeout(timer);
@@ -12,7 +12,7 @@ export default function SplashScreen({ vm }) {
   }, []);
 
   return (
-    <button className="splash" type="button" onClick={vm.leaveSplash} aria-label="Continue">
+    <button className="splash" type="button" onClick={vm.leaveSplash} aria-label="Continue" {...presence}>
       <KaiLogo size="lg" />
     </button>
   );

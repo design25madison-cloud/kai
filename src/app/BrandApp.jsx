@@ -214,6 +214,7 @@ export default class BrandApp extends Component {
         patch = { aiPal: { rows, button: r.button }, swLock: keep, hex: rows.map((row, k) => keep[k] ? row[1] : null), names: rows.map((row, k) => keep[k] ? (d.colors.find(c => c.role === row[2]) || {}).name || row[0] : null) };
         if (!prev.uiFixed) patch.uiMix = null;
       } else patch = { aiType: [r.heading, r.body, r.words], display: null, body: null };
+      this.bumpFresh(m);
       this.setOvAt(i, Object.assign(patch, { [seenKey]: seen }));
       this.showToast('New ' + (m === 'palette' ? 'palette' : 'typography') + ' within ' + base.name + '.', { i, prev });
     };
@@ -322,11 +323,13 @@ export default class BrandApp extends Component {
     const rest = mods.filter(m => !busy[i + ':' + m] && !(i < 3 && this.opts()[i].searchTerms && (m === 'palette' || m === 'type') && this.regenPatch(i, m, s.ov[i] || {}) !== null && this.regenWithModel(i, m)));
     if (rest.length) this.ruleRegen(i, rest);
   }
+  // Counts each section's regenerated results, so the results screen can play their arrival.
+  bumpFresh(m) { this._fresh = Object.assign({}, this._fresh, { [m]: ((this._fresh || {})[m] || 0) + 1 }); }
   ruleRegen(i, mods) {
     const s = this.state, prev = s.ov[i] || {};
     let ov = Object.assign({}, prev); const done = [], kept = [], same = [];
     const NM = { word: 'wordmark', palette: 'palette', type: 'typography', refs: 'imagery', voice: 'voice' };
-    mods.forEach(m => { const p = this.regenPatch(i, m, ov); if (p) { ov = Object.assign({}, ov, p); done.push(NM[m]); } else (p === false ? same : kept).push(NM[m]); });
+    mods.forEach(m => { const p = this.regenPatch(i, m, ov); if (p) { ov = Object.assign({}, ov, p); done.push(NM[m]); this.bumpFresh(m); } else (p === false ? same : kept).push(NM[m]); });
     const part = (same.includes('palette') && (prev.swLock || []).some(Boolean)) || (same.includes('imagery') && (prev.images || []).some(x => x[2]));
     const name = this.opts()[i].name, none = same.length ? ' No other ' + same.join(' or ') + ' to show' + (part ? ' with what you locked.' : '.') : '';
     if (!done.length) { this.showToast(same.length ? none.slice(1) : 'Everything is locked. Unlock a section to regenerate it.'); return; }
@@ -751,7 +754,7 @@ export default class BrandApp extends Component {
     const mkC = (c) => {
         const p = c.prop || {}, st = ST[c.status];
         return {
-          num: c.num, label: c.label, text: c.text, status: st[0], stBg: st[1], stFg: st[2],
+          id: c.id, num: c.num, label: c.label, text: c.text, status: st[0], stBg: st[1], stFg: st[2],
           canApply: c.status === 'open' || (c.status === 'thinking' && !asked(c)), thinking: c.status === 'thinking' && asked(c), proposed: c.status === 'proposed' && !!c.prop,
           summary: p.summary || '', isColors: p.kind === 'colors', isText: p.kind === 'text', isWord: p.kind === 'word', isImages: p.kind === 'images', isType: p.kind === 'type',
           swaps: p.swaps || [], typeRows: p.kind === 'type' ? [['Before', p.bType], ['After', p.aType]] : [], sample: p.sample || [],
@@ -781,7 +784,9 @@ export default class BrandApp extends Component {
     Object.keys(pinMap).forEach(k => {
       const v = pinMap[k], img = v[0] === 'refs' ? cur.imageCards[v[1]] : null, canLock = v[0] !== 'preview';
       pieces[k] = { label: v[2], comment: pins[k], locked: img ? img.locked : canLock && sec[v[0]].locked,
-        toggleLock: img ? img.pin : (canLock ? sec[v[0]].toggleLock : null), lockName: img ? v[2].toLowerCase() : secNames[v[0]].toLowerCase() };
+        toggleLock: img ? img.pin : (canLock ? sec[v[0]].toggleLock : null), lockName: img ? v[2].toLowerCase() : secNames[v[0]].toLowerCase(),
+        // The moodboard's hover label: what Lock holds (a whole section, or one photo). The aria-labels keep the photo's own name.
+        what: img ? 'Image' : (canLock ? secNames[v[0]] : v[2]) };
     });
     const dItems = (s.draft && s.draft.items) || [];
     const draftItems = dItems.map(it => ({ label: secNames[it.sec] === it.label ? it.label : secNames[it.sec] + ' · ' + it.label, aria: 'Remove ' + it.label, remove: () => this.startComment(it.sec, it.target, it.label) }));
@@ -900,8 +905,9 @@ export default class BrandApp extends Component {
       vCmpBg: s.view === 'cmp' ? 'var(--color-action)' : 'transparent', vCmpFg: s.view === 'cmp' ? '#FFFFFF' : 'var(--color-ink)',
       darkPrev: s.darkPrev, toggleDark: () => set({ darkPrev: !s.darkPrev }),
       bentoBg: s.darkPrev && cur ? cur.light : 'transparent', bentoPad: s.darkPrev ? '14px' : '0',
-      cmode: s.cmode, toggleCmode: () => set({ cmode: !s.cmode, draft: null }),
+      cmode: s.cmode, cid: s.cid, toggleCmode: () => set({ cmode: !s.cmode, draft: null }),
       cmodeLabel: 'AI editing' + (openN ? ' · ' + openN : ''),
+      fresh: this._fresh || {},
       regenAll: () => this.doRegen(['word', 'palette', 'type', 'refs', 'voice']),
       cm, pins, pinSel, pieces, allCm, draftItems, hasDraftItems: dItems.length > 0, noDraftItems: dItems.length === 0,
       panelPad: s.cmode ? '380px' : '0', cmCount: myC.length === 1 ? '1 edit' : myC.length + ' edits',

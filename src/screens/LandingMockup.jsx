@@ -1,6 +1,38 @@
+import { useLayoutEffect, useRef, useState } from "react";
+import { expandMotion } from "../app/glide.js";
 import { mockCopy } from "../app/mockCopy.js";
 import { brokenImage, referenceImage, splitLabel } from "../app/referenceImages.js";
 import DashboardMockup from "./DashboardMockup.jsx";
+import { usePresence } from "./ProjectChrome.jsx";
+
+// The rest of the page below the first screen, opening and closing by height with a fade (.unfold
+// in mockups.css), after Squire's Expand. Mounted open (as for printing), it shows at once.
+function Unfold({ open, children }) {
+  const mounted = usePresence(open, 450); // The longest an unfold takes (expandMotion).
+  const [shown, setShown] = useState(open);
+  if (!open && shown) setShown(false);
+  const ref = useRef(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const motion = expandMotion(el.firstChild.firstChild.offsetHeight);
+    el.style.setProperty("--expand-ms", `${motion.ms}ms`);
+    el.style.setProperty("--collapse-ms", `${Math.round(motion.ms * 0.75)}ms`); // Leaving is quicker.
+    el.style.setProperty("--expand-ease", `var(${motion.ease})`);
+    if (open && !shown) {
+      el.getBoundingClientRect(); // Lays out the closed state first, or it opens with no transition.
+      setShown(true);
+    }
+  }, [open, shown, Boolean(mounted)]);
+  if (!mounted) return null;
+  return (
+    <div className="unfold" ref={ref} data-open={shown || undefined} {...mounted}>
+      <div className="unfold__inner">
+        <div className="unfold__content">{children}</div>
+      </div>
+    </div>
+  );
+}
 
 // The template stays the same for every brand. Each direction's lead archetype sets how it wears it
 // (its corners, weight, and which color the hero sits on); see `look` in archetypes.js. These
@@ -109,8 +141,7 @@ export default function LandingMockup({ vm, expanded = true }) {
         </div>
       </div>
 
-      {expanded && (
-        <>
+      <Unfold open={expanded}>
           <div className="mock-section mock-proof">
             <span className="mock-proof__label">{copy.proofLabel}</span>
             <div className="mock-proof__row">
@@ -270,8 +301,7 @@ export default function LandingMockup({ vm, expanded = true }) {
               <span>© {new Date().getFullYear()} {vm.f.name || vm.wordUpper}. {copy.rights}</span>
             </div>
           </footer>
-        </>
-      )}
+      </Unfold>
     </div>
   );
 }

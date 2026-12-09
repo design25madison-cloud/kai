@@ -11,7 +11,7 @@ export default function StepTone({ vm }) {
   const [helpKey, setHelpKey] = useState(null);
   return (
     <div className="gen" onBlur={vm.trimField}>
-      {helpKey && <LookHelpModal word={helpKey} onClose={() => setHelpKey(null)} />}
+      <LookHelpModal word={helpKey} onClose={() => setHelpKey(null)} />
       <div className="gen__head">
         <h2 className="onboard-content__title">Voice</h2>
         <p className="gen__sub">How the brand should sound and feel. The voice represents written text and copy.</p>

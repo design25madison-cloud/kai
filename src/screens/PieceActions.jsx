@@ -23,6 +23,8 @@ export default function PieceActions({ vm, piece }) {
           <LockIcon shut />
         </span>
       )}
+      {/* Shown on the moodboard only (results.css): a tile there has no heading to say what the controls act on. */}
+      {interactive && piece.what && <span className="piece-what" aria-hidden="true">{piece.what}</span>}
       {interactive && (
         <span className="piece-actions">
           {piece.toggleLock && (

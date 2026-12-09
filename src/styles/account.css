@@ -12,8 +12,15 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
+  /* A gray chip, the same shape as the green Saved one, so Saving to Saved changes color, not size. */
+  padding: 2px 8px;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-pill);
+  background: var(--color-fill);
   color: var(--color-ink-2);
   font-size: var(--text-12);
+  font-weight: 500;
+  line-height: 18px;
   white-space: nowrap;
 }
 .save-status[data-state="error"] {
@@ -366,11 +373,13 @@
   font-size: 16px;
   font-weight: 500;
   line-height: normal;
-  transition: background 160ms var(--ease-out);
 }
 
-.auth-submit:hover:not(:disabled) {
-  background: #8a1414;
+/* Its transition is the shared one in base.css. */
+@media (hover: hover) and (pointer: fine) {
+  .auth-submit:hover:not(:disabled) {
+    background: #8a1414;
+  }
 }
 
 .auth-submit:disabled {

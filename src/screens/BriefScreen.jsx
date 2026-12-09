@@ -26,7 +26,7 @@ export default function BriefScreen({ vm }) {
   return (
     <div className="onboard-layout">
       {vm.sugCss && <style>{vm.sugCss}</style>}
-      <OnboardSidebar currentStepIndex={vm.stepNow} onLogoClick={vm.toProjects} steps={vm.steps} email={vm.userEmail} />
+      <OnboardSidebar currentStepIndex={vm.stepNow} onLogoClick={vm.toProjects} steps={vm.steps} onStart={vm.toStart} email={vm.userEmail} />
 
       <div className="onboard-content">
         <div className="onboard-content__body">
@@ -52,6 +52,11 @@ export default function BriefScreen({ vm }) {
             )}
             {(vm.canReturn || vm.oldDirs) && !confirmGen && (
               <button className="onboard-btn-back" type="button" onClick={vm.backToResults}>{vm.canReturn ? "Back to results" : "See old directions"}</button>
+            )}
+            {/* Dev server only: fills every empty answer, so Generate and its loading screen are a click
+                away. A production build compiles this out (devonly.test.js keeps it behind the flag). */}
+            {import.meta.env.DEV && (
+              <button className="onboard-btn-back dev-fill" type="button" onClick={vm.fillSample} title="Dev only: not in the deployed app">Fill empty answers (dev)</button>
             )}
             {vm.notLast && (
               <button className="onboard-btn-next" type="button" onClick={vm.nextStep}>

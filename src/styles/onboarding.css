@@ -106,6 +106,12 @@ button.onboard-logo {
   background: none;
   text-align: left;
   cursor: pointer;
+  transition: opacity 200ms var(--ease-out);
+}
+/* On the start page the steps stay grayed out until Next would work too. */
+.onboard-step--btn:disabled {
+  opacity: 0.45;
+  cursor: default;
 }
 
 .onboard-step__connector-wrap {
@@ -186,8 +192,10 @@ button.onboard-logo {
   color: var(--color-brand);
 }
 
-/* The current step: a red dot with Figma's focus ring (2px light gap, then a 4px red ring).
-   Drawn with box-shadow so the rings stay round; the exported SVG's filter squared them off. */
+/* The current step: a red dot with Figma's focus ring (2px light gap, then a 2px red ring).
+   --ring is how far round the dot's edge the red has reached from the top, on both sides at once:
+   180deg, all the way, at rest. On the way forward it follows the stroke (see --step below) and the
+   dot fills down to that level. */
 .onboard-step__current {
   width: 24px;
   height: 24px;
@@ -195,15 +203,30 @@ button.onboard-logo {
   align-items: center;
   justify-content: center;
   border-radius: var(--radius-full);
-  background: var(--color-brand);
-  box-shadow: 0 0 0 2px var(--color-bg), 0 0 0 4px #bb2220;
+  /* Red down to the level the stroke has reached; below that, the gray circle this step was
+     (step-base.svg). All red at rest. */
+  background:
+    linear-gradient(to bottom, var(--color-brand) calc(50% - 50% * cos(var(--ring))), transparent 0),
+    radial-gradient(closest-side, #fafaf8 calc(100% - 1.5px), #827970 0);
+  box-shadow: 0 0 0 2px var(--color-bg);
+  position: relative;
+}
+.onboard-step__current::before {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border: 2px solid #bb2220;
+  border-radius: var(--radius-full);
+  /* Behind the dot, so it comes out from under it. */
+  z-index: -1;
 }
 .onboard-step__current::after {
   content: "";
   width: 8px;
   height: 8px;
   border-radius: var(--radius-full);
-  background: var(--color-bg);
+  /* White down to the same level as the red fill behind it, the gray circle's dot below. */
+  background: linear-gradient(to bottom, var(--color-bg) calc(50% - 150% * cos(var(--ring))), #827970 0);
 }
 
 /* Steps before the current one: filled red check, solid red line down to the next step, muted text. */
@@ -216,8 +239,111 @@ button.onboard-logo {
   border-radius: var(--radius-full);
   background: var(--color-brand);
 }
-.onboard-step__connector-line--complete {
-  border-left: 2px solid var(--color-brand);
+/* The sidebar's progress is one number, --step: the step the reader is on, gliding from the step
+   they left (--from) to the one they went to (--to, both set in OnboardSidebar.jsx). Every piece
+   reads its place from it, so the whole stroke shares one curve and never changes speed at a join.
+   --u is how far the stroke is past this step: 0 as it arrives, 1 when it reaches the next. */
+@property --step {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+.onboard-steps {
+  --step: var(--to);
+  transition: --step 150ms var(--ease-out);
+  @starting-style {
+    --step: var(--from);
+  }
+}
+[data-moved="fwd"] .onboard-steps {
+  transition: --step 280ms var(--ease-out);
+}
+.onboard-step {
+  --u: calc(var(--step) - var(--i));
+}
+/* Going forward the stroke covers 76px a step: 34px of line (the first 0.447 of the way), 4px across
+   to the next step's gray circle (to 0.5), then 38px round each side of it while it fills red from
+   the top. As it fills, the ring grows out from behind it. Going back is plain: the line draws up over the
+   whole glide and the dot fades in. On first load everything is simply there. */
+/* shortcut: the shares fit the 34px line; in windows under 660px tall the line is 6px and draws
+   slower than the circle. Measure the line in OnboardSidebar.jsx if that matters. */
+.onboard-step__connector-line {
+  position: relative;
+}
+.onboard-step__connector-line::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -1.75px;
+  width: 2px;
+  background: var(--color-brand);
+  transform: scaleY(clamp(0, var(--u) / 0.447, 1));
+  transform-origin: top;
+}
+[data-moved="back"] .onboard-step__connector-line::after {
+  transform: scaleY(clamp(0, var(--u), 1));
+}
+.onboard-step__current {
+  --ring: calc(clamp(0, var(--u) * 2 + 1, 1) * 180deg);
+}
+[data-moved="fwd"] .onboard-step__current::before {
+  /* Starts small, out of sight behind the dot, and grows to its place. No overshoot: nothing in the
+     app bounces. */
+  transition: transform 240ms var(--ease-out) 90ms;
+  @starting-style {
+    transform: scale(0.5);
+  }
+}
+/* The 4px between the line and the dot, bridged until the ring takes that place. */
+[data-moved="fwd"] .onboard-step__icon-slot:has(.onboard-step__current)::before {
+  content: "";
+  position: absolute;
+  top: -4px;
+  left: 11px;
+  width: 2px;
+  height: 4px;
+  background: var(--color-brand);
+  opacity: 0;
+  transform: scaleY(clamp(0, (var(--u) + 0.553) / 0.053, 1));
+  transform-origin: top;
+  transition: opacity 100ms var(--ease-out) 150ms;
+  @starting-style {
+    opacity: 1;
+  }
+}
+[data-moved="back"] .onboard-step__current {
+  transition: opacity 150ms var(--ease-out);
+  @starting-style {
+    opacity: 0;
+  }
+}
+[data-moved] .onboard-step__check {
+  transition: opacity 200ms var(--ease-out), transform 200ms var(--ease-out);
+  @starting-style {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+}
+.onboard-step__label,
+.onboard-step__sub {
+  transition: color 200ms var(--ease-out);
+}
+@media (prefers-reduced-motion: reduce) {
+  .onboard-steps,
+  [data-moved="fwd"] .onboard-steps,
+  [data-moved="fwd"] .onboard-step__current::before {
+    transition: none;
+  }
+  [data-moved="fwd"] .onboard-step__icon-slot:has(.onboard-step__current)::before {
+    display: none;
+  }
+  [data-moved] .onboard-step__check {
+    transition: opacity 200ms var(--ease-out);
+    @starting-style {
+      transform: none;
+    }
+  }
 }
 .onboard-step__label--complete {
   color: var(--color-text-secondary);
@@ -620,6 +746,14 @@ label.onboard-dropzone:has(input:disabled) {
   background: var(--color-bg);
   cursor: default;
 }
+/* A cover, not navigation: it fades away over the screen that follows (opacity only). */
+.splash[data-closing] {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  opacity: 0;
+  transition: opacity 250ms var(--ease-out);
+}
 
 .bg-action {
   background: var(--color-action);
@@ -945,8 +1079,10 @@ select.r-pill {
   font-size: var(--text-16);
   font-weight: 500;
 }
-.btn-cta:hover:not(:disabled) {
-  background: var(--color-action-hover);
+@media (hover: hover) and (pointer: fine) {
+  .btn-cta:hover:not(:disabled) {
+    background: var(--color-action-hover);
+  }
 }
 @media (max-width: 560px) {
   .keep__stops {
@@ -1087,6 +1223,83 @@ select:not([multiple]) {
 select:not([multiple]):has(option[value=""]:checked) {
   border-color: var(--color-grey-2);
   color: var(--color-ink-2);
+}
+
+/* Dropdowns: the browser's own <select>, restyled (base-select), so it keeps its keyboard,
+   type-to-find and screen reader behavior and every onChange stays as it is. The list is drawn like
+   the app's menus and opens the way Squire's does: it fades in, grows from 0.95 and drops 8px from
+   the field, and leaves quicker. A browser without base-select shows its own list instead. */
+@supports (appearance: base-select) {
+  select:not([multiple]),
+  select:not([multiple])::picker(select) {
+    appearance: base-select;
+  }
+  /* The fields draw their own chevron as a background. */
+  select:not([multiple])::picker-icon {
+    display: none;
+  }
+  select:not([multiple]) {
+    cursor: pointer;
+  }
+  select::picker(select) {
+    margin-top: 4px;
+    max-height: 320px;
+    overflow-y: auto;
+    padding: 6px;
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-10);
+    background: var(--color-bg);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+    color: var(--color-ink);
+    font-size: var(--text-14);
+    opacity: 0;
+    transform: translateY(-8px) scale(0.95);
+    transform-origin: top;
+    transition: display 100ms var(--ease-out) allow-discrete, overlay 100ms var(--ease-out) allow-discrete, opacity 100ms var(--ease-out), transform 100ms var(--ease-out);
+  }
+  select::picker(select):popover-open {
+    opacity: 1;
+    transform: none;
+    transition: display 150ms var(--ease-out) allow-discrete, overlay 150ms var(--ease-out) allow-discrete, opacity 150ms var(--ease-out), transform 150ms var(--ease-out);
+    @starting-style {
+      opacity: 0;
+      transform: translateY(-8px) scale(0.95);
+    }
+  }
+  select option {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 10px;
+    border-radius: var(--radius-6);
+    cursor: pointer;
+    transition: background-color 120ms var(--ease-out);
+  }
+  /* The picked option: a red check on the right, where Squire puts it. */
+  select option::checkmark {
+    order: 1;
+    margin-left: auto;
+    color: var(--color-brand);
+  }
+  select option:focus-visible {
+    outline: none;
+    background: var(--color-fill);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    select option:hover {
+      background: var(--color-fill);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    select::picker(select),
+    select::picker(select):popover-open {
+      transition: display 100ms var(--ease-out) allow-discrete, overlay 100ms var(--ease-out) allow-discrete, opacity 100ms var(--ease-out);
+      transform: none;
+      @starting-style {
+        transform: none;
+      }
+    }
+  }
 }
 
 /* Competitor's main color: a round swatch that opens the system color picker. Empty, it's an
@@ -1322,8 +1535,10 @@ select:not([multiple]):has(option[value=""]:checked) {
 button.chip {
   cursor: pointer;
 }
-button.chip:hover {
-  background: var(--color-border-secondary);
+@media (hover: hover) and (pointer: fine) {
+  button.chip:hover {
+    background: var(--color-border-secondary);
+  }
 }
 /* Selected tone. The Figma frame only shows unselected chips, so this uses the brand fill. */
 .chip[aria-pressed="true"],
@@ -1542,14 +1757,48 @@ button.chip:hover {
 @media (min-width: 801px) {
   .look-help { --look-help-inset: 382px; }
 }
-.look-help[open] {
-  animation: look-help-in 160ms var(--ease-out);
+/* Fades and grows in from the center with its backdrop, and fades out quicker. allow-discrete keeps
+   it shown and in the top layer until the fade ends. Where a browser can't do that, closing snaps;
+   the opening fade still plays. */
+.look-help {
+  position: fixed;
+  z-index: 30;
+  opacity: 0;
+  transform: scale(0.98);
+  transition: display 140ms var(--ease-out) allow-discrete, overlay 140ms var(--ease-out) allow-discrete, opacity 140ms var(--ease-out), transform 140ms var(--ease-out);
 }
-@keyframes look-help-in {
-  from { opacity: 0; transform: translateY(4px); }
+.look-help:not([open]) {
+  pointer-events: none;
+}
+.look-help[open] {
+  opacity: 1;
+  transform: none;
+  transition: display 200ms var(--ease-out) allow-discrete, overlay 200ms var(--ease-out) allow-discrete, opacity 200ms var(--ease-out), transform 200ms var(--ease-out);
+}
+.look-help::backdrop {
+  opacity: 0;
+  transition: display 140ms var(--ease-out) allow-discrete, overlay 140ms var(--ease-out) allow-discrete, opacity 140ms var(--ease-out);
+}
+.look-help[open]::backdrop {
+  opacity: 1;
+  transition: display 200ms var(--ease-out) allow-discrete, overlay 200ms var(--ease-out) allow-discrete, opacity 200ms var(--ease-out);
+}
+@starting-style {
+  .look-help[open] {
+    opacity: 0;
+    transform: scale(0.98);
+  }
+  .look-help[open]::backdrop {
+    opacity: 0;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
-  .look-help[open] { animation: none; }
+  /* The same order as above, so display and overlay keep allow-discrete. */
+  .look-help,
+  .look-help[open] {
+    transform: none;
+    transition-property: display, overlay, opacity;
+  }
 }
 .look-help__header {
   position: relative;
@@ -1818,9 +2067,6 @@ button.chip:hover {
 .multi-select__opt:hover {
   background: var(--color-border-secondary);
 }
-.multi-select__opt input {
-  accent-color: var(--color-brand);
-}
 
 /* Name field with a description under it (brands, competitors) */
 .pair-row {
@@ -1840,7 +2086,8 @@ button.chip:hover {
 @media (max-width: 800px) {
   .onboard-layout { grid-template-columns: minmax(0, 1fr); }
   .onboard-sidebar { position: static; height: auto; padding: 4px; }
-  .onboard-step__sub, .onboard-step__connector-line, .onboard-account-card { display: none; }
+  .onboard-step__sub, .onboard-step__connector-line, .onboard-account-card,
+  [data-moved="fwd"] .onboard-step__icon-slot:has(.onboard-step__current)::before { display: none; }
   .onboard-steps { flex-direction: row; flex-wrap: wrap; gap: 4px 12px; }
   .onboard-content, .onboard-content__body { min-height: 0; }
   .onboard-content__body { padding: 24px 16px; gap: 24px; }

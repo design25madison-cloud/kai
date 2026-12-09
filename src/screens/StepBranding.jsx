@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { preloadLookHelp } from "./lookHelp.js";
 import SnapRange from "./SnapRange.jsx";
 import Label from "./FieldLabel.jsx";
-import { useDismiss } from "./ProjectChrome.jsx";
+import { useDismiss, usePresence } from "./ProjectChrome.jsx";
 import plusIcon from "../assets/plus.svg";
 import LookHelpModal, { HelpButton as Help } from "./LookHelpModal.jsx";
 
@@ -19,7 +19,7 @@ export default function StepBranding({ vm }) {
   useEffect(preloadLookHelp, []);
   return (
     <div className="gen" onBlur={vm.trimField}>
-      {helpWord && <LookHelpModal word={helpWord} onClose={() => setHelpWord(null)} />}
+      <LookHelpModal word={helpWord} onClose={() => setHelpWord(null)} />
       <div className="gen__head">
         <h2 className="onboard-content__title">Branding Identity</h2>
         <p className="gen__sub">Build the visual identity of the incubation. This will direct how the imagery, colors, and typeface look.</p>
@@ -115,6 +115,7 @@ export default function StepBranding({ vm }) {
 // Swatch tiles for a color list, with a + tile that opens the shared color picker.
 function ColorTiles({ vm, mode, title, colors }) {
   const open = vm.pk.open && vm.pk.mode === mode;
+  const shown = usePresence(open, 100);
   return (
     <div className="gen-field gen-field--wide" role="group" aria-label={title}>
       <Label>{title}</Label>
@@ -128,7 +129,7 @@ function ColorTiles({ vm, mode, title, colors }) {
           <img src={plusIcon} width="24" height="24" alt="" />
         </button>
       </div>
-      {open && <ColorPicker vm={vm} />}
+      {shown && <ColorPicker vm={vm} presence={shown} />}
     </div>
   );
 }
@@ -191,9 +192,9 @@ function PairRows({ title, required, idBase, rows, onAdd, addLabel, namePlacehol
 
 // The hue wheel and hex field, shared by Colors to use and Colors to avoid. vm.pk.mode says
 // which list the picked color joins.
-function ColorPicker({ vm }) {
+function ColorPicker({ vm, presence }) {
   return (
-    <div className="p-18px r-12px bd-1px-solid-line flex gap-24px wrap items-center">
+    <div className="color-picker p-18px r-12px bd-1px-solid-line flex gap-24px wrap items-center" {...presence}>
       <div className="relative w-px-200px h-200px flex-none">
         <button className="w-px-200px h-200px r-50pct bd-0 p-0 bg-radial-gradient-closest-side-hsl-0-0pct-50pct-transparent-conic-gradient-from-0deg-hsl-0-100pct-50pct-hsl-60-100pct-50pct-hsl-120-100pct-50pct-hsl-180-100pct-50pct-hsl-240-100pct-50pct-hsl-300-100pct-50pct-hsl-360-100pct-50pct cursor-crosshair" type="button" onClick={vm.pickWheel} aria-label="Color wheel: click to pick a hue and saturation" />
         <span className="absolute w-px-16px h-16px m-8px-0-0--8px r-50pct bd-2px-solid-bg shadow-0-0-0-1px-ink pointe-none" aria-hidden="true" style={{ left: vm.pk.x, top: vm.pk.y, background: vm.pk.hex }} />

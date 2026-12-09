@@ -1,5 +1,5 @@
 import KaiLogo from "./KaiLogo.jsx";
-import { AccountMenu, useDismiss } from "./ProjectChrome.jsx";
+import { AccountMenu, useDismiss, usePresence } from "./ProjectChrome.jsx";
 
 function RenameField({ card }) {
   // Clicking away without a new name cancels: a rename marks the name as chosen, so the brief no longer names the project.
@@ -29,6 +29,7 @@ function RenameField({ card }) {
 
 function ProjectCard({ card }) {
   const menu = useDismiss(card.menuOpen, card.toggleMenu);
+  const shown = usePresence(card.menuOpen, 100);
   return (
     <li className="project-card">
       <button className="project-card__thumb" type="button" onClick={card.open} aria-label={`Open ${card.name}`}>
@@ -47,8 +48,8 @@ function ProjectCard({ card }) {
               <circle cx="5" cy="12" r="1.8" /><circle cx="12" cy="12" r="1.8" /><circle cx="19" cy="12" r="1.8" />
             </svg>
           </button>
-          {card.menuOpen && (
-            <div className="menu menu--end project-menu" role="menu">
+          {shown && (
+            <div className="menu menu--end project-menu" role="menu" {...shown}>
               {card.deleting ? (
                 <div className="project-menu__confirm">
                   <span className="t-13px">Delete “{card.name}”? This can't be undone.</span>

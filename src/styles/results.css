@@ -44,10 +44,15 @@
   font-size: var(--text-14);
   color: var(--color-muted);
 }
-.crumb-btn:hover,
 .crumb-btn[aria-expanded="true"] {
   color: var(--color-ink);
   text-decoration: underline;
+}
+@media (hover: hover) and (pointer: fine) {
+  .crumb-btn:hover {
+    color: var(--color-ink);
+    text-decoration: underline;
+  }
 }
 
 .menu {
@@ -105,10 +110,6 @@
   font-size: var(--text-14);
   cursor: pointer;
 }
-.export-menu__option input {
-  margin: 0;
-  accent-color: var(--color-action);
-}
 .export-menu__option[data-disabled] {
   color: var(--color-faint);
   cursor: not-allowed;
@@ -121,15 +122,17 @@
   font-size: var(--text-14);
   text-align: left;
 }
-.menu__item:hover {
-  background: var(--color-fill);
-}
 /* A destructive item: red text, and a red wash on hover in place of the grey one. */
 .menu__item--danger {
   color: var(--color-danger);
 }
-.menu__item--danger:hover {
-  background: color-mix(in srgb, var(--color-danger) 8%, transparent);
+@media (hover: hover) and (pointer: fine) {
+  .menu__item:hover {
+    background: var(--color-fill);
+  }
+  .menu__item--danger:hover {
+    background: color-mix(in srgb, var(--color-danger) 8%, transparent);
+  }
 }
 /* The margin keeps a hovered item's fill from touching the line. */
 .menu__sep {
@@ -173,6 +176,12 @@
   gap: 14px;
   overflow-x: auto;
 }
+/* The compact tabs' pill glides (below); these are separate cards, so the fill crossfades in place. */
+@media (prefers-reduced-motion: reduce) {
+  .results-topbar__pill {
+    transition: none;
+  }
+}
 .results-tab {
   flex: 1;
   min-width: 180px;
@@ -188,6 +197,7 @@
   text-align: left;
   overflow: hidden;
   color: var(--color-ink);
+  transition: background-color 150ms var(--ease-out), border-color 150ms var(--ease-out), color 150ms var(--ease-out);
 }
 .results-tab[aria-selected="true"] {
   background: var(--color-brand-dark);
@@ -258,7 +268,11 @@
 }
 .results-topbar__tabs {
   grid-column: 2;
-  display: flex;
+  position: relative;
+  /* Equal columns, so the selected fill (.results-topbar__pill) can slide a whole tab at a time. */
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
   gap: 4px;
   padding: 4px;
   border: 1px solid var(--color-border-secondary);
@@ -267,7 +281,8 @@
   opacity: 0;
   transform: translateY(-6px);
   visibility: hidden;
-  transition: opacity 200ms var(--ease-out), transform 200ms var(--ease-out), visibility 0s linear 200ms;
+  /* Leaving is quicker than arriving (200ms below); hidden once it has faded. */
+  transition: opacity 140ms var(--ease-out), transform 140ms var(--ease-out), visibility 0s linear 140ms;
 }
 .results-topbar[data-condensed] .results-topbar__tabs {
   opacity: 1;
@@ -275,7 +290,21 @@
   visibility: visible;
   transition: opacity 200ms var(--ease-out), transform 200ms var(--ease-out);
 }
+/* The selected tab's fill: one tab wide, slid to tab --i of --n (set in OutputScreen.jsx). */
+.results-topbar__pill {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 4px;
+  width: calc((100% - 8px - (var(--n) - 1) * 4px) / var(--n));
+  border-radius: var(--radius-sm);
+  background: var(--color-bg-white);
+  box-shadow: 0 1px 3px rgba(0,0,0,0.1), 0 1px 2px -1px rgba(0,0,0,0.1);
+  transform: translateX(calc(var(--i) * (100% + 4px)));
+  transition: transform 220ms var(--ease-out);
+}
 .results-topbar__tab {
+  position: relative;
   height: 36px;
   padding: 8px 12px;
   border: 0;
@@ -287,13 +316,13 @@
   white-space: nowrap;
   color: var(--color-text-quaternary);
 }
-.results-topbar__tab:hover {
-  color: var(--color-text-secondary);
+@media (hover: hover) and (pointer: fine) {
+  .results-topbar__tab:hover {
+    color: var(--color-text-secondary);
+  }
 }
 .results-topbar__tab[aria-selected="true"] {
-  background: var(--color-bg-white);
   color: var(--color-text-secondary);
-  box-shadow: 0 1px 3px rgba(0,0,0,0.1), 0 1px 2px -1px rgba(0,0,0,0.1);
 }
 
 /* Section jumps land below the sticky row, not under it. */
@@ -322,7 +351,7 @@
   }
   .results-topbar[data-condensed] .results-topbar__tabs {
     grid-column: 1;
-    display: flex;
+    display: grid;
   }
   .results-body [id^="sec-"] {
     scroll-margin-top: 80px;
@@ -353,6 +382,67 @@
   flex-direction: column;
   gap: 36px;
   padding: 24px var(--page-gutter) var(--page-bottom);
+}
+/* Dark preview: the moodboard and deck colors crossfade instead of flipping. Only while the toggle
+   is the cause (OutputScreen marks it): Regenerate and an option switch change the same colors, and
+   those snap. */
+[data-dark-fade] .moodboard-bento,
+[data-dark-fade] .moodboard-bento .tile,
+[data-dark-fade] .moodboard-bento .tile span,
+[data-dark-fade] .swatch,
+[data-dark-fade] .slide,
+[data-dark-fade] .slide__shape,
+[data-dark-fade] .slide__text {
+  /* Opacity and outline are listed too: this rule outranks the hover fades on a tile's controls,
+     caption and outline, which would otherwise pop. */
+  transition: background-color 200ms var(--ease-out), color 200ms var(--ease-out), outline-color 120ms var(--ease-out), opacity 120ms var(--ease-out);
+}
+/* The results arriving: the pieces fade in and rise into place one after another, top down. The
+   moodboard, on screen, arrives piece by piece: its heading, then its tiles 20ms apart. The
+   sections below it come as wholes. Once only: switching options snaps. */
+.results-body[data-arriving] > :not(#sec-mood),
+.results-body[data-arriving] > #sec-mood > :not(.bento),
+.results-body[data-arriving] > #sec-mood > .bento > .tile {
+  animation: arrive 240ms var(--ease-out) var(--arrive-delay, 0ms) backwards;
+}
+/* Regenerate: the new result snaps in, so the eye can compare it with the one before; anything
+   played over the content hides that difference. The button's arrow turns once instead, per
+   result (the moodboard's turns for any section), to say something new arrived. */
+#sec-word { --fresh: var(--fresh-word); }
+#sec-palette { --fresh: var(--fresh-palette); }
+#sec-type { --fresh: var(--fresh-type); }
+#sec-refs { --fresh: var(--fresh-refs); }
+#sec-voice { --fresh: var(--fresh-voice); }
+#sec-mood { --fresh: var(--fresh-mood); }
+.regen-icon {
+  animation: var(--fresh, none) 280ms var(--ease-out);
+}
+@keyframes fresh-a {
+  to { transform: rotate(var(--fresh-turn, 360deg)); }
+}
+@keyframes fresh-b {
+  to { transform: rotate(var(--fresh-turn, 360deg)); }
+}
+.bento > .tile:nth-child(1) { --arrive-delay: 20ms; }
+.bento > .tile:nth-child(2) { --arrive-delay: 40ms; }
+.bento > .tile:nth-child(3) { --arrive-delay: 60ms; }
+.bento > .tile:nth-child(4) { --arrive-delay: 80ms; }
+.bento > .tile:nth-child(5) { --arrive-delay: 100ms; }
+.bento > .tile:nth-child(6) { --arrive-delay: 120ms; }
+.bento > .tile:nth-child(n + 7) { --arrive-delay: 140ms; }
+#sec-mood > .bento ~ *,
+.results-body > :nth-child(n + 2) { --arrive-delay: 140ms; }
+@keyframes arrive {
+  from { opacity: 0; transform: translateY(var(--arrive-rise, 8px)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  /* The arriving pieces keep their fade and lose their rise. */
+  .results-body,
+  .results-body .bento,
+  .results-body .tile {
+    --arrive-rise: 0px;
+    --fresh-turn: 0deg;
+  }
 }
 .results-body--compare {
   gap: 20px;
@@ -476,6 +566,9 @@
 
 /* Lock and comment on any piece of a direction */
 .piece-badge {
+  /* Hovering a piece shows its outline and controls and hides this badge: one action, so all
+     three share 120ms on one curve. */
+  transition: opacity 120ms var(--ease-out);
   position: absolute;
   top: 12px;
   right: 12px;
@@ -516,25 +609,81 @@
   font-size: var(--text-12);
   white-space: nowrap;
 }
-.piece-action:hover {
-  background: var(--color-fill);
+/* These are the app's controls, not part of the brand shown under them: a tile that sets the
+   brand's typeface (the product mockups) must not restyle them. */
+.piece-what,
+.piece-action {
+  font-family: var(--font-ui);
+  font-weight: 400;
+  font-style: normal;
+  letter-spacing: normal;
+  text-transform: none;
+}
+/* What the controls act on, in the tile's other corner, arriving with them. Moodboard only: under
+   a section's own heading that is already said. */
+.piece-what {
+  display: none;
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 4;
+  padding: 0 10px;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-pill);
+  background: var(--color-bg);
+  color: var(--color-ink);
+  font-size: var(--text-12);
+  line-height: 32px;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 120ms var(--ease-out);
+}
+.moodboard-bento .piece-what {
+  display: block;
+}
+:has(> .piece-actions):hover > .piece-what,
+:has(> .piece-actions):has(:focus-visible) > .piece-what {
+  opacity: 1;
+}
+/* Icons-only widths and touch screens have no room for it. */
+@media (hover: none), (max-width: 1000px) {
+  .moodboard-bento .piece-what {
+    display: none;
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  .piece-action:hover {
+    background: var(--color-fill);
+  }
 }
 .piece-action[aria-pressed="true"] {
   background: var(--color-action);
   color: var(--color-bg);
 }
+/* Keyboard focus keeps a piece's controls up; a mouse click doesn't, or they would stay after the
+   pointer leaves until something else is clicked. */
 :has(> .piece-actions):hover > .piece-actions,
-:has(> .piece-actions):focus-within > .piece-actions {
+:has(> .piece-actions):has(:focus-visible) > .piece-actions {
   opacity: 1;
   pointer-events: auto;
 }
 :has(> .piece-actions):hover > .piece-badge,
-:has(> .piece-actions):focus-within > .piece-badge {
+:has(> .piece-actions):has(:focus-visible) > .piece-badge {
   opacity: 0;
 }
-:has(> .piece-actions):hover {
-  outline: 2px solid var(--color-action);
+/* The outline is always there, clear, so hovering fades it in rather than popping it on. :where
+   keeps this from overriding a piece's own transition (the moodboard tiles list outline-color in
+   theirs). */
+:where(:has(> .piece-actions)) {
+  outline: 2px solid transparent;
   outline-offset: 2px;
+  transition: outline-color 120ms var(--ease-out);
+}
+@media (hover: hover) and (pointer: fine) {
+  :has(> .piece-actions):hover {
+    outline-color: var(--color-action);
+  }
 }
 /* No hover on touch screens, so the controls stay visible there. */
 @media (hover: none) {
@@ -571,6 +720,61 @@
 @media (prefers-reduced-motion: reduce) {
   .piece-actions {
     transition: none;
+  }
+}
+
+/* The section the Show link glided to: a tint fades in, holds so the eye finds it, and fades out
+   (246ms in, about 0.9s held, 290ms out). Color only, so it stays under reduced motion. */
+@keyframes highlight {
+  17%,
+  80% {
+    background-color: color-mix(in srgb, var(--color-action) 12%, transparent);
+  }
+}
+[data-highlight] {
+  animation: highlight 1450ms var(--ease-out);
+}
+
+/* AI edits panel: slides in from the right on the drawer curve, and out quicker. */
+/* The page snaps to make room (sliding it re-wraps its text mid-move), so the panel doesn't slide
+   in from the edge against a page that jumped: it fades in and settles the last 8px, the way a
+   screen arrives. The fade alone is too front-loaded to see. */
+.ai-panel {
+  transition: opacity 200ms var(--ease-out), transform 200ms var(--ease-out);
+}
+@starting-style {
+  .ai-panel {
+    opacity: 0;
+    transform: translateX(8px);
+  }
+}
+.ai-panel[data-closing] {
+  opacity: 0;
+  transform: translateX(8px);
+  transition: opacity 150ms var(--ease-out), transform 150ms var(--ease-out);
+}
+/* A request just sent rises into the log. */
+.tile-in {
+  transition: opacity 200ms var(--ease-out), transform 200ms var(--ease-out);
+}
+@starting-style {
+  .tile-in {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ai-panel,
+  .ai-panel[data-closing] {
+    transform: none;
+  }
+  @starting-style {
+    .ai-panel {
+      transform: none;
+    }
+  }
+  .tile-in {
+    transition: opacity 200ms var(--ease-out);
   }
 }
 
@@ -637,11 +841,15 @@
      the background keeps its edge. */
   box-shadow: inset 0 0 0 1px rgb(128 128 128 / 0.4);
 }
-.swatch:hover,
-.swatch:focus-within {
-  z-index: 5;
-  outline: 2px solid var(--color-action);
+.swatch {
+  outline: 2px solid transparent;
   outline-offset: 2px;
+  transition: outline-color 120ms var(--ease-out);
+}
+.swatch:hover,
+.swatch:has(:focus-visible) {
+  z-index: 5;
+  outline-color: var(--color-action);
 }
 .swatch__hex {
   white-space: nowrap;
@@ -681,12 +889,12 @@
   transform: none;
 }
 .swatch:hover .swatch__panel,
-.swatch:focus-within .swatch__panel {
+.swatch:has(:focus-visible) .swatch__panel {
   opacity: 1;
   pointer-events: auto;
 }
 .swatch:hover .piece-badge,
-.swatch:focus-within .piece-badge {
+.swatch:has(:focus-visible) .piece-badge {
   opacity: 0;
 }
 .swatch__panel input {
@@ -740,6 +948,11 @@
 }
 
 /* Reference photos */
+/* A tile's light placeholder shows through the photo's rounded corners as pale pixels on a dark
+   moodboard, so a tile holding a photo has no fill of its own. */
+.tile:has(> .ref-image) {
+  background: transparent;
+}
 .ref-image {
   position: absolute;
   inset: 0;
@@ -759,7 +972,7 @@
   transition: opacity 120ms var(--ease-out);
 }
 .bento .tile:hover .ref-caption,
-.bento .tile:focus-within .ref-caption {
+.bento .tile:has(:focus-visible) .ref-caption {
   opacity: 1;
 }
 /* Proposed image swap in the Precise editing panel */
@@ -1069,7 +1282,6 @@
   display: inline-flex;
   align-items: center;
   gap: 2px;
-  align-self: flex-start;
   padding: 2px 9px 2px 7px;
   background: var(--color-brand-tint);
   border-radius: var(--radius-pill);
@@ -1095,8 +1307,10 @@
   box-shadow: 0 1px 2px rgba(0,0,0,0.05),
     inset 0 -2px 0 rgba(0,0,0,0.05);
 }
-.mb-action-btn:hover {
-  background: var(--color-fill);
+@media (hover: hover) and (pointer: fine) {
+  .mb-action-btn:hover {
+    background: var(--color-fill);
+  }
 }
 .mb-action-btn[aria-pressed="true"] {
   background: var(--color-tint);

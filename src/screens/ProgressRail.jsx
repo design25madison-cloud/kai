@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { glideIntoView } from "../app/glide.js";
 
 const SECTIONS = [
   ["sec-mood", "Moodboard"],
@@ -29,7 +30,7 @@ function readPosition() {
 export default function ProgressRail() {
   const [position, setPosition] = useState(0);
   // After a click, hold that section until the person scrolls themselves. The last sections are
-  // too short to reach the read line, and a smooth scroll shouldn't flicker through the others.
+  // too short to reach the read line, and a glide shouldn't flicker through the others.
   const held = useRef(false);
 
   useEffect(() => {
@@ -53,8 +54,8 @@ export default function ProgressRail() {
   const jump = (id, k) => {
     held.current = true;
     setPosition(k);
-    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    document.getElementById(id)?.scrollIntoView({ behavior: still ? "auto" : "smooth" });
+    const el = document.getElementById(id);
+    if (el) glideIntoView(el);
   };
   const current = Math.floor(position);
 

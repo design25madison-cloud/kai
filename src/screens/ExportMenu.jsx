@@ -1,6 +1,6 @@
-export default function ExportMenu({ menu }) {
+export default function ExportMenu({ menu, presence }) {
   return (
-    <div className="menu menu--end export-menu" role="dialog" aria-label="Export">
+    <div className="menu menu--end export-menu" role="dialog" aria-label="Export" {...presence}>
       {menu.direction && <p className="m-0 t-13px">Exports <strong>{menu.direction}</strong></p>}
       <fieldset className="export-menu__group">
         <legend className="export-menu__legend">

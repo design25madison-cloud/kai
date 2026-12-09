@@ -25,3 +25,124 @@
   .three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
   @media (max-width:760px){.bento{grid-template-columns:repeat(2,minmax(0,1fr))}.two,.three{grid-template-columns:minmax(0,1fr)}}
 }
+
+/* Motion shared across screens (AGENTS.md, Motion). Outside the layer, like each screen's own styles. */
+
+/* Something closing plays its exit (usePresence in ProjectChrome.jsx) and can't be clicked meanwhile. */
+[data-closing] {
+  pointer-events: none;
+}
+
+/* Menus and the color picker grow from their button's corner and fade; closing is quicker. */
+.menu,
+.color-picker {
+  transform-origin: top left;
+  transition: opacity 150ms var(--ease-out), transform 150ms var(--ease-out);
+}
+.menu--end {
+  transform-origin: top right;
+}
+@starting-style {
+  .menu,
+  .color-picker {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+.menu[data-closing],
+.color-picker[data-closing] {
+  opacity: 0;
+  transform: scale(0.97);
+  transition: opacity 100ms var(--ease-out), transform 100ms var(--ease-out);
+}
+
+/* Named controls ease their hover colors. */
+.menu__item,
+.crumb-btn,
+.piece-action,
+.results-topbar__tab,
+.mock-expand__btn {
+  transition: color 120ms var(--ease-out), background-color 120ms var(--ease-out), border-color 120ms var(--ease-out);
+}
+/* Buttons also dip when pressed; hover and focus stay color only. */
+.btn,
+.btn-cta,
+.auth-submit,
+.chip,
+.mb-action-btn,
+.icon-btn,
+.ai-panel__close {
+  transition: color 120ms var(--ease-out), background-color 120ms var(--ease-out), border-color 120ms var(--ease-out), transform 120ms var(--ease-out);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .btn:active:not(:disabled),
+  .btn-cta:active:not(:disabled),
+  .auth-submit:active:not(:disabled),
+  button.chip:active:not(:disabled),
+  .mb-action-btn:active:not(:disabled, [aria-disabled="true"]),
+  .icon-btn:active:not(:disabled),
+  .ai-panel__close:active {
+    transform: scale(0.97);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .menu,
+  .color-picker {
+    transition: opacity 150ms var(--ease-out);
+  }
+  .menu[data-closing],
+  .color-picker[data-closing] {
+    transform: none;
+    transition: opacity 100ms var(--ease-out);
+  }
+}
+
+/* Checkboxes: the browser's own input, restyled, so it keeps its keyboard and screen reader
+   behavior. Ticking it draws a red check from left to right, the way a pen would (a wipe across a
+   check-shaped mask); unticking wipes it back, quicker. */
+input[type="checkbox"] {
+  appearance: none;
+  flex: none;
+  display: inline-grid;
+  place-content: center;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  border: 1.5px solid var(--color-border-primary);
+  border-radius: 4px;
+  background: var(--color-bg-white);
+  cursor: pointer;
+  transition: border-color 120ms var(--ease-out);
+}
+input[type="checkbox"]::before {
+  content: "";
+  width: 12px;
+  height: 12px;
+  background: var(--color-brand);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 6.5l2.5 2.5 4.5-5.5'/%3E%3C/svg%3E") center / contain no-repeat;
+  clip-path: inset(0 100% 0 0);
+  transition: clip-path 100ms var(--ease-out);
+}
+input[type="checkbox"]:checked {
+  border-color: var(--color-brand);
+}
+input[type="checkbox"]:checked::before {
+  clip-path: inset(0);
+  transition: clip-path 200ms var(--ease-out);
+}
+input[type="checkbox"]:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+@media (hover: hover) and (pointer: fine) {
+  input[type="checkbox"]:not(:checked, :disabled):hover {
+    border-color: var(--color-brand);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  input[type="checkbox"]::before,
+  input[type="checkbox"]:checked::before {
+    transition: none;
+  }
+}

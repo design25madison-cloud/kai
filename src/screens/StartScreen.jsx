@@ -9,10 +9,14 @@ export default function StartScreen({ vm }) {
   const m = vm.mat;
   // Skipping is a box to tick, so Next with nothing added isn't the default.
   const [skip, setSkip] = useState(false);
+  // One rule for leaving this page, by Next or by a step in the sidebar: something added, or the box ticked.
+  const ready = !m.working && (skip || m.canRun);
+  // With the box ticked a step opens directly; with materials added, any step reads them first, as Next does.
+  const steps = vm.steps.map((st) => ({ pick: skip ? () => { vm.toBrief(); st.pick(); } : m.fill }));
 
   return (
     <div className="onboard-layout">
-      <OnboardSidebar onLogoClick={vm.inProject ? vm.toProjects : undefined} email={vm.userEmail} />
+      <OnboardSidebar onLogoClick={vm.inProject ? vm.toProjects : undefined} steps={steps} locked={!ready} email={vm.userEmail} />
 
       <div className="onboard-content">
         <div className="onboard-content__body">
@@ -85,7 +89,7 @@ export default function StartScreen({ vm }) {
             <img src={chevronLeft} width="16" height="16" alt="" aria-hidden="true" />
             Back
           </button>
-          <button className="onboard-btn-next" type="button" onClick={skip ? vm.toBrief : m.fill} disabled={m.working || !(skip || m.canRun)}>
+          <button className="onboard-btn-next" type="button" onClick={skip ? vm.toBrief : m.fill} disabled={!ready}>
             Next
             <img src={chevronRight} width="16" height="16" alt="" aria-hidden="true" />
           </button>
