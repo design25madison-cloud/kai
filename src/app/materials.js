@@ -198,6 +198,8 @@ export function materialVals(app) {
       })),
       hasFiles: files.length > 0,
       working,
+      // Filling the brief from uploads and notes: the loading screen covers the start screen meanwhile.
+      reading: !!s.fillBusy,
       status: s.uploading ? `Adding ${s.uploading}…` : s.fillBusy ? "Reading your materials. This can take a minute." : "",
       error: s.fillError || "",
       text: s.material || "",

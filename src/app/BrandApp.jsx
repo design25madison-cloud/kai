@@ -12,6 +12,7 @@ import { imageColorsVersion, readingColors, subscribe as onImageColors } from ".
 import { restrictedHits } from "./language.js";
 import { followAddress, projectChanged, projectVals, saveNow, scheduleSave, syncAddress } from "./projects.js";
 import { loadMaterials, materialVals } from "./materials.js";
+import { GEN_FLOORS } from "./loading.js";
 import { editContext, editProposal, honestAAA } from "./edits.js";
 import { blank } from "./fill.js";
 
@@ -699,7 +700,8 @@ export default class BrandApp extends Component {
     });
 
     const genLabels = ['Reading your answers', 'Locking what is decided', 'Generating three directions', 'Checking contrast and fonts', 'Pulling reference images'];
-    const genSteps = genLabels.map((label, k) => ({ label, dot: k < s.genStep ? 'var(--color-action)' : (k === s.genStep ? 'var(--color-grey-2)' : 'var(--color-grey-1)'), fg: k <= s.genStep ? 'var(--color-ink)' : 'var(--color-grey-2)' }));
+    // The loading screen's status line and the least its percentage shows (see loading.js).
+    const genLabel = genLabels[Math.min(s.genStep, genLabels.length - 1)], genFloor = GEN_FLOORS[Math.min(s.genStep, GEN_FLOORS.length - 1)];
 
     // Directions start photo searches and downloads, so they're only built on the screens that show them.
     const cur = ['gen', 'out', 'meet', 'handoff'].includes(s.screen) ? this.current() : null;
@@ -855,7 +857,7 @@ export default class BrandApp extends Component {
           this.setState({ screen: 'out', option: rec, mixPick: { word: rec, palette: rec, type: rec, refs: rec, voice: rec }, ov: this.followOv(), mixBase: null, comments: [], view: 'dir', draft: null, darkPrev: false, cmode: false, meeting: Object.assign({}, this.state.meeting, { marks: {}, notice: null, agreedRound: null }) });
         }, 650);
       },
-      genSteps,
+      genLabel, genFloor,
       backToBrief: () => set({ screen: 'brief', step: 5 }),
       // The stored directions remember the answers they came from, so this also works after a reload.
       canReturn: (s.dirs ? s.dirs.in : this._genIn) === this.genInputs(), backToResults: () => set({ screen: 'out' }), genLoses: refined,

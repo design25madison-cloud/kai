@@ -1,0 +1,62 @@
+/* The loading screen (Figma "loading", 1440 x 900). Positions are that frame's, as percentages of
+   the window; sizes follow the window's longer side so the orbs keep their spread when it's tall. */
+.loading {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  overflow: hidden;
+  background: #FFFFFF;
+  color: #FFFFFF;
+  font-family: var(--font-ui);
+}
+
+/* Each SVG already carries its blur, so it's drawn by its center. */
+.loading__orb {
+  position: absolute;
+  max-width: none;
+  height: auto;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  user-select: none;
+}
+.loading__orb--large { left: 48.6%; top: 93.7%; width: 119.17vmax; }
+.loading__orb--core { left: 48.06%; top: 96.67%; width: 96.81vmax; }
+.loading__orb--bottom { left: 48.75%; top: 92.67%; width: 88.89vmax; }
+
+.loading__content {
+  position: absolute;
+  left: 13.33vw;
+  top: 28.56vh;
+  right: var(--page-gutter);
+}
+
+/* The clip is what makes characters appear to roll in and out of a slot. */
+.loading__number {
+  height: 1.4286em;
+  overflow: hidden;
+  font-size: min(18.78vw, 30vh);
+  font-weight: 400;
+  line-height: 1.4286;
+  white-space: nowrap;
+}
+.loading__digits,
+.loading__char {
+  display: inline-block;
+}
+
+.loading__label,
+.loading__hint {
+  margin: 0;
+  font-size: var(--text-20);
+  line-height: 1.4;
+}
+.loading__hint {
+  margin-top: 4px;
+  font-size: var(--text-16);
+  opacity: 0.8;
+}
+
+@media (max-width: 640px) {
+  .loading__content { left: var(--page-gutter); }
+  .loading__label { font-size: var(--text-18); }
+}
