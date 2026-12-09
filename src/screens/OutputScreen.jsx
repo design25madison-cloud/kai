@@ -18,6 +18,7 @@ export default function OutputScreen({ vm }) {
   const exportRef = useDismiss(vm.allMenu, vm.toggleAll);
   // Once the option cards scroll up out of view, the sticky top row condenses.
   const tabsRef = useRef(null);
+  const barRef = useRef(null);
   const [condensed, setCondensed] = useState(false);
   useEffect(() => {
     const tabs = tabsRef.current;
@@ -25,9 +26,12 @@ export default function OutputScreen({ vm }) {
       setCondensed(false);
       return undefined;
     }
+    // "Out of view" means under the sticky row, not past the top of the window: the row covers the
+    // cards before they leave the screen.
+    const bar = barRef.current ? barRef.current.offsetHeight : 0;
     const watch = new IntersectionObserver(([entry]) => {
-      setCondensed(!entry.isIntersecting && entry.boundingClientRect.bottom <= 0);
-    });
+      setCondensed(!entry.isIntersecting && entry.boundingClientRect.bottom <= bar);
+    }, { rootMargin: `-${bar}px 0px 0px 0px` });
     watch.observe(tabs);
     return () => watch.disconnect();
   }, [vm.isDir]);
@@ -37,7 +41,7 @@ export default function OutputScreen({ vm }) {
     <div style={{ paddingRight: vm.panelPad }}>
       {/* The top row stays at the top of the screen. Once the option cards scroll past, it picks
           up a compact copy of them and a divider. */}
-      <div className="results-topbar" data-condensed={condensed || undefined}>
+      <div className="results-topbar" ref={barRef} data-condensed={condensed || undefined}>
         <div className="results-header__crumb">
           <HomeLogo vm={vm} size="sm" />
           <span className="c-muted t-14px">/</span>

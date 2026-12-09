@@ -612,3 +612,30 @@ test("when the AI fails, takes too long or hits the day's limit, Generate makes 
     mock.timers.reset();
   }
 });
+
+test("a word typed in an add box becomes a chip when focus leaves the box, once, as with Enter and +", async () => {
+  const a = await boot();
+  const app = a.make({ screen: "brief", step: 4, banned: [], tone: [] });
+  const type = (name, value) => app.vm.onField({ target: { name, value } });
+  // Leaving the box, then clicking + (React runs the blur, the step's trim and the click from the same render).
+  type("bannedIn", "synergy ");
+  const vm = app.vm, box = { target: { name: "bannedIn" } };
+  vm.addBanned(box);
+  vm.trimField(box);
+  app.vm.addBanned();
+  assert.deepEqual([app.state.banned, app.state.f.bannedIn], [["synergy"], ""]);
+  // Enter adds and keeps the box for the next word; a word already there in any case only clears the box.
+  type("bannedIn", "Leverage");
+  let stopped = false;
+  app.vm.bannedKey({ key: "Enter", preventDefault: () => { stopped = true; } });
+  type("bannedIn", "SYNERGY");
+  app.vm.addBanned();
+  assert.deepEqual([app.state.banned, app.state.f.bannedIn, stopped], [["synergy", "Leverage"], "", true]);
+  type("toneIn", "Wry");
+  app.vm.addTone();
+  assert.deepEqual(app.state.tone, ["Wry"]);
+  // The boxes on the Voice step add on blur.
+  const tone = readFileSync(`${ROOT}src/screens/StepTone.jsx`, "utf8");
+  assert.match(tone, /name="bannedIn"[^>]*onBlur=\{vm\.addBanned\}/);
+  assert.match(tone, /name="toneIn"[^>]*onBlur=\{vm\.addTone\}/);
+});

@@ -6,6 +6,7 @@ import { readFileSync } from "node:fs";
 import { avoidCheck, contrast, fitFor, hexToOklch, oklchToHex } from "../src/app/color.js";
 import { FONTS } from "../src/app/edits.js";
 import { SERIFS } from "../src/app/fonts.js";
+import { copyHits } from "../src/app/language.js";
 import { isLiteral } from "../src/app/layers.js";
 import { fail, refund, spend } from "./materials.js";
 
@@ -56,6 +57,8 @@ export function readBrief(body) {
   FIELDS.forEach(([key, , len]) => {
     brief[key] = key === "keep" || key === "avoidColors" ? hexes(b[key]) : Array.isArray(b[key]) ? texts(b[key], 20, len || 200) : clip(b[key], 1500);
   });
+  // Each option's tone traits from the app's voice library, as [what it is, what it is not], for the copy guidance.
+  brief.traits = list(body.traits).slice(0, 3).map((pairs) => list(pairs).slice(0, 12).map((t) => [clip(list(t)[0], 30), clip(list(t)[1], 30)]).filter(([yes, no]) => yes && no));
   const avoid = list(body.avoid).filter((x) => x && HEX.test(clip(x.hex, 7).toUpperCase())).slice(0, 40).map((x) => ({ hex: x.hex.toUpperCase(), name: clip(x.name, 40) || x.hex.toUpperCase() }));
   return { brief, avoid };
 }
@@ -70,6 +73,10 @@ export function directionsAsk(brief, keep) {
   // The check (avoidCheck) rejects a whole hue, which the model can't know from "close shades": a hot sauce brief avoiding red and orange got browns twice.
   if (brief.avoidColors.length) lines.push("A color to avoid rules out its whole color family, at any lightness or saturation: avoiding an orange also rules out brown, rust, terracotta, amber and tan; avoiding a red also rules out maroon, brick and burgundy. No primary, button, highlight or tinted neutral may sit in an avoided color's hue. Choose from clearly different color families.");
   if (keep) lines.push(`${keep} is a color to keep: it is the primary of option 1, exactly as typed. Options 2 and 3 may use other primaries.`);
+  if (brief.traits.some((t) => t.length)) {
+    lines.push("", "Copy guidance: each option's tone traits are below, as what the brand is and what it is not. For every trait of an option, write one plain sentence of under 20 words telling someone writing this brand's product copy how to sound that way without tipping into the second word. Make it specific to this brand and its users. Never use a word to avoid.");
+    brief.traits.forEach((t, k) => { if (t.length) lines.push(`Option ${k + 1} traits: ${JSON.stringify(t.map(([yes, no]) => ({ yes, no })))}`); });
+  }
   return lines.join("\n");
 }
 
@@ -130,6 +137,11 @@ export const SCHEMA = obj({
       ...PAIRING,
       ...SERIF_REASON,
       leftOut: S("Anything left out because the brief said to avoid it, and why; empty when nothing was"),
+      traitGuidance: {
+        type: "ARRAY",
+        description: "One entry per tone trait the request lists for this option; empty when it lists none",
+        items: obj({ yes: S("The trait, as given"), no: S("What it is not, as given"), how: S("One plain sentence, under 20 words") }),
+      },
     }),
   },
 });
@@ -201,8 +213,19 @@ function checkMix(pairs, problems) {
   if (types.filter((t) => t === "serif + serif").length > 1) problems.push("Use serif + serif for at most one option.");
 }
 
+// The copy guidance for one option's traits, as [yes, no, how] for each trait that got a usable line.
+// A missing, long or banned line is dropped, never a problem: that card keeps the app's template sentence.
+const pairKey = (yes, no) => `${yes}|${no}`.toLowerCase();
+export function checkGuidance(given, traits = [], banned = []) {
+  const lines = new Map(list(given).map((g) => [pairKey(clip(g && g.yes, 30), clip(g && g.no, 30)), clip(g && g.how, 400)]));
+  return traits.flatMap(([yes, no]) => {
+    const how = lines.get(pairKey(yes, no)) || "";
+    return how && how.length <= 160 && how.split(" ").length <= 30 && !copyHits(banned, [how]).length ? [[yes, no, how]] : [];
+  });
+}
+
 // The whole answer. Returns { options, problems }; options is only usable when problems is empty.
-export function checkAnswer(raw, { avoidedBy, keep }) {
+export function checkAnswer(raw, { avoidedBy, keep, traits = [], banned = [] }) {
   const problems = [], given = list(raw && raw.options);
   if (given.length !== 3) return { options: [], problems: [`Give exactly 3 options, not ${given.length}.`] };
   const options = given.map((o, k) => {
@@ -215,7 +238,7 @@ export function checkAnswer(raw, { avoidedBy, keep }) {
     const palette = checkPalette(o, `${at}, palette`, { avoidedBy, keep: k === 0 ? keep : null }, problems);
     const pairing = checkFonts(o, `${at}, font pairing`, problems);
     if (pairingType(pairing) === "serif + serif" && !clip(o && o.serifReason, 300)) say("explain why its pairing is serif + serif.");
-    return { name, moods, searchTerms, fit, leftOut: clip(o && o.leftOut, 400), palette, pairing };
+    return { name, moods, searchTerms, fit, leftOut: clip(o && o.leftOut, 400), palette, pairing, guidance: checkGuidance(o && o.traitGuidance, traits[k], banned) };
   });
   checkMix(options.map((o) => o.pairing), problems);
   return { options, problems };
@@ -276,7 +299,7 @@ export function addDirectionsRoutes(api, { pool, cloud }) {
   };
 
   api.post("/projects/:id/directions", (req, res) => run(req, res, async ({ brief, avoidedBy, keep }) => {
-    const checked = await checkedAnswer(cloud, SCHEMA, directionsAsk(brief, keep), (a) => checkAnswer(a, { avoidedBy, keep }));
+    const checked = await checkedAnswer(cloud, SCHEMA, directionsAsk(brief, keep), (a) => checkAnswer(a, { avoidedBy, keep, traits: brief.traits, banned: brief.banned }));
     if (checked.problems.length) throw fail(502, "The AI's directions didn't pass the checks.");
     return { options: checked.options };
   }));

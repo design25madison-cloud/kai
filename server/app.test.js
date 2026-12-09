@@ -312,6 +312,11 @@ test("an edit keeps only a usable change to the piece that was picked", async ()
   assert.equal((await edit("voice", voice)).status, 502);
   modelAnswer = { summary: "Rewrote.", tone: [{ yes: "Bold", no: "loud" }], headline: "Built to last." };
   assert.deepEqual((await edit("voice", voice)).body, { summary: "Rewrote.", tone: [["Bold", "loud"]], headline: "Built to last." });
+  // Each trait's guidance line comes back with it; a banned one is dropped, not the whole change.
+  modelAnswer = { summary: "Rewrote.", tone: [{ yes: "Bold", no: "loud", how: "Say it once, plainly." }, { yes: "Warm", no: "soft", how: "Never cheap talk." }], headline: "Built to last." };
+  const two = { ...voice, toneArr: [["Clear", "dry", "Lead with the fact."], ["Calm", "flat"]] };
+  assert.deepEqual((await edit("voice", two)).body.tone, [["Bold", "loud", "Say it once, plainly."], ["Warm", "soft"]]);
+  assert.match(asked.at(-1).ask, /"how":"Lead with the fact\."/);
 
   // Edits have their own daily limit, apart from fills.
   await pool.query("insert into fills (owner, kind) select $1, 'edit' from generate_series(1, 200)", [ana]);

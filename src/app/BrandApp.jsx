@@ -4,7 +4,7 @@ import { ALL_SECTIONS, typeScaleOf } from "./exports.js";
 import accounts from "./store.js";
 import { ensureFonts } from "./fonts.js";
 import { flowVals, newMeeting } from "./flow.js";
-import { FORM_ANSWERS, GEN_VERSION, colorName, contrast, generateDirections, hexToHsl, hslToHex, lookWords, modelBrief, modelRole, modelRows, withModel } from "./generate.js";
+import { FORM_ANSWERS, GEN_VERSION, colorName, contrast, generateDirections, hexToHsl, hslToHex, lookWords, modelBrief, modelRole, modelRows, modelTraits, withModel } from "./generate.js";
 import { isSearching, markImagesUsed, pinImages, shownImages, splitLabel, subscribe as onImages } from "./referenceImages.js";
 import { INDUSTRIES } from "./layers.js";
 import { briefCopy } from "./briefCopy.js";
@@ -164,7 +164,9 @@ export default class BrandApp extends Component {
   // generating screen shows. Returns what Generate waits on; failed means no directions are shown and Generate goes back to Review.
   askModel() {
     const s = this.state, pid = s.projectId, inputs = this.genInputs(), ask = { failed: false }, ctl = new AbortController();
-    const sent = this.postDirections(modelBrief(s), ctl.signal);
+    // The rules' tone traits for each option go along, for the AI's copy guidance (peek: no photo searches).
+    const traits = modelTraits(generateDirections(s, (hex, t) => this.adjust(hex, t), true));
+    const sent = this.postDirections(Object.assign(modelBrief(s), { traits }), ctl.signal);
     if (!sent) return ask; // Local mode has no AI, so nothing failed.
     this._aiWait = ask;
     const done = (options, err) => {
@@ -337,7 +339,7 @@ export default class BrandApp extends Component {
   optionData(i, light) {
     const s = this.state, O = this.opts(), base = O[i], ov = s.ov[i] || {}, lock = ov.lock || {}, dk = !!s.darkPrev && !light;
     const SHUT = 'M8 11V7a4 4 0 0 1 8 0v4', OPEN = 'M8 11V7a4 4 0 0 1 7.6-1.6';
-    const lk = (on, what) => ({ locked: !!on, lockBg: on ? 'var(--color-action)' : '#FFFFFF', lockFg: on ? '#FFFFFF' : 'var(--color-ink)', shackle: on ? SHUT : OPEN, lockAria: (on ? 'Unlock ' : 'Lock ') + what });
+    const lk = (on, what) => ({ locked: !!on, shackle: on ? SHUT : OPEN, lockAria: (on ? 'Unlock ' : 'Lock ') + what });
     const pv = (ov.palV || 0) % base.palettes.length, pal = ov.aiPal ? ov.aiPal.rows : base.palettes[pv], swLock = ov.swLock || [];
     const hexes = pal.map((c, k) => (ov.hex && ov.hex[k] != null) ? ov.hex[k] : c[1]);
     const shown = pal.map((c, k) => this.hexOk(hexes[k]) ? hexes[k].toUpperCase() : c[1]);
@@ -431,8 +433,8 @@ export default class BrandApp extends Component {
       accentText: contrast(accent, T.deep) >= 4.5 ? accent : (dk ? lightO : '#FFFFFF'),
       onAccent: contrast(darkO, accent) >= contrast('#FFFFFF', accent) ? darkO : '#FFFFFF',
       ui, uiMix, uiHover: this.mix(ui, 0.15), uiRatio: two(uiR), uiDarkRatio: two(uiDR), linkColor,
-      passLabel: uiR >= 4.5 ? 'Passes AA' : 'Fails AA', passBg: uiR >= 4.5 ? 'var(--color-ink)' : 'var(--color-coral)',
-      darkPassLabel: uiDR >= 3 ? 'Passes AA' : 'Fails AA', darkPassBg: uiDR >= 3 ? 'var(--color-ink)' : 'var(--color-coral)',
+      passLabel: uiR >= 4.5 ? 'Passes AA' : 'Fails AA',
+      darkPassLabel: uiDR >= 3 ? 'Passes AA' : 'Fails AA',
       // WCAG AA: 4.5:1 for the button's white text, 3:1 for the button's edge against the page.
       uiWarn: uiR < 4.5 ? 'White text on this button is ' + two(uiR) + ':1, below the 4.5:1 that AA needs for text.' : '',
       uiDarkWarn: uiDR < 3 ? 'In dark mode the button is ' + two(uiDR) + ':1 against ' + names[darkIdx] + ', below the 3:1 that AA needs for a button edge.' : '',
@@ -649,7 +651,12 @@ export default class BrandApp extends Component {
     const userList = rowsOf('users', blankUser);
     const userRows = userList.map((u, i, all) => Object.assign({ n: i + 1, canRemove: all.length > 1, remove: listRm('users', i) },
       ...USER_FIELDS.map(k => ({ [k]: u[k] || '', ['set' + k[0].toUpperCase() + k.slice(1)]: rowSet('users', blankUser, i, k) }))));
-    const fromField = (field, key, make) => () => { const v = (s.f[field] || '').trim(); if (!v) return; set({ [key]: s[key].concat([make ? make(v) : v]), f: Object.assign({}, s.f, { [field]: '' }) }); };
+    // Enter, "+" and leaving the box all add through this. Text that's already a chip (any case) only clears the box.
+    const fromField = (field, key, make) => () => {
+      const v = (s.f[field] || '').trim(); if (!v) return;
+      const dup = s[key].some(x => String(x.name ?? x).toLowerCase() === v.toLowerCase());
+      set(Object.assign(dup ? {} : { [key]: s[key].concat([make ? make(v) : v]) }, { f: Object.assign({}, s.f, { [field]: '' }) }));
+    };
     const onEnter = (fn) => (e) => { if (e.key === 'Enter') { e.preventDefault(); fn(); } };
     // Domains are a stack of plain fields; with none saved yet there's still one empty field to type in.
     const domainRows = s.domains.length ? s.domains : [''];
@@ -706,15 +713,15 @@ export default class BrandApp extends Component {
     // Directions start photo searches and downloads, so they're only built on the screens that show them.
     const cur = ['gen', 'out', 'meet', 'handoff'].includes(s.screen) ? this.current() : null;
     const OPT = cur ? this.opts() : [];
-    const optTabs = OPT.map((o, k) => ({ label: k === 3 ? 'Your mix' : 'Option ' + (k + 1), name: k === 3 ? 'Custom direction' : o.name, rec: !!o.recommended, on: s.option === k, bd: s.option === k ? 'var(--color-action)' : 'transparent', bg: 'transparent', fg: s.option === k ? 'var(--color-ink)' : 'var(--color-ink)', pick: () => set({ option: k, edit: null, draft: null, view: 'dir' }) }));
+    const optTabs = OPT.map((o, k) => ({ label: k === 3 ? 'Your mix' : 'Option ' + (k + 1), name: k === 3 ? 'Custom direction' : o.name, rec: !!o.recommended, on: s.option === k, pick: () => set({ option: k, edit: null, draft: null, view: 'dir' }) }));
 
-    const SECTION_IDS = ['word', 'palette', 'ui', 'type', 'refs', 'preview', 'voice'];
+    const SECTION_IDS = ['word', 'palette', 'type', 'refs', 'preview', 'voice'];
     const secNames = { word: 'Wordmark', palette: 'Palette', ui: 'UI primary', type: 'Typography', refs: 'Reference imagery', preview: 'Visualization', voice: 'Copy identity' };
     const sec = {};
     SECTION_IDS.forEach(id => {
       const editing = s.edit === id;
       sec[id] = {
-        editing, editLabel: editing ? 'Done' : 'Edit', editBg: editing ? 'var(--color-action)' : '#FFFFFF', editFg: editing ? '#FFFFFF' : 'var(--color-ink)',
+        editing, editLabel: editing ? 'Done' : 'Edit',
         toggleEdit: () => set({ edit: editing ? null : id })
       };
     });
@@ -727,13 +734,12 @@ export default class BrandApp extends Component {
     if (cur) Object.keys(sec).forEach(id => {
       const locked = !!cur.locks[id], busy = !!(s.regenBusy || {})[s.option + ':' + id];
       Object.assign(sec[id], cur.lk(locked, secNames[id].toLowerCase()), {
-        regenFg: locked || busy ? 'var(--color-grey-2)' : 'var(--color-ink)', regenBd: 'var(--color-grey-1)', busy, regenLabel: busy ? 'Regenerating…' : 'Regenerate',
+        busy, regenLabel: busy ? 'Regenerating…' : 'Regenerate',
         regen: () => busy ? null : locked ? this.showToast(secNames[id] + ' is locked. Unlock it to regenerate.') : this.doRegen([id]),
         toggleLock: () => {
           const o = this.state.ov[oi] || {};
           if (id === 'palette') { const v = !locked; this.setOvAt(oi, { swLock: cur.colors.map(() => v), hex: cur.colors.map(c => c.show), names: cur.colors.map(c => c.name) }); }
           else if (id === 'refs') this.setOvAt(oi, { images: cur.imgs.map(x => [x[0], x[1], !locked]) });
-          else if (id === 'ui') this.setOvAt(oi, { uiFixed: locked ? null : cur.ui, uiMix: cur.uiMix });
           else this.setOvAt(oi, { lock: Object.assign({}, o.lock, { [id]: !locked }) });
         }
       });
@@ -765,7 +771,7 @@ export default class BrandApp extends Component {
       cm[id] = { composing: !!(s.draft && s.draft.sec === id), has: list.length > 0, list };
     });
     const allCm = myC.map(mkC);
-    const pinMap = { word: ['word', 'mark', 'Wordmark'], wordDark: ['word', 'dark', 'Wordmark on dark'], palUsage: ['palette', 'usage', 'Palette in use'], ui: ['ui', 'ui', 'UI primary'],
+    const pinMap = { word: ['word', 'mark', 'Wordmark'], wordDark: ['word', 'dark', 'Wordmark on dark'], palUsage: ['palette', 'usage', 'Palette in use'],
       typeDisplay: ['type', 'display', 'Header typeface'], typeBody: ['type', 'body', 'Body typeface'], preview: ['preview', 'preview', 'Product UI'], landing: ['preview', 'landing', 'Landing page'],
       voiceHead: ['voice', 'headline', 'Sample headline'], voiceTone: ['voice', 'tone', 'Interface copy'] };
     if (cur) [0, 1, 2, 3].forEach(k => { pinMap['img' + k] = ['refs', k, cur.imageCards[k].name]; });
@@ -807,7 +813,8 @@ export default class BrandApp extends Component {
       banned: s.banned, bannedChips, addBanned, bannedKey: onEnter(addBanned),
       f, onField: (e) => { const k = e.target.name; set({ f: Object.assign({}, s.f, { [k]: e.target.value }) }); },
       // On each brief step's wrapper: a text answer loses its outer spaces when focus leaves it.
-      trimField: (e) => { const k = e.target.name, v = s.f[k]; if (typeof v === 'string' && v !== v.trim()) set({ f: Object.assign({}, s.f, { [k]: v.trim() }) }); },
+      // Reads the latest state: an add box's own blur may have just added its text and cleared it in this same event.
+      trimField: (e) => { const k = e.target.name; this.setState(st => { const v = st.f[k]; return typeof v === 'string' && v !== v.trim() ? { f: Object.assign({}, st.f, { [k]: v.trim() }) } : null; }); },
       avoidVisuals, avoidKey: onEnter(addAvoid),
       domains, addDomain,
       addTone, toneKey: onEnter(addTone), toneHint: s.tone.length > 5 ? 'Three to five words give the clearest direction. More tend to cancel out.' : '', taglines, addTagline: () => set({ taglines: s.taglines.concat(['']) }),
@@ -875,7 +882,6 @@ export default class BrandApp extends Component {
       // The fonts in use lead the list: a select whose value isn't among its options shows the first option instead.
       sec, fonts: [...new Set([...(cur ? [cur.wordFont, cur.display, cur.body] : []), 'Anta', 'Oxanium', 'Chakra Petch', 'Archivo Black', 'Archivo', 'Barlow', 'IBM Plex Sans', 'Work Sans'])],
       setWordFont: (e) => this.lockOv('word', 'Wordmark', { wordFont: e.target.value, track: cur.track }), setTrack: (e) => this.lockOv('word', 'Wordmark', { track: Number(e.target.value), wordFont: cur.wordFont }),
-      setUiMix: (e) => { const v = Number(e.target.value); this.handEdit(s.option, 'ui', 'UI primary', { uiMix: v, uiFixed: this.mix(cur.accent, v / 100) }); },
       setDisplay: (e) => this.lockOv('type', 'Typography', { display: e.target.value, body: cur.body }), setBody: (e) => this.lockOv('type', 'Typography', { body: e.target.value, display: cur.display }),
       avoidNote: avoided.length ? 'Warning: ' + avoided.join(', ') + ' is on your avoid list.' : '',
       bars, typeScale, hasToast: !!s.toast, toast: s.toast,
@@ -892,10 +898,8 @@ export default class BrandApp extends Component {
       vDirBg: s.view === 'dir' ? 'var(--color-action)' : 'transparent', vDirFg: s.view === 'dir' ? '#FFFFFF' : 'var(--color-ink)',
       vCmpBg: s.view === 'cmp' ? 'var(--color-action)' : 'transparent', vCmpFg: s.view === 'cmp' ? '#FFFFFF' : 'var(--color-ink)',
       darkPrev: s.darkPrev, toggleDark: () => set({ darkPrev: !s.darkPrev }),
-      darkBg: s.darkPrev ? 'var(--color-action)' : '#FFFFFF', darkFg: s.darkPrev ? '#FFFFFF' : 'var(--color-ink)',
       bentoBg: s.darkPrev && cur ? cur.light : 'transparent', bentoPad: s.darkPrev ? '14px' : '0',
       cmode: s.cmode, toggleCmode: () => set({ cmode: !s.cmode, draft: null }),
-      cmBg: s.cmode ? 'var(--color-action)' : '#FFFFFF', cmFg: s.cmode ? '#FFFFFF' : 'var(--color-ink)',
       cmodeLabel: 'AI editing' + (openN ? ' · ' + openN : ''),
       regenAll: () => this.doRegen(['word', 'palette', 'type', 'refs', 'voice']),
       cm, pins, pinSel, pieces, allCm, draftItems, hasDraftItems: dItems.length > 0, noDraftItems: dItems.length === 0,

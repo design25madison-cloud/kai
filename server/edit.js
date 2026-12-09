@@ -63,7 +63,7 @@ export function readEdit(body) {
     if (!edit.targets.length || !edit.pool.length) throw fail(400, "There are no other images to choose from.");
   }
   if (sec === "voice") {
-    edit.tone = (Array.isArray(c.toneArr) ? c.toneArr : []).slice(0, 4).map((t) => [clip(t && t[0], 30), clip(t && t[1], 30)]);
+    edit.tone = (Array.isArray(c.toneArr) ? c.toneArr : []).slice(0, 4).map((t) => [clip(t && t[0], 30), clip(t && t[1], 30), clip(t && t[2], 160)]);
     edit.headline = clip(c.headline, 160);
     if (!edit.tone.length) throw fail(400, "That voice can't be edited.");
   }
@@ -99,7 +99,7 @@ export function editSchema(edit) {
     tone: {
       type: "ARRAY",
       description: `Exactly ${edit.tone.length} tone pairs: what the brand is, and what it is not`,
-      items: { type: "OBJECT", properties: { yes: S("One or two words"), no: S("One or two words") }, required: ["yes", "no"] },
+      items: { type: "OBJECT", properties: { yes: S("One or two words"), no: S("One or two words"), how: S("One plain sentence, under 20 words, telling someone writing this brand's product copy how to sound that way without tipping into the second word") }, required: ["yes", "no", "how"] },
     },
     headline: S("A sample headline in this voice, under 10 words"),
   });
@@ -121,7 +121,7 @@ export function editAsk(edit) {
     lines.push(`Reference images now: ${JSON.stringify(edit.images.map((label, index) => ({ index, label })))}`);
     lines.push(`Replace only the images at these positions: ${edit.targets.join(", ")}. Don't use one image twice.`);
   }
-  if (edit.sec === "voice") lines.push(`Voice now: ${JSON.stringify({ tone: edit.tone.map(([yes, no]) => ({ yes, no })), headline: edit.headline })}`);
+  if (edit.sec === "voice") lines.push(`Voice now: ${JSON.stringify({ tone: edit.tone.map(([yes, no, how]) => ({ yes, no, how })), headline: edit.headline })}`);
   if (edit.rejected.length) lines.push(`Already proposed and rejected, so propose something different: ${JSON.stringify(edit.rejected)}`);
   lines.push(`The designer's request: ${JSON.stringify(edit.text)}`);
   return lines.join("\n");
@@ -161,10 +161,11 @@ export function sanitizeEdit(edit, raw) {
       .map((s) => ({ index: s.index, label: s.label }));
     if (!change.swaps.length) throw unusable();
   } else {
-    const tone = list(r.tone).map((t) => [clip(t && t.yes, 30), clip(t && t.no, 30)]).filter(([yes, no]) => yes && no);
-    change.tone = tone.slice(0, edit.tone.length);
+    const tone = list(r.tone).map((t) => [clip(t && t.yes, 30), clip(t && t.no, 30), clip(t && t.how, 400)]).filter(([yes, no]) => yes && no);
     change.headline = clip(r.headline, 160);
-    if (change.tone.length !== edit.tone.length || !change.headline || saysBanned(change.tone.flat().join(" ") + " " + change.headline)) throw unusable();
+    if (tone.length < edit.tone.length || !change.headline || saysBanned(tone.map((t) => t[0] + " " + t[1]).join(" ") + " " + change.headline)) throw unusable();
+    // A long or banned guidance line is dropped, not the change: that card keeps the template sentence.
+    change.tone = tone.slice(0, edit.tone.length).map(([yes, no, how]) => (how && how.length <= 160 && !saysBanned(how) ? [yes, no, how] : [yes, no]));
   }
   return change;
 }

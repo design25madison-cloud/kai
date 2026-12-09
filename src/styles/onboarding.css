@@ -1340,6 +1340,13 @@ button.chip:hover {
 .chip--icon {
   flex-shrink: 0;
 }
+/* The + reads as ready once there's something typed to add. */
+.chip-add .gen-input:not(:placeholder-shown) + .chip--icon {
+  border-color: var(--color-ink);
+}
+.chip-add .gen-input:not(:placeholder-shown) + .chip--icon img {
+  filter: brightness(0);
+}
 .chip--removable {
   gap: 10px;
 }

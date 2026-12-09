@@ -26,7 +26,7 @@ export default function StepTone({ vm }) {
             ))}
           </div>
           <div className="chip-add">
-            <input className="gen-input" id="f-toneIn" name="toneIn" value={vm.f.toneIn} onChange={vm.onField} onKeyDown={vm.toneKey} aria-label="Add your own tone" placeholder="Add your own" />
+            <input className="gen-input" id="f-toneIn" name="toneIn" value={vm.f.toneIn} onChange={vm.onField} onKeyDown={vm.toneKey} onBlur={vm.addTone} aria-label="Add your own tone" placeholder="Add your own" />
             <button className="chip chip--icon" type="button" onClick={vm.addTone} aria-label="Add tone">
               <img src={plusIcon} width="18" height="18" alt="" />
             </button>
@@ -62,7 +62,7 @@ export default function StepTone({ vm }) {
         <div className="gen-field">
           <Label htmlFor="f-banned" required>What are some words to avoid</Label>
           <div className="chip-add">
-            <input className="gen-input" id="f-banned" name="bannedIn" value={vm.f.bannedIn} onChange={vm.onField} onKeyDown={vm.bannedKey} placeholder="Add your own" />
+            <input className="gen-input" id="f-banned" name="bannedIn" value={vm.f.bannedIn} onChange={vm.onField} onKeyDown={vm.bannedKey} onBlur={vm.addBanned} placeholder="Add your own" />
             <button className="chip chip--icon" type="button" onClick={vm.addBanned} aria-label="Add word to avoid">
               <img src={plusIcon} width="18" height="18" alt="" />
             </button>

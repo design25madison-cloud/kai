@@ -7,7 +7,7 @@ import pg from "pg";
 import { contrast } from "../src/app/color.js";
 import { FONTS } from "../src/app/edits.js";
 import { createApp, SCHEMA } from "./app.js";
-import { APPROVED, DIRECTIONS_PER_DAY, SYSTEM, checkAnswer, checkFonts, checkPalette, checkRegen } from "./directions.js";
+import { APPROVED, DIRECTIONS_PER_DAY, SYSTEM, checkAnswer, checkFonts, checkGuidance, checkPalette, checkRegen } from "./directions.js";
 
 const pool = new pg.Pool();
 const run = randomUUID();
@@ -262,4 +262,21 @@ test("checkRegen: a sans heading on a serif body and avoided colors are problems
   assert.deepEqual([out.result.colors[1].hex, out.result.colors[4].hex], ["#5A5A5A", "#3A3A3A"]);
   assert.deepEqual(checkRegen(fonts(["Inter Tight", "Fraunces"]), regen("type"), ok).problems, ["The font pairing: a sans heading (Inter Tight) with a serif body (Fraunces) isn't allowed.", "All three options pair sans + sans; use at least 2 different pairing types across them."]);
   assert.deepEqual(checkRegen(palette("#2D5A3D"), regen("palette"), { avoidedBy: (h) => (h === "#2D5A3D" ? "green" : null), keep: null }).problems.length, 2); // The primary and the button.
+});
+
+test("copy guidance: one line per sent trait, matched by its words; a missing, long or banned line is dropped without a problem", () => {
+  const traits = [[["Clear", "dry"], ["Bold", "loud"], ["Warm", "soft"], ["Calm", "flat"]], [], []];
+  const answer = good();
+  answer.options[0].traitGuidance = [
+    { yes: "clear", no: "Dry", how: "  Lead with the number,\n then say what it means. " },
+    { yes: "Bold", no: "loud", how: "Never sound cheap." },
+    { yes: "Calm", no: "flat", how: "word ".repeat(31) },
+    { yes: "Invented", no: "trait", how: "Not asked for." },
+  ];
+  const checked = checkAnswer(answer, { ...ok, traits, banned: ["cheap"] });
+  assert.deepEqual(checked.problems, []);
+  assert.deepEqual(checked.options.map((o) => o.guidance), [[["Clear", "dry", "Lead with the number, then say what it means."]], [], []]);
+  // An old browser sends no traits: no guidance, nothing fails.
+  assert.deepEqual(checkAnswer(good(), ok).options[0].guidance, []);
+  assert.deepEqual(checkGuidance("nonsense", [["Clear", "dry"]]), []);
 });

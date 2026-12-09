@@ -187,7 +187,7 @@ export function claudeMd({ d, f, avoidC, avoidT, banned = [], domains, agreedRou
   }
 
   if (has("voice")) {
-    blocks.push(`## Voice\n\n${d.tone.map((t) => `- Be ${t.yes.toLowerCase()}, not ${t.no.toLowerCase()}.`).join("\n")}\n\n- Sample headline: "${d.headline}"\n- Sample interface line: "${d.micro}"`);
+    blocks.push(`## Voice\n\n${d.tone.map((t) => `- Be ${t.yes.toLowerCase()}, not ${t.no.toLowerCase()}.${t.how ? " " + t.how : ""}`).join("\n")}\n\n- Sample headline: "${d.headline}"\n- Sample interface line: "${d.micro}"`);
   }
   const avoid = has("palette") ? [...(avoidT || []).map((t) => "Don't use " + t.toLowerCase() + "."), ...(avoidC || []).map((h) => `Don't use ${h}.`)] : [];
   if (has("palette") && (f.avoidOther || "").trim()) avoid.push("Avoid these visuals: " + f.avoidOther.trim());

@@ -1046,6 +1046,9 @@ export function modelBrief(state) {
   };
 }
 
+// Each option's distinct tone pairs across its voice variants, sent with Generate for the AI's copy guidance.
+export const modelTraits = (gen) => gen.directions.map((d) => [...new Map(d.voices.flatMap((v) => v.tone).map((t) => [`${t[0]}|${t[1]}`.toLowerCase(), [t[0], t[1]]])).values()]);
+
 // The server AI's colors and type (checkAnswer in server/directions.js) put into the directions the
 // rules built, so every screen, edit, export and the stored copy read the same shape. The AI's palette
 // and pairing come first; the rules' variants stay behind them for a locked color the AI has no role for.
@@ -1064,8 +1067,11 @@ export function withModel(gen, options) {
     const terms = o.searchTerms || [];
     const labels = [...new Set([1, 2, 3].flatMap((n) => terms.map((t) => (n === 1 ? t : `${t} · ${n}`))))].map((l) => [l, "Search"]);
     const photos = labels.length ? { images: labels.slice(0, 6), imgPool: labels.slice(6) } : {};
+    // The AI's copy guidance rides on every voice variant as each tone pair's third value, so Regenerate keeps it.
+    const how = new Map((o.guidance || []).map(([yes, no, line]) => [`${yes}|${no}`.toLowerCase(), line]));
+    const voices = d.voices.map((v) => ({ ...v, tone: v.tone.map((t) => { const line = how.get(`${t[0]}|${t[1]}`.toLowerCase()); return line ? [t[0], t[1], line] : t; }) }));
     return {
-      ...d, ...photos, name: o.name, match: o.moods, searchTerms: o.searchTerms, palettes: [modelRows(o.palette)].concat(d.palettes), buttons: [o.palette.button], accentIdx: 0, primaryReasons: [], layers,
+      ...d, ...photos, voices, name: o.name, match: o.moods, searchTerms: o.searchTerms, palettes: [modelRows(o.palette)].concat(d.palettes), buttons: [o.palette.button], accentIdx: 0, primaryReasons: [], layers,
       types, words, wordFont: f.wordmark, track: words[0][1], display: f.heading, body: f.body,
     };
   });

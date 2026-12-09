@@ -18,7 +18,7 @@ registerHooks({
     return { ...out, source };
   },
 });
-const { generateDirections, withModel } = await import("./generate.js");
+const { generateDirections, modelTraits, withModel } = await import("./generate.js");
 const { INDUSTRIES } = await import("./layers.js");
 const { ARCHETYPE_BY_ID } = await import("./archetypes.js");
 
@@ -303,4 +303,23 @@ test("an AI option's photos come from its search terms, results 1 to 3 taking tu
   assert.deepEqual([all.length, new Set(all).size, all.slice(0, 6)], [12, 12, ["a", "b", "c", "d", "a · 2", "b · 2"]]);
   // No terms: the rules' photos stay.
   assert.deepEqual([out[2].images, out[2].imgPool], [gen.directions[2].images, gen.directions[2].imgPool]);
+});
+
+test("an AI option's copy guidance rides on every voice variant, matched by trait, so Regenerate keeps it", () => {
+  const gen = generateDirections(brief({ name: "Vela" }), () => null);
+  const pairing = { heading: "Fraunces", body: "Inter Tight", wordmark: "Syne", words: "" };
+  const palette = { colors: [{ role: "Primary", name: "Harbor", hex: "#1F4E79", share: 100 }], button: "#1F4E79" };
+  const traits = modelTraits(gen);
+  traits.forEach((t, k) => {
+    const all = gen.directions[k].voices.flatMap((v) => v.tone.map((x) => `${x[0]}|${x[1]}`.toLowerCase()));
+    assert.deepEqual(t.map((x) => `${x[0]}|${x[1]}`.toLowerCase()).sort(), [...new Set(all)].sort());
+  });
+  // Option 1 gets a line for every trait, option 2 for its first only (in other case), option 3 none.
+  const guidance = [traits[0].map(([yes, no]) => [yes, no, `How to be ${yes}.`]), [[traits[1][0][0].toUpperCase(), traits[1][0][1], "Only this one."]], []];
+  const out = withModel(gen, guidance.map((g) => ({ name: "AI", moods: [], searchTerms: [], fit: "", leftOut: "", palette, pairing, guidance: g }))).directions;
+  out[0].voices.forEach((v) => v.tone.forEach((t) => assert.equal(t[2], `How to be ${t[0]}.`)));
+  const first = traits[1][0];
+  out[1].voices.forEach((v) => v.tone.forEach((t) => assert.equal(t[2], t[0] === first[0] && t[1] === first[1] ? "Only this one." : undefined)));
+  assert.deepEqual(out[2].voices, gen.directions[2].voices); // No guidance: the template sentence stays.
+  assert.ok(gen.directions[0].voices.every((v) => v.tone.every((t) => t.length === 2)), "the rules' own voices are left as they were");
 });
