@@ -741,7 +741,50 @@
    in from the edge against a page that jumped: it fades in and settles the last 8px, the way a
    screen arrives. The fade alone is too front-loaded to see. */
 .ai-panel {
+  /* Set by useResizableWidth (Root.jsx) as its left edge is dragged. */
+  width: var(--ai-panel-w, 380px);
   transition: opacity 200ms var(--ease-out), transform 200ms var(--ease-out);
+}
+/* The panel's left edge is its resize handle, after Squire's ResizeHandle: a 12px hit target
+   centered on the border. Lit, a 4px bar in the action color fades in over the border, as an
+   editor's split-view sash does. The 100ms hover delay keeps a pointer passing over from flashing
+   it; pressing and keyboard focus light it at once. Only the color moves, never the size, and the
+   drag itself is never eased. */
+.ai-panel__resize {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 1;
+  width: 12px;
+  transform: translateX(-50%);
+  cursor: col-resize;
+  touch-action: none;
+  user-select: none;
+  outline: none;
+}
+.ai-panel__resize::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  /* Over the 1px border and 3px into the panel, not centered on it as Squire's is: the page's
+     sticky top bar sits above the panel, so any part outside the panel is cut off beside it. */
+  left: 5px;
+  width: 4px;
+  background-color: transparent;
+  transition: background-color 200ms var(--ease-out);
+}
+@media (hover: hover) and (pointer: fine) {
+  .ai-panel__resize:hover::before {
+    background-color: var(--color-action);
+    transition: background-color 200ms var(--ease-out) 100ms;
+  }
+}
+.ai-panel__resize:focus-visible::before,
+.ai-panel__resize:active::before {
+  background-color: var(--color-action);
+  transition: background-color 200ms var(--ease-out);
 }
 @starting-style {
   .ai-panel {

@@ -31,7 +31,7 @@ function show(e, href) {
   glideIntoView(el).then((landed) => landed !== false && highlight(el));
 }
 
-export default function PreciseEditingPanel({ vm: now }) {
+export default function PreciseEditingPanel({ vm: now, resize }) {
   const shown = usePresence(now.cmode, 150);
   // While it slides out it keeps what it showed: closing clears the draft at once.
   const open = useRef(now);
@@ -48,7 +48,9 @@ export default function PreciseEditingPanel({ vm: now }) {
   return (
     <>
       {shown && (
-        <aside className="ai-panel fixed top-0 right-0 bottom-0 w-px-380px z-15 bg-bg bd-l-1px-solid-line flex col" aria-label="AI edits" {...shown}>
+        <aside className="ai-panel fixed top-0 right-0 bottom-0 z-15 bg-bg bd-l-1px-solid-line flex col" aria-label="AI edits" {...shown}>
+          {/* Its left edge is its handle (.ai-panel__resize in results.css). */}
+          <span className="ai-panel__resize" aria-label="Resize the AI edits panel" {...resize} />
           <div className="p-16px-18px bd-b-1px-solid-divider flex items-flex-start gap-12px">
             <div className="flex-1 flex col gap-2px">
               <span className="t-16px w-600">AI edits</span>

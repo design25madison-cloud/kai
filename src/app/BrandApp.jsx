@@ -912,7 +912,7 @@ export default class BrandApp extends Component {
       fresh: this._regens || {},
       regenAll: () => this.doRegen(['word', 'palette', 'type', 'refs', 'voice']),
       cm, pins, pinSel, pieces, allCm, draftItems, hasDraftItems: dItems.length > 0, noDraftItems: dItems.length === 0,
-      panelPad: s.cmode ? '380px' : '0', cmCount: myC.length === 1 ? '1 edit' : myC.length + ' edits',
+      panelPad: s.cmode ? 'var(--ai-panel-w, 380px)' : '0', cmCount: myC.length === 1 ? '1 edit' : myC.length + ' edits',
       draft: s.draft || { items: [], text: '' },
       sendBg: dItems.length && s.draft && s.draft.text.trim() ? 'var(--color-action)' : 'var(--color-grey-2)',
       setDraft: (e) => set({ draft: Object.assign({ items: [] }, s.draft, { text: e.target.value }) }),

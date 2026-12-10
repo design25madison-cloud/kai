@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { clampWidth, parseStoredWidth } from "../app/panelWidth.js";
 import KaiLogo from "./KaiLogo.jsx";
 
 // Closes a menu on Escape or a press outside it. Put the returned ref on the element that wraps
@@ -33,6 +34,84 @@ export function usePresence(open, ms) {
     return () => clearTimeout(timer);
   }, [open, mounted, ms]);
   return mounted && (open ? {} : { "data-closing": "", inert: "" });
+}
+
+const KEY_STEP = 24;
+
+// Drag-to-resize for a panel docked to the right edge, after Squire's useResizableWidth. The width
+// is written to `cssVar` on the page as the pointer moves, so the panel and the page beside it
+// follow the hand without React re-rendering the screen; the returned width and room (what the
+// window has left beside the panel) update when the drag ends, on an arrow key and when the window
+// changes. The width is remembered under storageKey. The drag is never eased.
+export function useResizableWidth({ storageKey, cssVar, defaultWidth, minWidth }) {
+  const clamp = (w) => clampWidth(w, window.innerWidth, minWidth, defaultWidth);
+  // The width asked for, before the window's limit: shrinking the window must not replace it, or
+  // growing the window back would leave the panel stuck at the shrunk size.
+  const preferred = useRef(null);
+  if (preferred.current == null) {
+    let stored = null;
+    try { stored = window.localStorage.getItem(storageKey); } catch { /* Storage can be blocked. */ }
+    preferred.current = parseStoredWidth(stored, defaultWidth);
+  }
+  const [size, setSize] = useState(() => ({ width: clamp(preferred.current), viewport: window.innerWidth }));
+  const live = useRef(size.width);
+  const stop = useRef(null);
+  const show = (w) => { live.current = w; document.documentElement.style.setProperty(cssVar, `${w}px`); };
+  const keep = (w) => {
+    setSize({ width: w, viewport: window.innerWidth });
+    try { window.localStorage.setItem(storageKey, String(w)); } catch { /* It then lasts for the visit only. */ }
+  };
+
+  useEffect(() => {
+    show(size.width);
+    const onResize = () => { const w = clamp(preferred.current); show(w); setSize({ width: w, viewport: window.innerWidth }); };
+    window.addEventListener("resize", onResize);
+    return () => { window.removeEventListener("resize", onResize); stop.current?.(); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const onPointerDown = (e) => {
+    e.preventDefault();
+    const startX = e.clientX, startWidth = live.current, handle = e.currentTarget;
+    // Docked right, so dragging left (a smaller clientX) widens it.
+    const onMove = (move) => { preferred.current = clamp(startWidth + (startX - move.clientX)); show(preferred.current); };
+    // Captured, the drag keeps its moves and its release even outside the window.
+    handle.setPointerCapture(e.pointerId);
+    const end = () => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", end);
+      window.removeEventListener("pointercancel", end);
+      handle.removeEventListener("lostpointercapture", end);
+      document.body.style.userSelect = "";
+      document.body.style.cursor = "";
+      stop.current = null;
+      keep(live.current);
+    };
+    stop.current = end;
+    document.body.style.userSelect = "none";
+    // The resize cursor holds for the whole drag, not only while the pointer is over the handle.
+    document.body.style.cursor = "col-resize";
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", end);
+    window.addEventListener("pointercancel", end);
+    handle.addEventListener("lostpointercapture", end);
+  };
+  const onKeyDown = (e) => {
+    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+    e.preventDefault();
+    preferred.current = clamp(live.current + (e.key === "ArrowLeft" ? KEY_STEP : -KEY_STEP));
+    show(preferred.current);
+    keep(preferred.current);
+  };
+
+  return {
+    width: size.width,
+    room: size.viewport - size.width,
+    handleProps: {
+      onPointerDown, onKeyDown, role: "separator", tabIndex: 0, title: "Drag to resize", "aria-orientation": "vertical",
+      "aria-valuenow": size.width, "aria-valuemin": minWidth, "aria-valuemax": clampWidth(Infinity, size.viewport, minWidth, defaultWidth),
+    },
+  };
 }
 
 // Inside a project, the logo leads back to the project list.
