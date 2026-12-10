@@ -193,9 +193,9 @@ button.onboard-logo {
 }
 
 /* The current step: a red dot with Figma's focus ring (2px light gap, then a 2px red ring).
-   --ring is how far round the dot's edge the red has reached from the top, on both sides at once:
-   180deg, all the way, at rest. On the way forward it follows the stroke (see --step below) and the
-   dot fills down to that level. */
+   --fill is how red it is: 1 at rest. On the way forward it follows the stroke (see --step below):
+   the gray circle this step was turns red as the line reaches it. A color change, not a wipe: at
+   24px and about 50ms a top-down fill can't be told from one, and a step isn't a thing that fills. */
 .onboard-step__current {
   width: 24px;
   height: 24px;
@@ -203,10 +203,9 @@ button.onboard-logo {
   align-items: center;
   justify-content: center;
   border-radius: var(--radius-full);
-  /* Red down to the level the stroke has reached; below that, the gray circle this step was
-     (step-base.svg). All red at rest. */
+  /* Red over the gray circle this step was (step-base.svg). All red at rest. */
   background:
-    linear-gradient(to bottom, var(--color-brand) calc(50% - 50% * cos(var(--ring))), transparent 0),
+    linear-gradient(color-mix(in srgb, var(--color-brand) calc(var(--fill, 1) * 100%), transparent) 0 0),
     radial-gradient(closest-side, #fafaf8 calc(100% - 1.5px), #827970 0);
   box-shadow: 0 0 0 2px var(--color-bg);
   position: relative;
@@ -225,8 +224,8 @@ button.onboard-logo {
   width: 8px;
   height: 8px;
   border-radius: var(--radius-full);
-  /* White down to the same level as the red fill behind it, the gray circle's dot below. */
-  background: linear-gradient(to bottom, var(--color-bg) calc(50% - 150% * cos(var(--ring))), #827970 0);
+  /* The gray circle's dot, turning white as the circle turns red. */
+  background: color-mix(in srgb, var(--color-bg) calc(var(--fill, 1) * 100%), #827970);
 }
 
 /* Steps before the current one: filled red check, solid red line down to the next step, muted text. */
@@ -266,8 +265,8 @@ button.onboard-logo {
   --u: calc(var(--step) - var(--i));
 }
 /* Going forward the stroke covers 76px a step: 34px of line (the first 0.447 of the way), 4px across
-   to the next step's gray circle (to 0.5), then 38px round each side of it while it fills red from
-   the top. As it fills, the ring pops out from behind it. Going back is plain: the line draws up over the
+   to the next step's gray circle (to 0.5), then the rest of the way while the circle turns red.
+   As it does, the ring pops out from behind it. Going back is plain: the line draws up over the
    whole glide and the dot fades in. On first load everything is simply there. */
 /* shortcut: the shares fit the 34px line; in windows under 660px tall the line is 6px and draws
    slower than the circle. Measure the line in OnboardSidebar.jsx if that matters. */
@@ -289,7 +288,9 @@ button.onboard-logo {
   transform: scaleY(clamp(0, var(--u), 1));
 }
 .onboard-step__current {
-  --ring: calc(clamp(0, var(--u) * 2 + 1, 1) * 180deg);
+  /* Squared, so the color lags the stroke a little and is still done with it: straight, the
+     circle was 86% red by 100ms, before the eye caught it changing. */
+  --fill: pow(clamp(0, var(--u) * 2 + 1, 1), 2);
 }
 [data-moved="fwd"] .onboard-step__current::before {
   /* Starts small, out of sight behind the dot, and pops out past its place before settling. The

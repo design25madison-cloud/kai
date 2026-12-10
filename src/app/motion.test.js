@@ -35,7 +35,7 @@ test("every transition and animation names a shared curve and runs under 300ms",
     for (const seg of segments(value)) {
       // An instant step (visibility after a fade) has no curve to name.
       if (ms(seg)[0] === 0) continue;
-      assert.match(seg, /var\(--ease-(out|in-out|drawer|pop|stroke)\)/, `${where} names no shared curve`);
+      assert.match(seg, /var\(--ease-(out|in-out|drawer|pop|stroke|soft)\)/, `${where} names no shared curve`);
       assert.doesNotMatch(seg.replace(/--[\w-]+/g, ""), /\b(ease|ease-in|ease-out|ease-in-out|linear)\b|^all\b/, `${where} uses a built-in curve or transitions all`);
       // Rule B: the tall unfold's real time is set by expandMotion (glide.test.js); 220ms is its fallback.
       if (!HIGHLIGHT.test(seg)) for (const n of ms(seg)) assert.ok(n <= 300, `${where} runs longer than 300ms`);
@@ -64,7 +64,7 @@ test("a stagger steps 20 to 80ms and its last piece starts within 240ms", () => 
 
 test("the shared curves are defined", () => {
   const tokens = fs.readFileSync(new URL("tokens.css", dir), "utf8");
-  for (const name of ["--ease-out", "--ease-in-out", "--ease-drawer", "--ease-pop", "--ease-stroke"]) assert.match(tokens, new RegExp(`${name}: cubic-bezier\\(`));
+  for (const name of ["--ease-out", "--ease-in-out", "--ease-drawer", "--ease-pop", "--ease-stroke", "--ease-soft"]) assert.match(tokens, new RegExp(`${name}: cubic-bezier\\(`));
 });
 
 // Each stylesheet's rules outside its reduced-motion blocks, and the text of those blocks.

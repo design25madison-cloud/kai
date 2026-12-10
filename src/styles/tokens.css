@@ -8,6 +8,10 @@
   /* Front-loaded like --ease-out but less so: for a line being drawn. It answers the click in the
      first frame and still leaves the eye a few frames of travel to follow. */
   --ease-stroke: cubic-bezier(0.3, 0.5, 0.3, 1);
+  /* Eases in and out evenly, with no fast part: only for a cover fading in over the app when a wait
+     starts (the loading screen). Every other curve here leaves fast to answer a click, and a whole
+     screen changing that fast reads as a jolt. */
+  --ease-soft: cubic-bezier(0.45, 0, 0.55, 1);
   /* Leaves fast, overshoots by about a sixth, then takes its time settling: only for one small thing popping out of another. */
   --ease-pop: cubic-bezier(0.18, 1.8, 0.36, 1);
 

@@ -8,23 +8,30 @@ import orbBottom from "../assets/loading/orb-bottom.svg";
 // How long a finished wait stays on screen at 100% (after its number lands) before fading away.
 const HOLD_MS = 1100;
 // --ease-out and --ease-drawer in tokens.css. The layer is a cover: it fades in while its glow
-// swells and rises, then the number tumbles in and the status line follows. It leaves as one plain
+// swells a little, then the number tumbles in and the status line follows. It leaves as one plain
 // fade over the screen underneath.
+// The arrival is calm on purpose: a wait is starting, so nothing hurries. The cover and its glow
+// fade in on --ease-soft, which has no fast part: the app's other curves leave fast to answer a
+// click, and the whole screen changing that fast read as a jolt. The glow comes as one thing that
+// barely grows: rising, growing from 70% and arriving one orb after another was three motions at once.
 const EASE_OUT = [0.23, 1, 0.32, 1];
 const EASE_DRAWER = [0.32, 0.72, 0, 1];
-const FADE = { duration: 0.2, ease: EASE_OUT };
+const EASE_SOFT = [0.45, 0, 0.55, 1];
+const FADE = { duration: 0.45, ease: EASE_SOFT };
 const FADE_OUT = { duration: 0.25, ease: EASE_OUT };
-// The glow is three blurred orbs, each drawn by its center (x and y -50%). They are large, so they
-// get the large-thing time and curve, and start a little apart, back to front.
+// The glow is three blurred orbs, each drawn by its center (x and y -50%).
 const ORBS = [["large", orbLarge], ["core", orbCore], ["bottom", orbBottom]];
-const orbIn = (i, reduce) => ({
-  initial: { opacity: 0, x: "-50%", y: reduce ? "-50%" : "-38%", scale: reduce ? 1 : 0.7 },
+const orbIn = (reduce) => ({
+  initial: { opacity: 0, x: "-50%", y: "-50%", scale: reduce ? 1 : 0.94 },
   animate: { opacity: 1, x: "-50%", y: "-50%", scale: 1 },
-  transition: { duration: 0.45, ease: EASE_DRAWER, delay: i * 0.08 },
+  transition: { duration: 0.45, ease: EASE_SOFT },
 });
-// The number and the status line wait for the layer to finish fading in.
-const NUMBER_DELAY = 0.18;
-const STATUS_IN = { duration: 0.3, ease: EASE_OUT, delay: 0.28 };
+// The number and the status line wait for the layer to be mostly there.
+const NUMBER_DELAY = 0.35;
+const STATUS_IN = { duration: 0.3, ease: EASE_SOFT, delay: 0.5 };
+// The number rests at 0% for 0.4s before it first moves: it lands about 0.66s in (its delay, then
+// two characters tumbling), and counting from the moment it landed read as hurry.
+const FIRST_TICK_MS = 1060;
 
 // Each character rises in from below and leaves upward, one after another ("character tumble" in
 // Figma). Distances are the Figma pixels (210 in, 170 out) over its 270px type, so they scale with it.
@@ -71,14 +78,16 @@ function LoadingScreen({ label, doneLabel, hint, floor = 0, tau, done }) {
   // Uneven ticks, so the number moves in irregular jumps like the Figma timeline. It only ever rises.
   // Never faster than one tumble (out about 0.2s, in about 0.3s), so changes don't pile up mid-roll.
   useEffect(() => {
-    start.current = performance.now();
+    // The count starts just before the first move, not at mount, so that move is to 1% or 2%:
+    // counting through the rest made it one jump to about 7%.
+    start.current = performance.now() + FIRST_TICK_MS - 250;
     let timer;
     const tick = () => {
       const next = loadingPercent({ elapsed: performance.now() - start.current, ...latest.current });
       setPct((p) => Math.max(p, next));
       timer = setTimeout(tick, 520 + Math.random() * 240);
     };
-    timer = setTimeout(tick, 520);
+    timer = setTimeout(tick, FIRST_TICK_MS);
     return () => clearTimeout(timer);
   }, []);
   useEffect(() => { if (done) setPct(100); }, [done]);
@@ -97,8 +106,8 @@ function LoadingScreen({ label, doneLabel, hint, floor = 0, tau, done }) {
       transition={FADE}
       exit={{ opacity: 0, transition: FADE_OUT }}
     >
-      {ORBS.map(([name, src], i) => (
-        <motion.img key={name} className={`loading__orb loading__orb--${name}`} src={src} alt="" {...orbIn(i, reduce)} />
+      {ORBS.map(([name, src]) => (
+        <motion.img key={name} className={`loading__orb loading__orb--${name}`} src={src} alt="" {...orbIn(reduce)} />
       ))}
       <div className="loading__content">
         <Tumble text={`${pct}%`} reduce={reduce} />
