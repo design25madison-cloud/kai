@@ -19,7 +19,7 @@ export default function PaletteSection({ vm }) {
         </div>
       </div>
       <MixStale vm={vm} part="palette" />
-      {vm.sec.palette.busy && <p className="m-0 t-13px c-ink-2" role="status">Asking the AI for a new palette. This can take a little while.</p>}
+      {vm.sec.palette.asking && <p className="m-0 t-13px c-ink-2" role="status">Asking the AI for a new palette. This can take a little while.</p>}
       <div className="flex h-26px r-6px of-hidden">
         {vm.cur.colors.map((c, i_) => (
           <Fragment key={i_}>

@@ -340,7 +340,8 @@ export default class BrandApp extends Component {
   markRegen(batch, on) {
     this.setState(st => {
       const busy = Object.assign({}, st.regenBusy);
-      batch.mods.forEach(m => { if (on) busy[batch.i + ':' + m] = true; else delete busy[batch.i + ':' + m]; });
+      // 'ai' for a part the AI is asked for: only that part says it's asking the AI.
+      batch.mods.forEach(m => { if (on) busy[batch.i + ':' + m] = batch.model[m] ? 'ai' : true; else delete busy[batch.i + ':' + m]; });
       return { regenBusy: busy };
     });
   }
@@ -806,7 +807,7 @@ export default class BrandApp extends Component {
     if (cur) Object.keys(sec).forEach(id => {
       const locked = !!cur.locks[id], busy = !!(s.regenBusy || {})[s.option + ':' + id];
       Object.assign(sec[id], cur.lk(locked, secNames[id].toLowerCase()), {
-        busy, regenLabel: busy ? 'Regenerating…' : 'Regenerate',
+        busy, asking: (s.regenBusy || {})[s.option + ':' + id] === 'ai', regenLabel: busy ? 'Regenerating…' : 'Regenerate',
         regen: () => busy ? null : locked ? this.showToast(secNames[id] + ' is locked. Unlock it to regenerate.') : this.doRegen([id]),
         toggleLock: () => {
           const o = this.state.ov[oi] || {};

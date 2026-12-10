@@ -611,6 +611,20 @@ test("Regenerate everything changes the page once: it holds what is shown until 
     mock.timers.tick(3000);
     await flush();
     assert.equal(app.current().display, "Syne");
+
+    // "Asking the AI" is said only by the part the AI is asked for: not a locked palette that waits with the rest.
+    app.vm.sec.palette.toggleLock();
+    const type = deferred(), asked = [];
+    app.postRegen = (body) => { asked.push(body.part); return type.promise; };
+    app.vm.regenAll();
+    assert.deepEqual(asked, ["type"]);
+    assert.deepEqual([app.vm.sec.palette.busy, app.vm.sec.palette.asking, app.vm.sec.type.asking], [true, false, true]);
+    type.resolve({ heading: "Manrope", body: "Karla", words: "plain" });
+    await flush();
+    assert.deepEqual([app.vm.sec.palette.asking, app.vm.sec.type.asking], [false, true], "still its part while the fonts load");
+    mock.timers.tick(3000);
+    await flush();
+    assert.deepEqual([app.vm.sec.type.busy, app.vm.sec.type.asking], [false, false]);
   } finally {
     mock.timers.reset();
   }

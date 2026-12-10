@@ -23,7 +23,7 @@ const tabText = (t) => (
   </>
 );
 
-export default function OutputScreen({ vm, panelRoom = 0 }) {
+export default function OutputScreen({ vm, railFits = false }) {
   const [projectMenu, setProjectMenu] = useState(false);
   const [askStart, setAskStart] = useState(false);
   // Closing leaves askStart as it was, so the menu fades out as it looked; opening resets it.
@@ -92,8 +92,8 @@ export default function OutputScreen({ vm, panelRoom = 0 }) {
     return () => clearTimeout(timer);
   }, []);
   // Beside the open AI edits panel the rail stays only while the results still have the width the
-  // rail needs on its own (results.css hides it under 1100px); in less, it gives way to the panel.
-  const showRail = vm.isDir && (!vm.cmode || panelRoom >= 1100);
+  // rail needs on its own (railFits, from Root.jsx); in less, it gives way to the panel.
+  const showRail = vm.isDir && (!vm.cmode || railFits);
   return (
     <div style={{ paddingRight: vm.panelPad }}>
       {/* The top row stays at the top of the screen. Once the option cards scroll past, it picks

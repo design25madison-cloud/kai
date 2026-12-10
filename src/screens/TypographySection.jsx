@@ -19,7 +19,7 @@ export default function TypographySection({ vm }) {
         </div>
       </div>
       <MixStale vm={vm} part="type" />
-      {vm.sec.type.busy && <p className="m-0 t-13px c-ink-2" role="status">Asking the AI for a new font pairing. This can take a little while.</p>}
+      {vm.sec.type.asking && <p className="m-0 t-13px c-ink-2" role="status">Asking the AI for a new font pairing. This can take a little while.</p>}
       {vm.cur.pairing && <p className="m-0 t-13px c-ink-2">Pairing: {vm.cur.pairing}</p>}
       {vm.sec.type.editing && (
         <div className="p-16px flex gap-20px wrap bg-bg bd-1px-solid-grey-2 r-12px">

@@ -40,10 +40,11 @@ const KEY_STEP = 24;
 
 // Drag-to-resize for a panel docked to the right edge, after Squire's useResizableWidth. The width
 // is written to `cssVar` on the page as the pointer moves, so the panel and the page beside it
-// follow the hand without React re-rendering the screen; the returned width and room (what the
-// window has left beside the panel) update when the drag ends, on an arrow key and when the window
-// changes. The width is remembered under storageKey. The drag is never eased.
-export function useResizableWidth({ storageKey, cssVar, defaultWidth, minWidth }) {
+// follow the hand without React re-rendering the screen; the returned width updates when the drag
+// ends, on an arrow key and when the window changes. `roomy` says whether the window still has
+// roomFor beside the panel, and does change mid-drag, as the edge crosses that line. The width is
+// remembered under storageKey. The drag is never eased.
+export function useResizableWidth({ storageKey, cssVar, defaultWidth, minWidth, roomFor }) {
   const clamp = (w) => clampWidth(w, window.innerWidth, minWidth, defaultWidth);
   // The width asked for, before the window's limit: shrinking the window must not replace it, or
   // growing the window back would leave the panel stuck at the shrunk size.
@@ -56,7 +57,10 @@ export function useResizableWidth({ storageKey, cssVar, defaultWidth, minWidth }
   const [size, setSize] = useState(() => ({ width: clamp(preferred.current), viewport: window.innerWidth }));
   const live = useRef(size.width);
   const stop = useRef(null);
-  const show = (w) => { live.current = w; document.documentElement.style.setProperty(cssVar, `${w}px`); };
+  // Whether the window still has roomFor beside the panel. Kept apart from size so it can change
+  // mid-drag: setting it to what it already is re-renders nothing, so only crossing the line does.
+  const [roomy, setRoomy] = useState(() => window.innerWidth - size.width >= roomFor);
+  const show = (w) => { live.current = w; document.documentElement.style.setProperty(cssVar, `${w}px`); setRoomy(window.innerWidth - w >= roomFor); };
   const keep = (w) => {
     setSize({ width: w, viewport: window.innerWidth });
     try { window.localStorage.setItem(storageKey, String(w)); } catch { /* It then lasts for the visit only. */ }
@@ -106,7 +110,7 @@ export function useResizableWidth({ storageKey, cssVar, defaultWidth, minWidth }
 
   return {
     width: size.width,
-    room: size.viewport - size.width,
+    roomy,
     handleProps: {
       onPointerDown, onKeyDown, role: "separator", tabIndex: 0, title: "Drag to resize", "aria-orientation": "vertical",
       "aria-valuenow": size.width, "aria-valuemin": minWidth, "aria-valuemax": clampWidth(Infinity, size.viewport, minWidth, defaultWidth),

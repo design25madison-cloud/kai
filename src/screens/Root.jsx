@@ -24,8 +24,9 @@ export default function Root({ vm }) {
   // The splash fades away over the screen that follows it.
   const splash = usePresence(vm.isSplash, 250);
   // The AI edits panel's width, shared by the panel and the results beside it (--ai-panel-w). 380px
-  // is the designers' width; it can be dragged from 320px up to what leaves the page 480px.
-  const panel = useResizableWidth({ storageKey: "kai.aiPanelWidth", cssVar: "--ai-panel-w", defaultWidth: 380, minWidth: 320 });
+  // is the designers' width; it can be dragged from 320px up to 640px, less where that would leave the page under 900px.
+  // roomFor is the width the section rail needs on its own (results.css hides it under 1100px).
+  const panel = useResizableWidth({ storageKey: "kai.aiPanelWidth", cssVar: "--ai-panel-w", defaultWidth: 380, minWidth: 320, roomFor: 1100 });
   // Each screen arrives with a fade and a small rise (.page in flow.css). The start page and the
   // brief count as one screen: Next and Back there snap, and the sidebar carries the motion.
   const page = vm.isAuth ? "auth" : vm.isProjects ? "projects" : vm.isStart || vm.isBrief ? "brief" : vm.isOut ? "out" : vm.isMeet ? "meet" : vm.isHandoff ? "handoff" : null;
@@ -41,7 +42,7 @@ export default function Root({ vm }) {
             {vm.isProjects && <ProjectsScreen vm={vm} />}
             {vm.isStart && <StartScreen vm={vm} />}
             {vm.isBrief && <BriefScreen vm={vm} />}
-            {vm.isOut && <OutputScreen vm={vm} panelRoom={panel.room} />}
+            {vm.isOut && <OutputScreen vm={vm} railFits={panel.roomy} />}
             {vm.isMeet && <MeetingScreen vm={vm} />}
             {vm.isHandoff && <HandoffScreen vm={vm} />}
           </div>
