@@ -79,9 +79,18 @@ export default function OutputScreen({ vm }) {
     freshVars["--fresh-" + id] = n % 2 ? "fresh-a" : "fresh-b";
     freshAll += n;
   }
-  if (freshAll) freshVars["--fresh-mood"] = freshAll % 2 ? "fresh-a" : "fresh-b";
-  const arriving = useRef({ option, on: true });
-  if (arriving.current.option !== option || !vm.isDir) arriving.current.on = false;
+  // The moodboard's name flips once each time the sum moves: flipping on the sum's own parity
+  // would miss two sections changing together.
+  const moodTurn = useRef({ sum: 0, n: 0 });
+  if (moodTurn.current.sum !== freshAll) moodTurn.current = { sum: freshAll, n: moodTurn.current.n + 1 };
+  if (freshAll) freshVars["--fresh-mood"] = moodTurn.current.n % 2 ? "fresh-a" : "fresh-b";
+  // Marked only while the arrival plays (the last piece starts at 140ms and takes 200ms). Left on,
+  // its rule would outrank the Show link's highlight and replay on anything that mounts later.
+  const [arriving, setArriving] = useState(vm.isDir);
+  useEffect(() => {
+    const timer = setTimeout(() => setArriving(false), 400);
+    return () => clearTimeout(timer);
+  }, []);
   // The rail gives way to the AI chat, which takes over the side of the screen.
   const showRail = vm.isDir && !vm.cmode;
   return (
@@ -169,7 +178,7 @@ export default function OutputScreen({ vm }) {
       {showRail && <ProgressRail />}
       {vm.isDir && (
         <div className={showRail ? "results-body-wrap--rail" : undefined}>
-        <div className="results-body" data-arriving={arriving.current.on ? "" : undefined} data-dark-fade={darkFade ? "" : undefined} style={freshVars}>
+        <div className="results-body" data-arriving={arriving ? "" : undefined} data-dark-fade={darkFade ? "" : undefined} style={freshVars}>
           <Moodboard vm={vm} />
           <WordmarkSection vm={vm} />
           <VisualizationSection vm={vm} />

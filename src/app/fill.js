@@ -34,7 +34,8 @@ export function applyFill(state, fill) {
   const isOpen = (key) => {
     const current = valueAt(state, key);
     // Projects saved before the detail slider have no detail value; missing counts as the middle.
-    const untouchedSliders = key === "sl" && same({ ...SLIDER_DEFAULT, ...current }, SLIDER_DEFAULT);
+    // A middle the person chose (slSet) is an answer, not an untouched slider.
+    const untouchedSliders = key === "sl" && same({ ...SLIDER_DEFAULT, ...current }, SLIDER_DEFAULT) && !Object.values(state.slSet || {}).some(Boolean);
     return blank(current) || untouchedSliders || (key in before && same(current, before[key]));
   };
   const take = (key, value, write) => {
@@ -56,6 +57,8 @@ export function applyFill(state, fill) {
     take(k, k === "sl" ? { ...SLIDER_DEFAULT, ...v } : v, (value) => (patch[k] = value));
   }
 
+  // The sliders the fill set read as answered, even one it left in the middle.
+  if (patch.sl) patch.slSet = { ...state.slSet, ...Object.fromEntries(Object.keys(fill.sl).map((k) => [k, true])) };
   patch.f = f;
   patch.sugg = sugg;
   return { patch, filled };

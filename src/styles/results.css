@@ -110,6 +110,11 @@
   font-size: var(--text-14);
   cursor: pointer;
 }
+/* Checkboxes are drawn in base.css; the format radios are the browser's own, in the brand's red. */
+.export-menu__option input[type="radio"] {
+  margin: 0;
+  accent-color: var(--color-action);
+}
 .export-menu__option[data-disabled] {
   color: var(--color-faint);
   cursor: not-allowed;
@@ -945,8 +950,9 @@
 
 /* Reference photos */
 /* A tile's light placeholder shows through the photo's rounded corners as pale pixels on a dark
-   moodboard, so a tile holding a photo has no fill of its own. */
-.tile:has(> .ref-image) {
+   moodboard, so there a tile holding a photo has no fill of its own. On the light one it keeps
+   it, as the placeholder while the photo loads. */
+.moodboard-bento[data-dark] .tile:has(> .ref-image) {
   background: transparent;
 }
 .ref-image {

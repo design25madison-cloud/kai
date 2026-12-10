@@ -54,7 +54,7 @@ export default function Moodboard({ vm }) {
           </div>
         )}
       </div>
-      <div className="bento moodboard-bento r-14px" style={{ padding: vm.bentoPad, background: vm.bentoBg }}>
+      <div className="bento moodboard-bento r-14px" data-dark={vm.darkPrev ? "" : undefined} style={{ padding: vm.bentoPad, background: vm.bentoBg }}>
         <div className="tile word-box mb-word relative gc-span-2 flex col justify-center items-center" style={{ background: vm.cur.surface }}>
           {vm.cmode && (
             <button className="pick" type="button" onClick={vm.pins.word} aria-pressed={vm.pinSel.word} aria-label="Add to the AI edit" />

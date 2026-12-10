@@ -324,7 +324,7 @@ export default class BrandApp extends Component {
     if (rest.length) this.ruleRegen(i, rest);
   }
   // Counts each section's regenerated results, so the results screen can play their arrival.
-  bumpFresh(m) { this._fresh = Object.assign({}, this._fresh, { [m]: ((this._fresh || {})[m] || 0) + 1 }); }
+  bumpFresh(m) { this._regens = Object.assign({}, this._regens, { [m]: ((this._regens || {})[m] || 0) + 1 }); }
   ruleRegen(i, mods) {
     const s = this.state, prev = s.ov[i] || {};
     let ov = Object.assign({}, prev); const done = [], kept = [], same = [];
@@ -909,7 +909,7 @@ export default class BrandApp extends Component {
       bentoBg: s.darkPrev && cur ? cur.light : 'transparent', bentoPad: s.darkPrev ? '14px' : '0',
       cmode: s.cmode, cid: s.cid, toggleCmode: () => set({ cmode: !s.cmode, draft: null }),
       cmodeLabel: 'AI editing' + (openN ? ' · ' + openN : ''),
-      fresh: this._fresh || {},
+      fresh: this._regens || {},
       regenAll: () => this.doRegen(['word', 'palette', 'type', 'refs', 'voice']),
       cm, pins, pinSel, pieces, allCm, draftItems, hasDraftItems: dItems.length > 0, noDraftItems: dItems.length === 0,
       panelPad: s.cmode ? '380px' : '0', cmCount: myC.length === 1 ? '1 edit' : myC.length + ' edits',

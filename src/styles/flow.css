@@ -310,7 +310,7 @@
   }
 }
 /* The results keep still: a moving page would carry the progress rail, which is pinned to the
-   window, along with it. Their pieces rise on their own instead (.results-body[data-swap]). */
+   window, along with it. Their pieces rise on their own instead (.results-body[data-arriving]). */
 .page[data-screen="out"] {
   @starting-style {
     transform: none;

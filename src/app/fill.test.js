@@ -27,6 +27,11 @@ test("users and disliked brands are filled like any other list, and never over t
   assert.equal(again.patch.users, undefined);
 });
 
+test("a middle the person chose is kept, and the sliders a fill sets read as answered", () => {
+  assert.equal(applyFill({ ...empty(), slSet: { warmth: true } }, { sl: { energy: 75 } }).filled, 0);
+  assert.deepEqual(applyFill(empty(), { sl: { energy: 75, detail: 50 } }).patch.slSet, { energy: true, detail: true });
+});
+
 test("sliders moved by the person are kept; a project saved before the detail slider still counts as untouched", () => {
   assert.equal(applyFill({ ...empty(), sl: { warmth: 25, energy: 50, serious: 50, detail: 50 } }, { sl: { energy: 75 } }).filled, 0);
   const { patch, filled } = applyFill({ ...empty(), sl: { warmth: 50, energy: 50, serious: 50 } }, { sl: { energy: 75 } });
