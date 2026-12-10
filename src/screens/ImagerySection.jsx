@@ -16,7 +16,7 @@ export default function ImagerySection({ vm }) {
               <path d={vm.sec.refs.shackle} />
             </svg>
           </button>
-          <button className="mb-action-btn" type="button" onClick={vm.sec.refs.regen} aria-disabled={vm.sec.refs.locked}><RegenIcon />Regenerate</button>
+          <button className="mb-action-btn" type="button" onClick={vm.sec.refs.regen} disabled={vm.sec.refs.busy} aria-disabled={vm.sec.refs.locked || vm.sec.refs.busy}><RegenIcon />{vm.sec.refs.regenLabel}</button>
           <button className="mb-action-btn" type="button" onClick={vm.sec.refs.toggleEdit} aria-pressed={vm.sec.refs.editing}>{vm.sec.refs.editLabel}</button>
         </div>
       </div>

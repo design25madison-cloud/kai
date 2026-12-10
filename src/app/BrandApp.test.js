@@ -49,6 +49,7 @@ async function boot() {
     const app = new BrandApp({});
     app.setState = function (p) { const prev = this.state; this.state = { ...prev, ...(typeof p === "function" ? p(prev) : p) }; this.vm = this.renderVals(); this.componentDidUpdate({}, prev); };
     app.forceUpdate = function () { this.vm = this.renderVals(); this.componentDidUpdate({}, this.state); };
+    app.regenAssets = () => null; // No fonts or photos download here; the test of the wait puts its own in.
     app.componentDidMount();
     if (state) app.setState(state);
     return app;
@@ -560,6 +561,79 @@ test("an AI answer that lands after a hand edit, or after Generate again, change
     reply.resolve({ heading: "Syne", body: "Karla", words: "sharp, open" });
     await flush();
     assert.equal(app.current().display, aiOptions[app.state.option].pairing.heading, "the new directions keep their own typography");
+  } finally {
+    mock.timers.reset();
+  }
+});
+
+test("Regenerate everything changes the page once: it holds what is shown until every part and its fonts and photos are in, with one message and one Undo", async () => {
+  const a = await boot();
+  mock.timers.enable({ apis: ["setTimeout"] });
+  try {
+    const { app, tick } = await generateWith(a, () => Promise.resolve({ options: aiOptions }));
+    await flush();
+    for (let k = 0; k < 6; k++) tick();
+    const shown = () => { const d = app.current(); return JSON.stringify([d.colors.map((c) => c.show), d.display, d.body, d.wordFont, d.track, d.imgs, d.headline]); };
+    const before = shown(), replies = { palette: deferred(), type: deferred() }, asks = [];
+    const assets = deferred();
+    app.regenAssets = () => assets.promise;
+    app.postRegen = (body) => { asks.push(body.part); return replies[body.part].promise; };
+    app.vm.regenAll();
+    assert.deepEqual(asks, ["palette", "type"]);
+    assert.deepEqual(["word", "palette", "type", "refs", "voice"].map((m) => app.vm.sec[m].regenLabel), Array(5).fill("Regenerating…"), "every part says it's working");
+    assert.equal(app.vm.regenAllBusy, true);
+    app.vm.regenAll(); app.vm.sec.word.regen(); // Pressed again while it works: nothing more is sent or changed.
+    assert.equal(asks.length, 2);
+    assert.equal(shown(), before, "the rules' parts wait for the AI's");
+    replies.palette.resolve(aiPalette("#2B6CB0"));
+    await flush();
+    assert.equal(shown(), before, "one answer of two changes nothing yet");
+    replies.type.resolve({ heading: "Syne", body: "Karla", words: "sharp, open" });
+    await flush();
+    assert.equal(shown(), before, "nor both, until the fonts and photos are in");
+    assert.equal(app.vm.regenAllBusy, true);
+    assets.resolve();
+    await flush();
+    const d = app.current();
+    assert.deepEqual([d.colors[0].show, d.display, d.body], ["#2B6CB0", "Syne", "Karla"]);
+    assert.notEqual(shown(), before);
+    assert.equal(app.vm.toast, "New wordmark, palette, typography, imagery, voice within " + d.name + ".");
+    assert.deepEqual([app.vm.regenAllBusy, app.vm.sec.word.busy, app.vm.sec.palette.busy], [false, false, false]);
+    app.vm.doUndo();
+    assert.equal(shown(), before, "one Undo takes all of it back");
+
+    // Fonts or photos that never arrive: the result shows anyway after three seconds.
+    app.regenAssets = () => new Promise(() => {});
+    app.postRegen = () => Promise.resolve({ heading: "Syne", body: "Karla", words: "sharp, open" });
+    app.vm.sec.type.regen();
+    await flush();
+    assert.equal(shown(), before);
+    mock.timers.tick(3000);
+    await flush();
+    assert.equal(app.current().display, "Syne");
+  } finally {
+    mock.timers.reset();
+  }
+});
+
+test("when the AI fails for one part of Regenerate everything, the rest still lands and the message says which part stayed", async () => {
+  const a = await boot();
+  mock.timers.enable({ apis: ["setTimeout"] });
+  try {
+    const { app, tick } = await generateWith(a, () => Promise.resolve({ options: aiOptions }));
+    await flush();
+    for (let k = 0; k < 6; k++) tick();
+    const before = app.current(), colors = before.colors.map((c) => c.show);
+    app.postRegen = (body) => body.part === "palette" ? Promise.reject(Object.assign(new Error("The AI service didn't answer."), { status: 502 })) : Promise.resolve({ heading: "Syne", body: "Karla", words: "sharp, open" });
+    app.vm.regenAll();
+    await flush();
+    const d = app.current();
+    assert.deepEqual(d.colors.map((c) => c.show), colors, "the palette stays as it was");
+    assert.deepEqual([d.display, d.body], ["Syne", "Karla"]);
+    assert.equal(app.vm.toast, "New wordmark, typography, imagery, voice within " + d.name + ". The AI isn't answering right now, so the palette stayed as it was.");
+    assert.equal(app.vm.regenAllBusy, false);
+    app.vm.doUndo();
+    assert.deepEqual([app.current().display, app.current().wordFont], [before.display, before.wordFont]);
   } finally {
     mock.timers.reset();
   }

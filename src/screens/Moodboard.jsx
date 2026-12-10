@@ -33,9 +33,9 @@ export default function Moodboard({ vm }) {
               </button>
             )}
             {vm.isDir && (
-              <button className="mb-action-btn" type="button" onClick={vm.regenAll}>
+              <button className="mb-action-btn" type="button" onClick={vm.regenAll} disabled={vm.regenAllBusy} aria-disabled={vm.regenAllBusy}>
                 <RegenIcon size={14} strokeWidth={2} />
-                Regenerate
+                {vm.regenAllBusy ? "Regenerating…" : "Regenerate"}
               </button>
             )}
           </div>}

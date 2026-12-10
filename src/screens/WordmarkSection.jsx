@@ -14,7 +14,7 @@ export default function WordmarkSection({ vm }) {
               <path d={vm.sec.word.shackle} />
             </svg>
           </button>
-          <button className="mb-action-btn" type="button" onClick={vm.sec.word.regen} aria-disabled={vm.sec.word.locked}><RegenIcon />Regenerate</button>
+          <button className="mb-action-btn" type="button" onClick={vm.sec.word.regen} disabled={vm.sec.word.busy} aria-disabled={vm.sec.word.locked || vm.sec.word.busy}><RegenIcon />{vm.sec.word.regenLabel}</button>
           <button className="mb-action-btn" type="button" onClick={vm.sec.word.toggleEdit} aria-pressed={vm.sec.word.editing}>{vm.sec.word.editLabel}</button>
         </div>
       </div>

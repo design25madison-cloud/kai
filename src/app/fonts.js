@@ -15,6 +15,18 @@ const DEFAULT_WEIGHTS = "400;500;600;700";
 export const SERIFS = new Set(["Alfa Slab One", "Bodoni Moda", "Cormorant", "Cormorant Garamond", "DM Serif Display", "EB Garamond", "Fraunces", "Libre Caslon Display", "Newsreader", "Playfair Display", "Source Serif 4", "Young Serif"]);
 
 const loaded = new Set();
+// Families asked for whose files aren't in yet, each with the promise that settles when they are
+// (or when they failed: text then shows in its fallback, as it would anyway).
+const pending = new Map();
+
+// Settles once every family here can be drawn; null when they all already can, so a caller with
+// nothing to wait for carries on at once (Regenerate holds its swap for this).
+export function fontsReady(families) {
+  if (typeof document === "undefined") return null;
+  ensureFonts(families);
+  const waits = families.map((family) => pending.get(family)).filter(Boolean);
+  return waits.length ? Promise.all(waits) : null;
+}
 
 export function ensureFonts(families) {
   if (typeof document === "undefined") return;
@@ -28,7 +40,11 @@ export function ensureFonts(families) {
     link.dataset.brandFont = family;
     // The stylesheet alone downloads no font until text uses it, so an option opened later would
     // flash its fallback. Fetch the files once the stylesheet is in, after the first paint.
-    link.onload = () => (weights || "400").split(";").forEach((w) => document.fonts?.load(`${w} 1em "${family}"`).catch(() => {}));
+    pending.set(family, new Promise((settle) => {
+      const done = () => { pending.delete(family); settle(); };
+      link.onload = () => Promise.all((weights || "400").split(";").map((w) => document.fonts?.load(`${w} 1em "${family}"`))).then(done, done);
+      link.onerror = done;
+    }));
     document.head.appendChild(link);
   });
 }

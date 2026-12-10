@@ -2,10 +2,10 @@ import { Component } from "react";
 import Root from "../screens/Root.jsx";
 import { ALL_SECTIONS, typeScaleOf } from "./exports.js";
 import accounts from "./store.js";
-import { ensureFonts } from "./fonts.js";
+import { ensureFonts, fontsReady } from "./fonts.js";
 import { flowVals, newMeeting } from "./flow.js";
 import { FORM_ANSWERS, GEN_VERSION, colorName, contrast, generateDirections, hexToHsl, hslToHex, lookWords, modelBrief, modelRole, modelRows, modelTraits, withModel } from "./generate.js";
-import { isSearching, markImagesUsed, pinImages, shownImages, splitLabel, subscribe as onImages } from "./referenceImages.js";
+import { isSearching, markImagesUsed, pinImages, referenceImage, shownImages, splitLabel, subscribe as onImages } from "./referenceImages.js";
 import { INDUSTRIES } from "./layers.js";
 import { briefCopy } from "./briefCopy.js";
 import { imageColorsVersion, readingColors, subscribe as onImageColors } from "./imageColors.js";
@@ -18,6 +18,8 @@ import { blank } from "./fill.js";
 
 const SETTLE_MS = 30000;
 const AI_MS = 90000;
+// The longest a finished Regenerate waits for its new fonts and photos before showing anyway.
+const REGEN_WAIT_MS = 3000;
 const AI_DOWN = "The AI isn't answering right now, so no directions were made. Your answers are saved. Try again in a few minutes.";
 const REGEN_DOWN = "The AI isn't answering right now, so nothing changed. Try again in a few minutes.";
 const SCRATCH = ['avoidIn', 'toneIn', 'bannedIn', 'brandAIn'];
@@ -184,9 +186,10 @@ export default class BrandApp extends Component {
   postRegen(body, signal) { return accounts.canFill && this.state.projectId ? accounts.regenerate(this.state.projectId, body, signal) : null; }
   // Regenerate on an AI direction's palette or typography asks the AI for one new one (server/directions.js),
   // told what the other options show and what this one has shown. Any failure is said plainly and changes
-  // nothing. The answer is kept in ov, so it's saved and Undo works.
-  regenWithModel(i, m) {
-    const s = this.state, base = this.opts()[i], d = this.optionData(i), ov = s.ov[i] || {}, pid = s.projectId, key = i + ':' + m;
+  // nothing. The answer is kept in ov, so it's saved and Undo works. It doesn't change the page itself:
+  // it leaves its answer with the batch, which lands every part of one Regenerate together (landRegen).
+  regenWithModel(i, m, batch) {
+    const s = this.state, base = this.opts()[i], d = this.optionData(i), ov = s.ov[i] || {};
     const locked = m === 'palette' ? d.colors.filter(c => c.locked).map(c => ({ role: modelRole(c.role), hex: c.show })) : [];
     if (locked.some(c => !c.role)) return false; // A locked color the AI has no role for: the rules' variants keep it in place.
     const now = m === 'palette' ? d.colors.map(c => c.show) : [d.display, d.body], J = JSON.stringify;
@@ -195,28 +198,31 @@ export default class BrandApp extends Component {
     const others = [0, 1, 2].filter(j => j !== i).map(j => { const x = this.optionData(j); return { name: x.name, colors: x.colors.map(c => ({ role: modelRole(c.role), hex: c.show })), heading: x.display, body: x.body }; });
     // What a hand edit, lock or Generate changes meanwhile; then the answer is out of date when it lands.
     const parts = (o) => m === 'palette' ? [o.hex, o.swLock, o.palV, o.aiPal] : [o.display, o.body, o.typeV, o.aiType, (o.lock || {}).type];
-    const was = parts(ov), gen = this._gens, ctl = new AbortController();
+    const was = parts(ov), ctl = new AbortController();
     const sent = this.postRegen(Object.assign(modelBrief(s), { part: m, option: i, name: base.name, moods: base.match, others, shown: seen, locked }), ctl.signal);
     if (!sent) return false;
-    this.setState(st => ({ regenBusy: Object.assign({}, st.regenBusy, { [key]: true }) })); // Regenerate everything sets two at once.
-    let settled = false;
-    const done = (r, err) => {
-      if (settled) return;
-      settled = true; clearTimeout(timer);
-      if (this.state.projectId !== pid) return;
-      this.setState(st => { const busy = Object.assign({}, st.regenBusy); delete busy[key]; return { regenBusy: busy }; });
-      if (this._gens !== gen || parts(this.state.ov[i] || {}).some((x, k) => x !== was[k])) return;
-      if (!r) return this.showToast(err && (err.status === 422 || err.status === 429) ? err.message : REGEN_DOWN);
-      const prev = this.state.ov[i] || {}, roles = locked.map(c => c.role);
+    batch.waiting++;
+    let settled = false, answer, failed;
+    // Read when the batch lands: the patch, { fail } with why there is none, or null when the answer
+    // is out of date (a hand edit or lock changed this part meanwhile), which is dropped without a word.
+    batch.model[m] = () => {
+      const prev = this.state.ov[i] || {};
+      if (parts(prev).some((x, k) => x !== was[k])) return null;
+      if (!answer) return { fail: failed && (failed.status === 422 || failed.status === 429) ? failed.message : '' };
+      const r = answer, roles = locked.map(c => c.role);
       let patch;
       if (m === 'palette') {
         const rows = modelRows(r), keep = rows.map(row => roles.includes(modelRole(row[2])));
         patch = { aiPal: { rows, button: r.button }, swLock: keep, hex: rows.map((row, k) => keep[k] ? row[1] : null), names: rows.map((row, k) => keep[k] ? (d.colors.find(c => c.role === row[2]) || {}).name || row[0] : null) };
         if (!prev.uiFixed) patch.uiMix = null;
       } else patch = { aiType: [r.heading, r.body, r.words], display: null, body: null };
-      this.bumpFresh(m);
-      this.setOvAt(i, Object.assign(patch, { [seenKey]: seen }));
-      this.showToast('New ' + (m === 'palette' ? 'palette' : 'typography') + ' within ' + base.name + '.', { i, prev });
+      return { patch: Object.assign(patch, { [seenKey]: seen }) };
+    };
+    const done = (r, err) => {
+      if (settled) return;
+      settled = true; clearTimeout(timer);
+      answer = r; failed = err;
+      if (--batch.waiting === 0) this.landRegen(batch);
     };
     const timer = setTimeout(() => { ctl.abort(); done(null); }, AI_MS);
     sent.then(r => done(r), err => done(null, err));
@@ -317,25 +323,85 @@ export default class BrandApp extends Component {
     }
     return null;
   }
+  // One Regenerate changes the page once. Its parts come at different speeds (the rules answer at
+  // once, the AI in seconds, each on its own; then new fonts and photos download), and applying each
+  // as it came made the page shift up to five times. So the click starts a batch: what is on screen
+  // stays, the buttons say they're working, and landRegen swaps everything in together.
   doRegen(mods) {
     const s = this.state, i = s.option, busy = s.regenBusy || {};
+    mods = mods.filter(m => !busy[i + ':' + m]);
+    if (!mods.length) return;
+    const batch = { i, pid: s.projectId, gen: this._gens, mods, model: {}, waiting: 0 };
     // An AI direction's palette and typography go to the AI; locked ones, and everything else, to the rules.
-    const rest = mods.filter(m => !busy[i + ':' + m] && !(i < 3 && this.opts()[i].searchTerms && (m === 'palette' || m === 'type') && this.regenPatch(i, m, s.ov[i] || {}) !== null && this.regenWithModel(i, m)));
-    if (rest.length) this.ruleRegen(i, rest);
+    mods.forEach(m => i < 3 && this.opts()[i].searchTerms && (m === 'palette' || m === 'type') && this.regenPatch(i, m, s.ov[i] || {}) !== null && this.regenWithModel(i, m, batch));
+    if (batch.waiting) this.markRegen(batch, true);
+    else this.landRegen(batch);
+  }
+  markRegen(batch, on) {
+    this.setState(st => {
+      const busy = Object.assign({}, st.regenBusy);
+      batch.mods.forEach(m => { if (on) busy[batch.i + ':' + m] = true; else delete busy[batch.i + ':' + m]; });
+      return { regenBusy: busy };
+    });
   }
   // Counts each section's regenerated results, so the results screen can play their arrival.
   bumpFresh(m) { this._regens = Object.assign({}, this._regens, { [m]: ((this._regens || {})[m] || 0) + 1 }); }
-  ruleRegen(i, mods) {
-    const s = this.state, prev = s.ov[i] || {};
-    let ov = Object.assign({}, prev); const done = [], kept = [], same = [];
+  // Every answer is in: work out the whole new result, wait for the fonts and photos it needs, then
+  // show it in one change, with one message and one Undo.
+  landRegen(batch) {
+    const s = this.state, i = batch.i;
+    if (s.projectId !== batch.pid) return; // Another project by now; its state started fresh.
+    if (this._gens !== batch.gen) return this.markRegen(batch, false); // Generate ran again meanwhile.
+    const prev = s.ov[i] || {};
+    let ov = Object.assign({}, prev), stale = false; const done = [], kept = [], same = [], failed = [], fresh = [], said = [];
     const NM = { word: 'wordmark', palette: 'palette', type: 'typography', refs: 'imagery', voice: 'voice' };
-    mods.forEach(m => { const p = this.regenPatch(i, m, ov); if (p) { ov = Object.assign({}, ov, p); done.push(NM[m]); this.bumpFresh(m); } else (p === false ? same : kept).push(NM[m]); });
+    batch.mods.forEach(m => {
+      const a = batch.model[m] ? batch.model[m]() : { patch: this.regenPatch(i, m, ov) };
+      if (!a) stale = true;
+      else if ('fail' in a) (a.fail ? said : failed).push(a.fail || NM[m]);
+      else if (a.patch) { ov = Object.assign({}, ov, a.patch); done.push(NM[m]); fresh.push(m); }
+      else (a.patch === false ? same : kept).push(NM[m]);
+    });
     const part = (same.includes('palette') && (prev.swLock || []).some(Boolean)) || (same.includes('imagery') && (prev.images || []).some(x => x[2]));
     const name = this.opts()[i].name, none = same.length ? ' No other ' + same.join(' or ') + ' to show' + (part ? ' with what you locked.' : '.') : '';
-    if (!done.length) { this.showToast(same.length ? none.slice(1) : 'Everything is locked. Unlock a section to regenerate it.'); return; }
+    if (!done.length) {
+      this.markRegen(batch, false);
+      const why = said[0] || (failed.length ? REGEN_DOWN : same.length ? none.slice(1) : stale ? '' : 'Everything is locked. Unlock a section to regenerate it.');
+      if (why) this.showToast(why);
+      return;
+    }
+    // The AI's part of a Regenerate that changed the rest: say which part stayed, not that nothing changed.
+    const down = failed.length ? " The AI isn't answering right now, so the " + failed.join(' and ') + ' stayed as ' + (failed.length > 1 ? 'they were.' : 'it was.') : '';
     const all = s.ov.slice(); while (all.length <= i) all.push({}); all[i] = ov;
-    this.setState({ ov: all });
-    this.showToast('New ' + done.join(', ') + ' within ' + name + '.' + (kept.length ? ' Kept locked: ' + kept.join(', ') + '.' : '') + none, { i, prev });
+    const show = () => {
+      // Changed by hand while the fonts and photos loaded: work it out again from what is there now.
+      if (this.state.projectId !== batch.pid) return;
+      if (this._gens !== batch.gen) return this.markRegen(batch, false);
+      if (this.state.ov[i] !== s.ov[i]) return this.landRegen(Object.assign(batch, { waited: true }));
+      fresh.forEach(m => this.bumpFresh(m));
+      this.setState({ ov: all });
+      this.markRegen(batch, false);
+      this.showToast('New ' + done.join(', ') + ' within ' + name + '.' + (kept.length ? ' Kept locked: ' + kept.join(', ') + '.' : '') + none + down + (said.length ? ' ' + said.join(' ') : ''), { i, prev });
+    };
+    const wait = batch.waited ? null : this.regenAssets(i, all);
+    if (!wait) return show();
+    this.markRegen(batch, true);
+    Promise.race([wait, new Promise(r => setTimeout(r, REGEN_WAIT_MS))]).then(show, show);
+  }
+  // What option i would need on screen with `ov` that isn't loaded yet: a promise for its brand fonts
+  // and photos, or null when there's nothing to wait for (so the swap happens at once).
+  regenAssets(i, ov) {
+    if (typeof document === 'undefined' || typeof Image === 'undefined') return null;
+    // optionData only reads this.state, so it can describe a state that isn't the app's yet.
+    const d = this.optionData.call(Object.assign(Object.create(this), { state: Object.assign({}, this.state, { ov }) }), i);
+    const waits = [fontsReady([d.wordFont, d.display, d.body])].concat(d.imgs.map(im => {
+      const photo = referenceImage(im[0]);
+      if (!photo) return null;
+      const img = new Image();
+      img.src = photo.src;
+      return img.complete ? null : new Promise(r => { img.onload = img.onerror = r; });
+    })).filter(Boolean);
+    return waits.length ? Promise.all(waits) : null;
   }
 
   // light: Compare shows the options as they are; the dark preview covers only the direction view.
@@ -911,6 +977,7 @@ export default class BrandApp extends Component {
       cmodeLabel: 'AI editing' + (openN ? ' · ' + openN : ''),
       fresh: this._regens || {},
       regenAll: () => this.doRegen(['word', 'palette', 'type', 'refs', 'voice']),
+      regenAllBusy: Object.keys(s.regenBusy || {}).some(k => k.startsWith(s.option + ':')),
       cm, pins, pinSel, pieces, allCm, draftItems, hasDraftItems: dItems.length > 0, noDraftItems: dItems.length === 0,
       panelPad: s.cmode ? 'var(--ai-panel-w, 380px)' : '0', cmCount: myC.length === 1 ? '1 edit' : myC.length + ' edits',
       draft: s.draft || { items: [], text: '' },
